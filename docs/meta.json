@@ -1,12 +1,76 @@
 {
-  "last_run_ist": "30 Dec 2026, 04:07 PM IST",
-  "fetch_status": "partial",
-  "source_url": "https://www.chittorgarh.com/report/ipo-subscription-status-live/21/",
-  "error_message": "Source responded without parseable live subscription tables; keeping persisted data with refreshed sentiment & scoring.",
+  "last_run_ist": "30 Dec 2026, 05:19 PM IST",
+  "fetch_status": "ok",
+  "source_url": "https://ipoji.com/ipo-subscription-status",
+  "error_message": null,
   "invariant_warnings_count": 0,
   "ai_status": "error",
-  "ai_last_reason": "gemini-2.5-flash: HTTP Error 404: Not Found",
+  "ai_last_reason": "gemini-2.0-flash: HTTP Error 404: Not Found | gemini-2.5-flash: HTTP Error 404: Not Found | gemini-2.5-flash-lite: HTTP Error 404: Not Found | gemini-1.5-flash: HTTP Error 404: Not Found",
   "ai_last_run_ist": null,
   "ai_provider": null,
-  "ai_top_pick": ""
+  "ai_top_pick": "",
+  "sources_health": {
+    "subscriptions": {
+      "status": "ok",
+      "count": 366
+    },
+    "gmp": {
+      "status": "partial",
+      "count": 0,
+      "details": [
+        {
+          "url": "https://www.investorgain.com/report/live-ipo-gmp/331/",
+          "status": "partial",
+          "count": 0,
+          "error": "No parseable GMP table"
+        },
+        {
+          "url": "https://ipowatch.in/ipo-grey-market-premium-latest-ipo-gmp/",
+          "status": "partial",
+          "count": 0,
+          "error": "No parseable GMP table"
+        },
+        {
+          "url": "https://ipoji.com/ipo-gmp",
+          "status": "partial",
+          "count": 0,
+          "error": "No parseable GMP table"
+        },
+        {
+          "url": "https://www.ipocentral.in/ipo-gmp-grey-market-premium/",
+          "status": "failed",
+          "count": 0,
+          "error": "HTTP Error 403: Forbidden"
+        },
+        {
+          "url": "https://www.ipomaster.net/live-ipo-gmp/",
+          "status": "failed",
+          "count": 0,
+          "error": "HTTP Error 404: Not Found"
+        }
+      ]
+    },
+    "calendar": {
+      "status": "ok",
+      "count": 40,
+      "details": [
+        {
+          "url": "https://www.chittorgarh.com/report/ipo-in-india-list-main-board-sme/82/",
+          "status": "partial",
+          "count": 0,
+          "error": "No parseable calendar table"
+        },
+        {
+          "url": "https://www.investorgain.com/report/live-ipo-gmp/331/",
+          "status": "ok",
+          "count": 40,
+          "error": null
+        }
+      ]
+    }
+  },
+  "gmp_matched_count": 0,
+  "cmp_updated_count": 0,
+  "last_alerts_count": 0,
+  "nifty_5d_pct": -1.75
 }
