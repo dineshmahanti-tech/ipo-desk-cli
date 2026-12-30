@@ -33,6 +33,9 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
       - name: Run update pipeline
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
         run: python update_data.py
       - name: Run unit tests
         run: PYTHONPATH=. pytest -v
@@ -40,7 +43,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add docs/data.json docs/history.json docs/track_record.json
+          git add docs/data.json docs/history.json docs/track_record.json docs/meta.json
           if git diff --staged --quiet; then
             echo "No data changes to commit."
           else

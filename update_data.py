@@ -8,8 +8,16 @@ from typing import Any, Dict, List, Optional
 import yaml
 from pydantic import BaseModel, Field
 
+from src.ai_analyst import run_ai_analysis
 from src.analyzer import IPOMetrics, evaluate_ipo
+from src.ev import (
+    compute_ev_metrics,
+    compute_red_flags,
+    compute_track_record_summary,
+    compute_velocity_deltas,
+)
 from src.ingest import fetch_live_ipo_telemetry, validate_dashboard_schema
+from src.lifecycle import graduate_listed_ipos
 from src.sentiment import fetch_ipo_sentiment
 from src.utils import (
     normalize_ipo_name,
@@ -18,6 +26,7 @@ from src.utils import (
     parse_gmp_pct,
     parse_inr_number,
 )
+from src.validators import recompute_lot_cost, validate_ipo_invariants
 
 # Configure logging
 logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
@@ -26,6 +35,7 @@ IST = timezone(timedelta(hours=5, minutes=30))
 DATA_PATH = Path("docs/data.json")
 HISTORY_PATH = Path("docs/history.json")
 TRACK_RECORD_PATH = Path("docs/track_record.json")
+META_PATH = Path("docs/meta.json")
 RULES_PATH = Path("rules.yaml")
 
 
@@ -33,6 +43,7 @@ class IpoEntry(BaseModel):
     name: str
     sector: str = "Mainboard"
     is_sme: bool = False
+    lifecycle_stage: str = "open"
     verdict: str
     badge_color: str
     verdict_locked: bool = False
@@ -47,6 +58,7 @@ class IpoEntry(BaseModel):
     lot_cost_num: int = 0
     shares: int = 1
     max_day1_move: str
+    open_date: Optional[str] = None
     close_date: str
     countdown_target: Optional[str] = None
     allotment_date: str = "TBD"
@@ -59,6 +71,12 @@ class IpoEntry(BaseModel):
     sub_nii: float = 0.0
     sub_retail: float = 0.0
     retail_odds: str = "TBD"
+    retail_odds_prob: float = 0.0
+    retail_odds_label: str = "TBD"
+    net_gain_per_lot: float = 0.0
+    ev_per_pan: float = 0.0
+    delta_qib: Optional[float] = None
+    delta_gmp_pct: Optional[float] = None
     registrar: Optional[str] = None
     allotment_status: Optional[str] = None
     allotment_url: Optional[str] = None
@@ -70,12 +88,20 @@ class IpoEntry(BaseModel):
     gmp_warning: str = ""
     pros: List[str] = Field(default_factory=list)
     cons: List[str] = Field(default_factory=list)
+    red_flags: List[str] = Field(default_factory=list)
+    data_warnings: List[str] = Field(default_factory=list)
     crowd_mood: str = "Neutral"
     sentiment_data: Dict[str, Any] = Field(default_factory=dict)
     score_out_of_5: str = "0.0/5"
     score_num: float = 0.0
     breakdown: Dict[str, float] = Field(default_factory=dict)
     exit_guidance: str = ""
+    ai_summary: Optional[str] = None
+    ai_risk_flags: List[str] = Field(default_factory=list)
+    ai_exit_plan: Optional[str] = None
+    ai_confidence: Optional[str] = None
+    ai_provider: Optional[str] = None
+    ai_updated_at_ist: Optional[str] = None
     fetched_at_ist: str = ""
     source_url: str = ""
     fetch_status: str = "ok"
@@ -89,6 +115,7 @@ class DashboardPayload(BaseModel):
     error_message: Optional[str] = None
     market_mood: str
     market_mood_plain: str
+    summary: Dict[str, Any] = Field(default_factory=dict)
     recent_listings: List[Dict[str, Any]] = Field(default_factory=list)
     ipos: List[IpoEntry]
 
@@ -265,10 +292,32 @@ def sync_track_record(
     return records
 
 
+def load_meta() -> Dict[str, Any]:
+    if META_PATH.exists():
+        try:
+            data = json.loads(META_PATH.read_text(encoding="utf-8"))
+            return data if isinstance(data, dict) else {}
+        except json.JSONDecodeError:
+            return {}
+    return {}
+
+
 def main() -> int:
-    now_ist = datetime.now(IST).strftime("%d %b %Y, %I:%M %p IST")
+    now_dt = datetime.now(IST)
+    now_ist = now_dt.strftime("%d %b %Y, %I:%M %p IST")
     rules = load_rules()
+    meta = load_meta()
     telemetry = fetch_live_ipo_telemetry()
+    charges_rs = float(rules.get("scoring", {}).get("dp_and_statutory_charges_rs", 40.0))
+
+    history_cache: List[Dict[str, Any]] = []
+    if HISTORY_PATH.exists():
+        try:
+            loaded_hist = json.loads(HISTORY_PATH.read_text(encoding="utf-8"))
+            if isinstance(loaded_hist, list):
+                history_cache = loaded_hist
+        except json.JSONDecodeError:
+            history_cache = []
 
     try:
         existing: Dict[str, Any] = {}
@@ -289,6 +338,7 @@ def main() -> int:
                 "error_message": telemetry.get("error_message"),
                 "market_mood": "NEUTRAL",
                 "market_mood_plain": "Awaiting active market telemetry.",
+                "summary": {},
                 "recent_listings": [],
                 "ipos": [],
             }
@@ -301,19 +351,28 @@ def main() -> int:
 
         existing["ipos"] = merge_live_ipos(existing.get("ipos", []), telemetry.get("ipos", []))
 
-        for ipo in existing.get("ipos", []):
-            if not ipo.get("lot_cost_num"):
-                ipo["lot_cost_num"] = parse_inr_number(ipo.get("lot_cost", ""))
+        # Auto-graduate listed IPOs into recent_listings (preserving frozen verdicts)
+        active_ipos, recent_listings = graduate_listed_ipos(
+            existing.get("ipos", []),
+            existing.get("recent_listings", []),
+            now_ist=now_dt,
+        )
+        existing["ipos"] = active_ipos
+        existing["recent_listings"] = recent_listings
+
+        all_warnings_count = 0
+
+        for ipo in existing["ipos"]:
+            recompute_lot_cost(ipo)
             if not ipo.get("issue_size_cr"):
                 ipo["issue_size_cr"] = parse_cr_number(ipo.get("issue_size", ""))
 
-            # Always re-parse GMP text when percentage is present so stale values do not freeze
             parsed_gmp_pct = parse_gmp_pct(ipo.get("gmp_text", ""))
             if parsed_gmp_pct != 0.0 or ipo.get("gmp_pct") is None:
                 ipo["gmp_pct"] = parsed_gmp_pct
             ipo["gmp_amount"] = parse_gmp_amount(ipo.get("gmp_text", ""))
 
-            cutoff_price = float(parse_inr_number(ipo.get("cutoff_price", "")))
+            cutoff_price = parse_cr_number(ipo.get("cutoff_price", ""))
             issue_price = cutoff_price if cutoff_price > 0 else float(
                 ipo.get("lot_cost_num", 0) / max(1, int(ipo.get("shares", 1)))
             )
@@ -357,18 +416,76 @@ def main() -> int:
                     ipo["verdict"] = verdict
                     ipo["badge_color"] = color
 
+            # EV, allotment odds, intraday velocity, invariant warnings & red flags
+            ev_info = compute_ev_metrics(ipo, charges_rs=charges_rs)
+            ipo.update(ev_info)
+            if ev_info["retail_odds_label"] != "Awaiting retail bids":
+                ipo["retail_odds"] = ev_info["retail_odds_label"]
+
+            vel_info = compute_velocity_deltas(
+                ipo.get("name", ""),
+                float(ipo.get("sub_qib", 0.0)),
+                float(ipo.get("gmp_pct", 0.0)),
+                history_cache,
+            )
+            ipo.update(vel_info)
+
+            data_warnings = validate_ipo_invariants(ipo)
+            ipo["data_warnings"] = data_warnings
+            all_warnings_count += len(data_warnings)
+            ipo["red_flags"] = compute_red_flags(ipo, rules=rules, data_warnings=data_warnings)
+
             ipo["fetched_at_ist"] = now_ist
             ipo["source_url"] = telemetry["source_url"]
             ipo["fetch_status"] = telemetry["fetch_status"]
+
+        # Optional free AI Analyst (30-min cooldown, never modifies numeric fields)
+        ai_result = run_ai_analysis(existing["ipos"], meta=meta, now_ist=now_dt, interval_minutes=30)
+        if ai_result.get("status") == "ok":
+            insights_map = ai_result.get("insights", {})
+            for ipo in existing["ipos"]:
+                ins = insights_map.get(ipo.get("name", "").strip().lower())
+                if ins:
+                    ipo.update(ins)
+            meta["ai_last_run_iso"] = ai_result["run_iso"]
+            meta["ai_last_run_ist"] = ai_result["run_ist"]
+            meta["ai_provider"] = ai_result["provider"]
+            meta["ai_status"] = "ok"
+            meta["ai_top_pick"] = ai_result.get("top_pick", "")
+        else:
+            meta["ai_status"] = ai_result.get("status", "skipped")
+            meta["ai_last_reason"] = ai_result.get("reason", "")
+
+        track_records = sync_track_record(existing.get("recent_listings", []))
+        track_summary = compute_track_record_summary(track_records)
+
+        top_ev_ipo = max(existing["ipos"], key=lambda x: float(x.get("ev_per_pan", 0.0)), default=None)
+        existing["summary"] = {
+            "open_count": sum(1 for i in existing["ipos"] if i.get("lifecycle_stage") in ("open", "closing_today")),
+            "closing_today_count": sum(1 for i in existing["ipos"] if i.get("lifecycle_stage") == "closing_today"),
+            "upcoming_count": sum(1 for i in existing["ipos"] if i.get("lifecycle_stage") == "upcoming"),
+            "allotment_count": sum(1 for i in existing["ipos"] if i.get("lifecycle_stage") in ("allotment_pending", "allotment_out")),
+            "top_ev_name": top_ev_ipo.get("name") if top_ev_ipo else "",
+            "top_ev_value": float(top_ev_ipo.get("ev_per_pan", 0.0)) if top_ev_ipo else 0.0,
+            "ai_top_pick": meta.get("ai_top_pick", ""),
+            "track_record": track_summary,
+        }
+
+        meta["last_run_ist"] = now_ist
+        meta["fetch_status"] = telemetry["fetch_status"]
+        meta["source_url"] = telemetry["source_url"]
+        meta["error_message"] = telemetry.get("error_message")
+        meta["invariant_warnings_count"] = all_warnings_count
+        META_PATH.parent.mkdir(parents=True, exist_ok=True)
+        META_PATH.write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8")
 
         validated = DashboardPayload(**existing)
         DATA_PATH.parent.mkdir(parents=True, exist_ok=True)
         DATA_PATH.write_text(validated.model_dump_json(indent=2), encoding="utf-8")
         append_history(validated)
-        sync_track_record(validated.recent_listings)
         logging.info(
-            f"Updated {DATA_PATH}, {HISTORY_PATH}, and {TRACK_RECORD_PATH} "
-            f"at {now_ist} [fetch_status: {telemetry['fetch_status']}]"
+            f"Updated {DATA_PATH}, {HISTORY_PATH}, {TRACK_RECORD_PATH}, and {META_PATH} "
+            f"at {now_ist} [fetch_status: {telemetry['fetch_status']}, ai: {meta.get('ai_status')}, warnings: {all_warnings_count}]"
         )
         return 0
     except Exception as exc:
