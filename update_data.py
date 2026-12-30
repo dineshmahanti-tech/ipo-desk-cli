@@ -34,6 +34,7 @@ from src.sources.cmp import refresh_recent_listings_cmp
 from src.sources.regime import compute_market_regime, fetch_nifty_5d_change_pct
 from src.sources.rhp_digest import build_rhp_digest, needs_rhp_digest
 from src.utils import (
+    clean_ipo_display_name,
     normalize_ipo_name,
     parse_cr_number,
     parse_gmp_amount,
@@ -181,8 +182,13 @@ def compute_verdict(ipo: dict, rules: dict) -> tuple[str, str]:
     return "WAIT / SKIP", "amber"
 
 
-def merge_live_ipos(existing_ipos: List[Dict[str, Any]], live_ipos: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """Merge live-parsed subscription telemetry into existing IPO entries by normalized name."""
+def merge_live_ipos(
+    existing_ipos: List[Dict[str, Any]],
+    live_ipos: List[Dict[str, Any]],
+    allow_new: bool = True,
+    max_new: int = 12,
+) -> List[Dict[str, Any]]:
+    """Merge live-parsed subscription/calendar telemetry into existing IPO entries by normalized name."""
     if not live_ipos:
         return existing_ipos
 
@@ -190,8 +196,10 @@ def merge_live_ipos(existing_ipos: List[Dict[str, Any]], live_ipos: List[Dict[st
     for item in existing_ipos:
         by_key[normalize_ipo_name(item.get("name", ""))] = item
 
+    added = 0
     for live in live_ipos:
-        key = normalize_ipo_name(live.get("name", ""))
+        clean_name = clean_ipo_display_name(live.get("name", ""))
+        key = normalize_ipo_name(clean_name)
         if not key:
             continue
         if key in by_key:
@@ -207,17 +215,21 @@ def merge_live_ipos(existing_ipos: List[Dict[str, Any]], live_ipos: List[Dict[st
                     target[cal_field] = live[cal_field]
             if live.get("shares", 0) > 0 and (not target.get("shares") or target.get("shares") == 1):
                 target["shares"] = int(live["shares"])
-        else:
+        elif allow_new and added < max_new:
+            size_cr = float(live.get("issue_size_cr", 0.0))
+            is_sme = bool(live.get("is_sme", False))
+            # Respect 5% circuit cap invariant for SME and Mainboard issues < ₹250 Cr
+            day1_move = "5% Circuit" if (is_sme or (0 < size_cr < 250.0)) else "20% Max Move"
             existing_ipos.append({
-                "name": live["name"],
-                "sector": "SME" if live.get("is_sme") else "Mainboard",
-                "is_sme": bool(live.get("is_sme", False)),
+                "name": clean_name,
+                "sector": "SME" if is_sme else "Mainboard",
+                "is_sme": is_sme,
                 "verdict": "WAIT / SKIP",
                 "badge_color": "amber",
                 "verdict_locked": False,
                 "plain_reason": "Auto-discovered from live multi-source feed — review RHP before applying.",
-                "issue_size": f"₹{live.get('issue_size_cr', 0):.0f} Cr" if live.get("issue_size_cr") else "TBD",
-                "issue_size_cr": float(live.get("issue_size_cr", 0.0)),
+                "issue_size": f"₹{size_cr:.2f} Cr" if size_cr else "TBD",
+                "issue_size_cr": size_cr,
                 "fresh_pct": 100,
                 "ofs_pct": 0,
                 "price_band": live.get("price_band") or "TBD",
@@ -225,7 +237,7 @@ def merge_live_ipos(existing_ipos: List[Dict[str, Any]], live_ipos: List[Dict[st
                 "lot_cost": "TBD",
                 "lot_cost_num": 0,
                 "shares": max(1, int(live.get("shares") or 1)),
-                "max_day1_move": "5% Circuit" if live.get("is_sme") else "20% Max Move",
+                "max_day1_move": day1_move,
                 "open_date": live.get("open_date") or None,
                 "close_date": live.get("close_date") or "TBD",
                 "listing_date": live.get("listing_date") or "TBD",
@@ -240,6 +252,7 @@ def merge_live_ipos(existing_ipos: List[Dict[str, Any]], live_ipos: List[Dict[st
                 "allotment_status": "Pending",
             })
             by_key[key] = existing_ipos[-1]
+            added += 1
 
     return existing_ipos
 
@@ -412,8 +425,13 @@ def main() -> int:
         existing["error_message"] = telemetry.get("error_message")
 
         previous_ipos_snapshot = list(existing.get("ipos", []))
-        existing["ipos"] = merge_live_ipos(existing.get("ipos", []), telemetry.get("calendar_ipos", []))
-        existing["ipos"] = merge_live_ipos(existing.get("ipos", []), telemetry.get("ipos", []))
+        # Filter calendar rows to avoid importing historical already-listed IPOs
+        fresh_calendar = [
+            c for c in telemetry.get("calendar_ipos", [])
+            if c.get("open_date") and "2026" not in str(c.get("listing_date") or "") or "Dec" in str(c.get("close_date") or "") or "Jan" in str(c.get("open_date") or "")
+        ]
+        existing["ipos"] = merge_live_ipos(existing.get("ipos", []), fresh_calendar, allow_new=False)
+        existing["ipos"] = merge_live_ipos(existing.get("ipos", []), telemetry.get("ipos", []), allow_new=True, max_new=10)
         gmp_matched = merge_gmp_quotes(existing["ipos"], telemetry.get("gmp_map", {}))
         cmp_updated = refresh_recent_listings_cmp(existing.get("recent_listings", []))
 

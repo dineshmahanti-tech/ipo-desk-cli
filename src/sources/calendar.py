@@ -4,7 +4,7 @@ from typing import Any, Dict, List
 from bs4 import BeautifulSoup
 
 from src.sources.common import fetch_url_text
-from src.utils import parse_cr_number, parse_inr_number
+from src.utils import clean_ipo_display_name, parse_cr_number, parse_inr_number
 
 CALENDAR_SOURCES = [
     "https://www.chittorgarh.com/report/ipo-in-india-list-main-board-sme/82/",
@@ -62,8 +62,13 @@ def parse_calendar_html(html: str, source_url: str = "") -> List[Dict[str, Any]]
             if not raw_name or raw_name.lower() in ("company", "ipo", "issuer company"):
                 continue
 
+            cleaned_name = clean_ipo_display_name(raw_name)
+            if not cleaned_name:
+                continue
+
             exchange_txt = cells[col_exchange].lower() if 0 <= col_exchange < len(cells) else ""
-            is_sme = ("sme" in raw_name.lower()) or ("sme" in exchange_txt)
+            raw_lower = raw_name.lower()
+            is_sme = ("sme" in raw_lower) or ("sme" in exchange_txt)
 
             price_band = cells[col_price].strip() if 0 <= col_price < len(cells) else ""
             cutoff_price = ""
@@ -80,7 +85,7 @@ def parse_calendar_html(html: str, source_url: str = "") -> List[Dict[str, Any]]
             registrar = cells[col_reg].strip() if 0 <= col_reg < len(cells) else ""
 
             rows.append({
-                "name": raw_name,
+                "name": cleaned_name,
                 "is_sme": is_sme,
                 "open_date": open_date,
                 "close_date": close_date,

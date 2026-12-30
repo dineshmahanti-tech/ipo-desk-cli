@@ -36,9 +36,19 @@ def parse_multiplier(text: str) -> float:
     return float(match.group(1)) if match else 0.0
 
 
+def clean_ipo_display_name(name: str) -> str:
+    """Strip exchange/scraper artifacts like '[email protected]', 'NSE BSE', 'CT', 'IPO'."""
+    s = str(name or "")
+    s = re.sub(r"\[email[^\]]*\]", " ", s, flags=re.IGNORECASE)
+    s = re.sub(r"\(\s*[+-]?\d+(?:\.\d+)?%\s*\)", " ", s)
+    s = re.sub(r"\b(IPO|NSE|BSE|SME|CT|MAINBOARD)\b", " ", s, flags=re.IGNORECASE)
+    s = re.sub(r"\s+", " ", s).strip(" -–|,.")
+    return s
+
+
 def normalize_ipo_name(name: str) -> str:
     """Normalize an IPO name for fuzzy deduplication/matching across feeds."""
-    s = str(name or "").lower()
-    s = re.sub(r"\b(ltd|limited|india|pvt|private|ipo|sme|ncd|reit|invit)\b", " ", s)
+    s = clean_ipo_display_name(name).lower()
+    s = re.sub(r"\b(ltd|limited|india|pvt|private|ncd|reit|invit)\b", " ", s)
     s = re.sub(r"[^a-z0-9]+", " ", s)
     return " ".join(s.split())
