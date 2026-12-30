@@ -14,7 +14,7 @@
 <body class="bg-slate-950 text-slate-100 min-h-screen font-sans antialiased">
   <div class="max-w-6xl mx-auto px-4 py-6 sm:py-8">
 
-    <!-- Stale Data Banner (shown automatically if status === "stale") -->
+    <!-- Stale Data Banner -->
     <div id="stale-banner" class="hidden mb-4 bg-amber-500/15 border border-amber-500/40 text-amber-200 rounded-xl px-4 py-2.5 text-xs font-medium">
       Live refresh hit a snag — showing last-known-good snapshot. Values will update automatically on the next successful cycle.
     </div>
@@ -32,7 +32,6 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2.5">
-          <!-- Beginner / Pro Toggle -->
           <div class="bg-slate-950 border border-slate-800 rounded-xl p-1 flex text-xs font-bold">
             <button onclick="setMode('beginner')" id="mode-beginner" class="px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 transition cursor-pointer">Beginner</button>
             <button onclick="setMode('pro')" id="mode-pro" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white transition cursor-pointer">Pro</button>
@@ -81,7 +80,7 @@
 
     <!-- Filter Pills -->
     <div class="flex items-center justify-between flex-wrap gap-3 mb-5">
-      <div class="flex gap-2">
+      <div class="flex gap-2 flex-wrap">
         <button onclick="setFilter('all')" id="btn-all" class="filter-btn px-4 py-1.5 rounded-full text-xs font-bold bg-white text-slate-950 cursor-pointer">All IPOs</button>
         <button onclick="setFilter('amber')" id="btn-amber" class="filter-btn px-4 py-1.5 rounded-full text-xs font-bold bg-slate-900 text-amber-300 border border-slate-700 cursor-pointer">Watch / Wait</button>
         <button onclick="setFilter('green')" id="btn-green" class="filter-btn px-4 py-1.5 rounded-full text-xs font-bold bg-slate-900 text-emerald-300 border border-slate-700 cursor-pointer">Strong Apply</button>
@@ -108,6 +107,39 @@
         <canvas id="trendChart"></canvas>
       </div>
       <p id="chart-note" class="text-[11px] text-slate-500 mt-2"></p>
+    </section>
+
+    <!-- Capital Rotation Timeline -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 mb-8">
+      <h2 class="text-base font-bold text-white mb-1">Capital Rotation Timeline</h2>
+      <p class="text-xs text-slate-400 mb-4">When your money locks, unblocks, and is ready for the next IPO.</p>
+      <div id="timeline-rows" class="space-y-2.5 text-xs"></div>
+    </section>
+
+    <!-- Past Calls & GMP Accuracy Tracker -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 mb-8">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+        <div>
+          <h2 class="text-base font-bold text-white">Past Calls & GMP Accuracy Tracker</h2>
+          <p class="text-xs text-slate-400">Grading verdicts against real listing-day opens.</p>
+        </div>
+        <div id="accuracy-badges" class="flex flex-wrap gap-2 text-xs"></div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs text-left border-collapse">
+          <thead>
+            <tr class="border-b border-slate-800 text-slate-400">
+              <th class="py-2 pr-3">IPO</th>
+              <th class="py-2 pr-3">Listed</th>
+              <th class="py-2 pr-3">Verdict</th>
+              <th class="py-2 pr-3 text-right">Day-3 GMP</th>
+              <th class="py-2 pr-3 text-right">Actual Open</th>
+              <th class="py-2 text-right">GMP Miss</th>
+            </tr>
+          </thead>
+          <tbody id="track-record-body" class="divide-y divide-slate-800/70"></tbody>
+        </table>
+      </div>
     </section>
 
     <footer class="text-center text-xs text-slate-500">
@@ -253,7 +285,6 @@
               </div>
             </div>
 
-            <!-- Bear / Base / Bull Net Profit Strip -->
             <div class="grid grid-cols-3 gap-1.5 mb-4 text-[11px] text-center">
               <div class="bg-rose-500/10 border border-rose-500/20 rounded-lg py-1.5">
                 <div class="text-slate-400">Bear (-5%)</div>
@@ -264,4 +295,198 @@
                 <div class="font-bold ${netBase >= 0 ? "text-emerald-300" : "text-rose-300"}">₹${netBase}</div>
               </div>
               <div class="bg-emerald-500/10 border border-emerald-500/20 rounded-lg py-1.5">
-                <div class="text-slate-400">Bull (+1
+                <div class="text-slate-400">Bull (+15%)</div>
+                <div class="font-bold text-emerald-300">₹${netBull}</div>
+              </div>
+            </div>
+
+            <div class="mb-4">
+              <div class="flex justify-between text-[11px] mb-1">
+                <span class="text-emerald-300 font-semibold">${L.fresh}: ${ipo.fresh_pct}%</span>
+                <span class="text-rose-300 font-semibold">${L.ofs}: ${ipo.ofs_pct}%</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden flex">
+                <div style="width: ${ipo.fresh_pct}%" class="bg-emerald-500 h-full"></div>
+                <div style="width: ${ipo.ofs_pct}%" class="bg-rose-500 h-full"></div>
+              </div>
+            </div>
+
+            <div class="space-y-2 mb-4 bg-slate-950/40 p-3 rounded-xl border border-slate-800/80 text-[11px]">
+              <div class="flex justify-between"><span class="text-slate-400">${L.qib}</span><strong class="text-white">${ipo.sub_qib}x</strong></div>
+              <div class="w-full h-1.5 bg-slate-800 rounded-full"><div style="width:${capPct(ipo.sub_qib, 10)}%" class="h-1.5 rounded-full bg-emerald-400"></div></div>
+              <div class="flex justify-between"><span class="text-slate-400">${L.nii}</span><strong class="text-white">${ipo.sub_nii}x</strong></div>
+              <div class="w-full h-1.5 bg-slate-800 rounded-full"><div style="width:${capPct(ipo.sub_nii, 15)}%" class="h-1.5 rounded-full bg-sky-400"></div></div>
+              <div class="flex justify-between"><span class="text-slate-400">${L.retail}</span><strong class="text-white">${ipo.sub_retail}x</strong></div>
+              <div class="w-full h-1.5 bg-slate-800 rounded-full"><div style="width:${capPct(ipo.sub_retail, 5)}%" class="h-1.5 rounded-full bg-amber-400"></div></div>
+            </div>
+
+            <details class="group bg-slate-950/50 border border-slate-800 rounded-xl mb-3">
+              <summary class="cursor-pointer px-3 py-2 text-xs font-bold text-slate-200 flex justify-between items-center list-none">
+                <span>Pros, Red Flags & Crowd Mood</span>
+                <span class="text-slate-400 group-open:rotate-180 transition">▼</span>
+              </summary>
+              <div class="px-3 pb-3 pt-1 text-xs space-y-2 border-t border-slate-800">
+                <div><div class="text-emerald-400 font-bold">Pros:</div><ul class="list-disc pl-4 text-slate-300">${(ipo.pros || []).map(p => `<li>${p}</li>`).join("")}</ul></div>
+                <div><div class="text-rose-400 font-bold">Red Flags:</div><ul class="list-disc pl-4 text-slate-300">${(ipo.cons || []).map(c => `<li>${c}</li>`).join("")}</ul></div>
+                <div class="text-amber-300"><strong>Crowd:</strong> ${ipo.crowd_mood}</div>
+              </div>
+            </details>
+          </div>
+
+          <div class="pt-3 border-t border-slate-800 flex flex-wrap justify-between gap-2 text-[11px] text-slate-400">
+            <span>Close: <strong class="text-slate-200">${ipo.close_date}</strong></span>
+            <span>List: <strong class="text-slate-200">${ipo.listing_date}</strong></span>
+            <span class="text-sky-300 font-semibold">${ipo.max_day1_move}</span>
+          </div>
+        </article>`;
+      }).join("");
+    }
+
+    function renderChart() {
+      const ctx = document.getElementById("trendChart").getContext("2d");
+      const note = document.getElementById("chart-note");
+      if (chartInstance) chartInstance.destroy();
+
+      if (!historyData.length) {
+        note.textContent = "Waiting for history.json snapshots — run the GitHub Action once to populate trend lines.";
+        return;
+      }
+
+      const labels = historyData.map(h => (h.timestamp_ist || "").replace(/^.*?,\s*/, ""));
+      const names = [...new Set(historyData.flatMap(h => (h.ipos || []).map(i => i.name)))];
+      const palette = ["#10b981", "#38bdf8", "#f59e0b", "#f43f5e", "#a78bfa"];
+
+      const datasets = names.map((name, idx) => ({
+        label: name,
+        data: historyData.map(h => {
+          const found = (h.ipos || []).find(i => i.name === name);
+          return found ? Number(found[chartMetric] || 0) : null;
+        }),
+        borderColor: palette[idx % palette.length],
+        backgroundColor: "transparent",
+        tension: 0.3,
+        borderWidth: 2
+      }));
+
+      chartInstance = new Chart(ctx, {
+        type: "line",
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: "#cbd5e1", font: { size: 11 } } } },
+          scales: {
+            x: { ticks: { color: "#94a3b8", maxTicksLimit: 8 }, grid: { color: "#1e293b" } },
+            y: { ticks: { color: "#94a3b8" }, grid: { color: "#1e293b" } }
+          }
+        }
+      });
+      note.textContent = `Showing ${historyData.length} recorded snapshot${historyData.length === 1 ? "" : "s"}.`;
+    }
+
+    function renderTimeline(ipos) {
+      const el = document.getElementById("timeline-rows");
+      el.innerHTML = (ipos || []).map(ipo => `
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <strong class="text-white">${ipo.name}</strong>
+          <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-300">
+            <span class="px-2 py-0.5 rounded bg-slate-800">Close: <strong class="text-white">${ipo.close_date}</strong></span>
+            <span class="text-slate-600">→</span>
+            <span class="px-2 py-0.5 rounded bg-slate-800">Allot: <strong class="text-white">${ipo.allotment_date || "TBD"}</strong></span>
+            <span class="text-slate-600">→</span>
+            <span class="px-2 py-0.5 rounded bg-slate-800">Unblock: <strong class="text-amber-300">${ipo.refund_date || "TBD"}</strong></span>
+            <span class="text-slate-600">→</span>
+            <span class="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">List: <strong>${ipo.listing_date}</strong></span>
+          </div>
+        </div>`).join("");
+    }
+
+    async function loadTrackRecord() {
+      const body = document.getElementById("track-record-body");
+      const badges = document.getElementById("accuracy-badges");
+      try {
+        const res = await fetch("track_record.json?t=" + Date.now());
+        if (!res.ok) return;
+        const rows = await res.json();
+        if (!rows.length) return;
+
+        const hits = rows.filter(r => r.hit).length;
+        const winRate = Math.round((hits / rows.length) * 100);
+        const avgGain = (rows.reduce((s, r) => s + Number(r.actual_listing_pct || 0), 0) / rows.length).toFixed(1);
+        const avgMiss = (rows.reduce((s, r) => s + Math.abs(Number(r.actual_listing_pct || 0) - Number(r.gmp_day3_pct || 0)), 0) / rows.length).toFixed(1);
+
+        badges.innerHTML = `
+          <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-bold">Call Accuracy: ${winRate}%</span>
+          <span class="px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30 font-bold">Avg List: +${avgGain}%</span>
+          <span class="px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 font-bold">Avg GMP Miss: ±${avgMiss}%</span>`;
+
+        body.innerHTML = rows.map(r => {
+          const miss = (Number(r.actual_listing_pct) - Number(r.gmp_day3_pct)).toFixed(1);
+          const sign = Number(miss) >= 0 ? "+" : "";
+          return `
+            <tr>
+              <td class="py-2.5 pr-3 font-semibold text-white">${r.name}</td>
+              <td class="py-2.5 pr-3 text-slate-400">${r.list_date}</td>
+              <td class="py-2.5 pr-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-200">${r.verdict}</span></td>
+              <td class="py-2.5 pr-3 text-right text-slate-300">+${r.gmp_day3_pct}%</td>
+              <td class="py-2.5 pr-3 text-right font-bold ${r.actual_listing_pct >= 0 ? "text-emerald-300" : "text-rose-300"}">+${r.actual_listing_pct}%</td>
+              <td class="py-2.5 text-right text-slate-400">${sign}${miss}%</td>
+            </tr>`;
+        }).join("");
+      } catch (_) {}
+    }
+
+    async function loadDashboard() {
+      try {
+        const res = await fetch("data.json?t=" + Date.now());
+        const data = await res.json();
+        allIpos = data.ipos || [];
+        document.getElementById("updated-at").textContent = data.last_updated_ist || "--";
+        document.getElementById("mood-badge").textContent = "Market: " + (data.market_mood || "--");
+        document.getElementById("mood-plain").textContent = data.market_mood_plain || "";
+        document.getElementById("stale-banner").classList.toggle("hidden", data.status !== "stale");
+
+        document.getElementById("recent-listings").innerHTML = (data.recent_listings || []).map(r => `
+          <span class="px-2.5 py-1 rounded-lg text-[11px] border ${r.good ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300" : "bg-slate-950 border-slate-800 text-slate-300"}">
+            ${r.name}: <strong>${r.gain}</strong>
+          </span>`).join("");
+
+        renderCards();
+        renderTimeline(allIpos);
+        loadTrackRecord();
+        secondsLeft = REFRESH_SECONDS;
+      } catch (e) {
+        document.getElementById("updated-at").textContent = "Error loading data.json";
+      }
+
+      try {
+        const hRes = await fetch("history.json?t=" + Date.now());
+        if (hRes.ok) historyData = await hRes.json();
+        renderChart();
+      } catch (_) {
+        renderChart();
+      }
+    }
+
+    const budgetInput = document.getElementById("budget-input");
+    budgetInput.value = getBudget();
+    budgetInput.addEventListener("input", () => {
+      localStorage.setItem("ipo_budget", budgetInput.value || 0);
+      updateSlotSummary();
+      renderCards();
+    });
+    updateSlotSummary();
+    setMode(viewMode);
+
+    setInterval(() => {
+      secondsLeft--;
+      if (secondsLeft <= 0) loadDashboard();
+      const m = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
+      const s = String(secondsLeft % 60).padStart(2, "0");
+      document.getElementById("countdown").textContent = `${m}:${s}`;
+    }, 1000);
+
+    loadDashboard();
+  </script>
+</body>
+</html>
