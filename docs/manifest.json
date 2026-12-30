@@ -1,8 +1,8 @@
 {
   "name": "IPO Desk — Live Mainboard Dashboard",
   "short_name": "IPO Desk",
-  "start_url": "/ipo-desk-cli/docs/index.html",
-  "scope": "/ipo-desk-cli/",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#020617",
   "theme_color": "#10b981",
