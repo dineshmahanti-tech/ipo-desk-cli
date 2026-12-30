@@ -61,6 +61,20 @@ def load_rules() -> dict:
         return yaml.safe_load(RULES_PATH.read_text(encoding="utf-8")) or {}
     return {"scoring": {}}
 
+def parse_inr_number(text: str) -> int:
+    digits = re.sub(r"[^\d]", "", text or "")
+    return int(digits) if digits else 0
+
+
+def parse_cr_number(text: str) -> float:
+    match = re.search(r"(\d+(?:\.\d+)?)", text or "")
+    return float(match.group(1)) if match else 0.0
+
+
+def parse_gmp_pct(gmp_text: str) -> float:
+    match = re.search(r"\(([+-]?\d+(?:\.\d+)?)%\)", gmp_text or "")
+    return float(match.group(1)) if match else 0.0
+
 
 def compute_verdict(ipo: dict, rules: dict) -> tuple[str, str]:
     s = rules.get("scoring", {})
