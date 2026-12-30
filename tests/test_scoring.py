@@ -1,4 +1,5 @@
 from update_data import DashboardPayload, IpoEntry, compute_verdict
+from src.analyzer import IPOMetrics, evaluate_ipo
 
 
 def test_small_cap_below_250cr_flagged():
@@ -20,6 +21,26 @@ def test_strong_apply_threshold():
     verdict, color = compute_verdict({"issue_size_cr": 800.0, "gmp_pct": 22.0, "ofs_pct": 10, "sub_qib": 14.0}, rules)
     assert verdict == "STRONG APPLY"
     assert color == "green"
+
+
+def test_analyzer_scoring_breakdown():
+    sample = IPOMetrics(
+        name="Test Strong IPO",
+        board="mainboard",
+        issue_price=100.0,
+        gmp=30.0,
+        gmp_pct=30.0,
+        qib_subscription=15.0,
+        nii_subscription=12.0,
+        retail_subscription=4.0,
+        lot_size=100,
+        ofs_pct=10,
+        sentiment_mood="Bullish"
+    )
+    result = evaluate_ipo(sample)
+    assert result["score_num"] >= 4
+    assert "breakdown" in result
+    assert result["breakdown"]["gmp"] == 1.0
 
 
 def test_dashboard_payload_validation():
