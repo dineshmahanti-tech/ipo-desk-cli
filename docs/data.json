@@ -1,5 +1,5 @@
 {
-  "last_updated_ist": "30 Dec 2026, 12:03 PM IST",
+  "last_updated_ist": "30 Dec 2026, 12:37 PM IST",
   "status": "live",
   "market_mood": "MIXED / CAREFUL",
   "market_mood_plain": "Good companies are going up on listing day, while weak or overpriced ones are opening almost flat.",
@@ -66,7 +66,26 @@
         "Big banks/funds (QIB) are still slow at 0.46x",
         "Priced a bit expensive compared to bigger rivals like KEI"
       ],
-      "crowd_mood": "Wait and watch after 3 PM today"
+      "crowd_mood": "Mixed (5 mentions)",
+      "sentiment_data": {
+        "mood": "Mixed",
+        "mentions": 5,
+        "sources": [
+          {
+            "title": "Oswal Cables IPO Price Band Rs 100-106: Dates, Lot Size, GMP, Review - Univest",
+            "url": "https://news.google.com/rss/articles/CBMi4wFBVV95cUxNYzd4TXZQUFhLVFh6M0tKQlZiU19RcnRFTjN2Q0x6WWVGRlF0anU3aWFpNlNNa3ZhUXhtb3hadUR6R0l1Sl9mRGdJdG1TVjQtZjNacmRfSVBVZW1QSlpPSGR4TjNOQU5lMHo3RXhQb05vY2c2WFJZQXhNVTRlcWhrNGdxeUxwWTZza2dlOGZCeW9DeXRSN0NMWnJySmNNU3lVc21sWlBsbEFheUJoNmFseWdGZWJWcG90QUtNdEFrcHlva3F4SWlORlNXcGgxcWVvanhQQXJETG04NkZOZ19iLVRFaw?oc=5"
+          },
+          {
+            "title": "Monomark Engineering (India) Ltd. IPO - The Economic Times",
+            "url": "https://news.google.com/rss/articles/CBMimgFBVV95cUxPQ2tQeHpieXcwX0tOdjJ1eWVNZHhpUFFDTXo0SFRfekthc2E5WDJVOHd2ZGVKa2p0RDRDaVNaTGNNQWlrLUk5akhPSEJCNW1QZjc5czQxYmlYcTc4cHpfN2hFZFZBcjQ2U183dU9iT1dEeGZTLXR6QUpsMTlxTV9wTUVpNDBxbkJQM2pMdXNhS09VVXB0dVZYbDBn?oc=5"
+          },
+          {
+            "title": "Sillverton Industries IPO Analysis: Apply or Avoid? - IPO Watch",
+            "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE8yRThQUlNsT0xvSTNVUHFGcjd3YTBDQ24ybmZEdC1LX0RxTXFLeGZUbVl0anViMGd6bjNvcUdSTXZUZ2xzcGFieW8tVUNpbGROMUtUMHBpQnozMFBTckZzaDNpeUJoR2k4UjZUT21n?oc=5"
+          }
+        ],
+        "summary": "Opinions are divided; investors are weighing growth potential against pricing risks."
+      }
     },
     {
       "name": "Transline Technologies",
@@ -109,7 +128,26 @@
         "Latest quarter (Apr–Jun 2026) had a -₹2.27 Cr loss",
         "Grey market profit fell hard from ₹18 to ₹4"
       ],
-      "crowd_mood": "Mostly avoiding due to 100% cash-out"
+      "crowd_mood": "Mixed (5 mentions)",
+      "sentiment_data": {
+        "mood": "Mixed",
+        "mentions": 5,
+        "sources": [
+          {
+            "title": "Transline Technologies IPO Price Band Rs 252-265: Date, Lot Size, GMP - Univest",
+            "url": "https://news.google.com/rss/articles/CBMi2AFBVV95cUxPWDJRTVdSaGVaRzJEdEFDZURoVUEzMThaeDNQVWQ5c3FjRzFFaGpoM19sdzN6VURpQlVKYjFwLUJsUVJ6U25pNGQ1S2VtTWtYS2hUdkVhZE9FN3lKaTA3ZTYtUmpTTnNITUhmTUw4Zms3X3BZZk02b1VlTF90emNrcVJYSjFqRjZhVjdIc3pzeUc4eldpZkpHSV9ZRXJ1T3g1Y1FVSWVMSTkwQU9nYVFkNmNWTnZpNzNMaW1jY2xjSHAzSUlRR3A5NVdMZnZHeUdWSWJDa1c2QmQ?oc=5"
+          },
+          {
+            "title": "Manipal Payment and Identity Solutions Ltd. IPO - The Economic Times",
+            "url": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxPQmUtb2p3Qjg3NmdQNnI5enMtUFhhY0xlWUIzTldXdnE0R1BwQTF2MF9jeEc2ZzdFWWRLZFFqNmVIdG5wdGtmRlZxaFZtTGRuaEFCVWpPQ2otU0NHM09oNGIzVWJOWU4ybDZzSHUzbnhraFNQYTFtX1JzTXk5RDF3c3QzbmFnbndMRXNXTG9kTW1OUWY2T1ViYklVNjg5ZjQ0Q0V5Y09YVFVQZw?oc=5"
+          },
+          {
+            "title": "Sillverton Industries IPO Analysis: Apply or Avoid? - IPO Watch",
+            "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE8yRThQUlNsT0xvSTNVUHFGcjd3YTBDQ24ybmZEdC1LX0RxTXFLeGZUbVl0anViMGd6bjNvcUdSTXZUZ2xzcGFieW8tVUNpbGROMUtUMHBpQnozMFBTckZzaDNpeUJoR2k4UjZUT21n?oc=5"
+          }
+        ],
+        "summary": "Opinions are divided; investors are weighing growth potential against pricing risks."
+      }
     },
     {
       "name": "Shriram Food Industry",
@@ -152,7 +190,13 @@
         "No big mutual fund anchor group backed it",
         "Most of the fresh money only pays off old debt"
       ],
-      "crowd_mood": "Mixed — many skipping due to 5% cap"
+      "crowd_mood": "Neutral (0 mentions)",
+      "sentiment_data": {
+        "mood": "Neutral",
+        "mentions": 0,
+        "sources": [],
+        "summary": "No recent chatter found — awaiting broader market discussion."
+      }
     }
   ]
 }

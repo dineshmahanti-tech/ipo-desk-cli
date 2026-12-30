@@ -93,16 +93,32 @@
     </div>
   </section>
 
-    <!-- Filter Pills -->
-    <div class="flex items-center justify-between flex-wrap gap-3 mb-5">
-      <div class="flex gap-2 flex-wrap">
-        <button onclick="setFilter('all')" id="btn-all" class="filter-btn px-4 py-1.5 rounded-full text-xs font-bold bg-white text-slate-950 cursor-pointer">All IPOs</button>
-        <button onclick="setFilter('amber')" id="btn-amber" class="filter-btn px-4 py-1.5 rounded-full text-xs font-bold bg-slate-900 text-amber-300 border border-slate-700 cursor-pointer">Watch / Wait</button>
-        <button onclick="setFilter('green')" id="btn-green" class="filter-btn px-4 py-1.5 rounded-full text-xs font-bold bg-slate-900 text-emerald-300 border border-slate-700 cursor-pointer">Strong Apply</button>
-        <button onclick="setFilter('red')" id="btn-red" class="filter-btn px-4 py-1.5 rounded-full text-xs font-bold bg-slate-900 text-rose-300 border border-slate-700 cursor-pointer">Skip</button>
-      </div>
+  <!-- Search & Sort Bar -->
+  <div class="bg-slate-900/40 border border-slate-800 rounded-2xl p-4 mb-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+    <div class="w-full sm:w-72">
+      <input id="search-input" type="text" oninput="handleSearch()" placeholder="Search IPOs or sectors..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400" />
     </div>
+    <div class="flex items-center gap-2 w-full sm:w-auto justify-end flex-wrap">
+      <label class="text-xs text-slate-400">Sort by:</label>
+      <select id="sort-select" onchange="handleSort()" class="bg-slate-950 border border-slate-700 text-slate-200 text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-400">
+        <option value="default">Default Order</option>
+        <option value="gmp">Highest GMP %</option>
+        <option value="sub">Highest Subscription</option>
+        <option value="cost">Lowest Lot Cost</option>
+      </select>
+    </div>
+  </div>
 
+  <!-- Filter Chips -->
+  <div class="flex items-center justify-between flex-wrap gap-3 mb-5">
+    <div class="flex gap-2 flex-wrap">
+      <button onclick="setFilter('all')" id="btn-all" class="filter-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-950 cursor-pointer shadow-md">All IPOs</button>
+      <button onclick="setFilter('amber')" id="btn-amber" class="filter-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-amber-300 border border-slate-800 cursor-pointer hover:border-slate-700">Watch / Wait</button>
+      <button onclick="setFilter('green')" id="btn-green" class="filter-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-emerald-300 border border-slate-800 cursor-pointer hover:border-slate-700">Strong Apply</button>
+      <button onclick="setFilter('red')" id="btn-red" class="filter-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-rose-300 border border-slate-800 cursor-pointer hover:border-slate-700">Skip</button>
+      <button onclick="setFilter('sme')" id="btn-sme" class="filter-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-sky-300 border border-slate-800 cursor-pointer hover:border-slate-700">SME Only</button>
+    </div>
+  </div>
     <!-- IPO Cards Grid -->
     <section id="ipo-grid" class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-8"></section>
 

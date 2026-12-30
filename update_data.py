@@ -2,11 +2,12 @@ import json
 import logging
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import List, Optional
+from typing import List, Optional, Dict, Any
 
 import yaml
 from pydantic import BaseModel, Field
 from src.utils import parse_cr_number, parse_gmp_pct, parse_inr_number
+from src.sentiment import fetch_ipo_sentiment
 
 # Configure logging
 logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
@@ -52,6 +53,7 @@ class IpoEntry(BaseModel):
     pros: List[str] = []
     cons: List[str] = []
     crowd_mood: str = "Neutral"
+    sentiment_data: Dict[str, Any] = Field(default_factory=dict)
 
 
 class DashboardPayload(BaseModel):
@@ -147,6 +149,15 @@ def main() -> None:
             current_gmp = ipo.get("gmp_pct", 0.0)
             if current_gmp == 0.0:
                 ipo["gmp_pct"] = parse_gmp_pct(ipo.get("gmp_text", ""))
+
+            # Fetch live retail sentiment & crowd buzz
+            try:
+                sent = fetch_ipo_sentiment(ipo.get("name", ""))
+                ipo["sentiment_data"] = sent
+                if sent.get("mood"):
+                    ipo["crowd_mood"] = f"{sent['mood']} ({sent['mentions']} mentions)"
+            except Exception as e:
+                logging.debug(f"Could not fetch sentiment for {ipo.get('name')}: {e}")
 
             if not ipo.get("verdict_locked", False):
                 verdict, color = compute_verdict(ipo, rules)
