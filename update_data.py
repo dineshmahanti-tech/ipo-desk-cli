@@ -9,6 +9,7 @@ import yaml
 from pydantic import BaseModel, Field
 
 from src.ai_analyst import run_ai_analysis
+from src.alerts import dispatch_alerts
 from src.analyzer import IPOMetrics, evaluate_ipo
 from src.ev import (
     compute_ev_metrics,
@@ -18,8 +19,17 @@ from src.ev import (
 )
 from src.ingest import fetch_multi_source_bundle, validate_dashboard_schema
 from src.lifecycle import graduate_listed_ipos
+from src.reconcile import reconcile_ipo_fields
+from src.rollback import (
+    atomic_write_json,
+    atomic_write_text,
+    rollback_from_backup,
+    save_backup,
+    should_reject_wipe,
+)
 from src.sentiment import fetch_ipo_sentiment
 from src.sources.cmp import refresh_recent_listings_cmp
+from src.sources.regime import compute_market_regime, fetch_nifty_5d_change_pct
 from src.utils import (
     normalize_ipo_name,
     parse_cr_number,
@@ -99,6 +109,8 @@ class IpoEntry(BaseModel):
     cons: List[str] = Field(default_factory=list)
     red_flags: List[str] = Field(default_factory=list)
     data_warnings: List[str] = Field(default_factory=list)
+    data_confidence: str = "medium"
+    source_conflicts: List[str] = Field(default_factory=list)
     crowd_mood: str = "Neutral"
     sentiment_data: Dict[str, Any] = Field(default_factory=dict)
     score_out_of_5: str = "0.0/5"
@@ -391,17 +403,22 @@ def main() -> int:
         existing["source_url"] = telemetry["source_url"]
         existing["error_message"] = telemetry.get("error_message")
 
+        previous_ipos_snapshot = list(existing.get("ipos", []))
         existing["ipos"] = merge_live_ipos(existing.get("ipos", []), telemetry.get("calendar_ipos", []))
         existing["ipos"] = merge_live_ipos(existing.get("ipos", []), telemetry.get("ipos", []))
         gmp_matched = merge_gmp_quotes(existing["ipos"], telemetry.get("gmp_map", {}))
         cmp_updated = refresh_recent_listings_cmp(existing.get("recent_listings", []))
 
         # Auto-graduate listed IPOs into recent_listings (preserving frozen verdicts)
+        prev_recent_count = len(existing.get("recent_listings", []))
         active_ipos, recent_listings = graduate_listed_ipos(
             existing.get("ipos", []),
             existing.get("recent_listings", []),
             now_ist=now_dt,
         )
+        graduated_count = max(0, len(recent_listings) - prev_recent_count)
+        if should_reject_wipe(previous_ipos_snapshot, active_ipos, graduated_count=graduated_count):
+            raise RuntimeError("Wipe guard triggered: active IPO list unexpectedly dropped to 0.")
         existing["ipos"] = active_ipos
         existing["recent_listings"] = recent_listings
 
@@ -478,7 +495,11 @@ def main() -> int:
             data_warnings = validate_ipo_invariants(ipo)
             ipo["data_warnings"] = data_warnings
             all_warnings_count += len(data_warnings)
-            ipo["red_flags"] = compute_red_flags(ipo, rules=rules, data_warnings=data_warnings)
+            combined_rows = list(telemetry.get("calendar_ipos", [])) + list(telemetry.get("ipos", []))
+            confidence, conflicts = reconcile_ipo_fields(ipo, combined_rows, data_warnings=data_warnings)
+            ipo["data_confidence"] = confidence
+            ipo["source_conflicts"] = conflicts
+            ipo["red_flags"] = compute_red_flags(ipo, rules=rules, data_warnings=data_warnings + conflicts)
 
             ipo["fetched_at_ist"] = now_ist
             ipo["source_url"] = telemetry["source_url"]
@@ -504,6 +525,12 @@ def main() -> int:
         track_records = sync_track_record(existing.get("recent_listings", []))
         track_summary = compute_track_record_summary(track_records)
 
+        # Objective Nifty 50 + listing hit-rate market regime
+        nifty_5d = fetch_nifty_5d_change_pct()
+        regime = compute_market_regime(nifty_5d, track_records=track_records)
+        existing["market_mood"] = regime["market_mood"]
+        existing["market_mood_plain"] = regime["market_mood_plain"]
+
         top_ev_ipo = max(existing["ipos"], key=lambda x: float(x.get("ev_per_pan", 0.0)), default=None)
         existing["summary"] = {
             "open_count": sum(1 for i in existing["ipos"] if i.get("lifecycle_stage") in ("open", "closing_today")),
@@ -524,12 +551,14 @@ def main() -> int:
         meta["sources_health"] = telemetry.get("sources_health", {})
         meta["gmp_matched_count"] = gmp_matched
         meta["cmp_updated_count"] = cmp_updated
-        META_PATH.parent.mkdir(parents=True, exist_ok=True)
-        META_PATH.write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8")
-
+        alerts_sent = dispatch_alerts(existing["ipos"], meta=meta, now_ist=now_dt)
+        meta["last_alerts_count"] = len(alerts_sent)
+        meta["nifty_5d_pct"] = nifty_5d
         validated = DashboardPayload(**existing)
-        DATA_PATH.parent.mkdir(parents=True, exist_ok=True)
-        DATA_PATH.write_text(validated.model_dump_json(indent=2), encoding="utf-8")
+        save_backup(DATA_PATH)
+        save_backup(META_PATH)
+        atomic_write_text(DATA_PATH, validated.model_dump_json(indent=2))
+        atomic_write_json(META_PATH, meta)
         append_history(validated)
         logging.info(
             f"Updated {DATA_PATH}, {HISTORY_PATH}, {TRACK_RECORD_PATH}, and {META_PATH} "
@@ -537,14 +566,15 @@ def main() -> int:
         )
         return 0
     except Exception as exc:
-        logging.error(f"Update failed ({exc}); safeguarding last-known-good {DATA_PATH}")
+        logging.error(f"Update failed ({exc}); rolling back last-known-good {DATA_PATH}")
+        restored = rollback_from_backup(DATA_PATH)
         if DATA_PATH.exists():
             try:
                 fallback = json.loads(DATA_PATH.read_text(encoding="utf-8"))
                 fallback["status"] = "stale"
                 fallback["fetch_status"] = "failed"
-                fallback["error_message"] = str(exc)
-                DATA_PATH.write_text(json.dumps(fallback, indent=2, ensure_ascii=False), encoding="utf-8")
+                fallback["error_message"] = f"{exc} (rollback={'ok' if restored else 'kept_existing'})"
+                atomic_write_json(DATA_PATH, fallback)
             except (OSError, json.JSONDecodeError) as write_exc:
                 logging.error(f"Could not mark fallback stale: {write_exc}")
         return 1

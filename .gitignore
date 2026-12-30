@@ -208,6 +208,10 @@ cython_debug/
 # Temporary file for partial code execution
 tempCodeRunnerFile.py
 
+# Runtime backups and atomic swap temp files
+*.bak
+*.tmp
+
 # Ruff stuff:
 .ruff_cache/
 

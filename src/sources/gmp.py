@@ -4,6 +4,7 @@ from typing import Any, Dict, List
 
 from bs4 import BeautifulSoup
 
+from src.sources.browser import fetch_rendered_html
 from src.sources.common import fetch_url_text
 from src.utils import normalize_ipo_name, parse_cr_number, parse_gmp_amount, parse_gmp_pct
 
@@ -142,22 +143,26 @@ def reconcile_gmp_quotes(quotes: List[Dict[str, Any]]) -> Dict[str, Dict[str, An
     return reconciled
 
 
-def fetch_live_gmp(timeout: int = 8, retries: int = 1) -> Dict[str, Any]:
-    """Fetch and reconcile GMP quotes from multiple public sources."""
+def fetch_live_gmp(timeout: int = 8, retries: int = 1, use_browser_fallback: bool = True) -> Dict[str, Any]:
+    """Fetch and reconcile GMP quotes from multiple public sources with optional Playwright fallback."""
     all_quotes: List[Dict[str, Any]] = []
     source_results: List[Dict[str, Any]] = []
 
     for src in GMP_SOURCES:
         html, err = fetch_url_text(src, timeout=timeout, retries=retries)
-        if html is None:
-            source_results.append({"url": src, "status": "failed", "count": 0, "error": err})
-            continue
-        parsed = parse_gmp_html(html, source_url=src)
+        parsed = parse_gmp_html(html, source_url=src) if html else []
+        if not parsed and use_browser_fallback:
+            rendered, b_err = fetch_rendered_html(src)
+            if rendered:
+                parsed = parse_gmp_html(rendered, source_url=src)
+            elif b_err and b_err != "playwright_not_installed":
+                err = f"{err or 'no table'} | playwright: {b_err}"
         if parsed:
             all_quotes.extend(parsed)
             source_results.append({"url": src, "status": "ok", "count": len(parsed), "error": None})
         else:
-            source_results.append({"url": src, "status": "partial", "count": 0, "error": "No parseable GMP table"})
+            status = "partial" if html is not None else "failed"
+            source_results.append({"url": src, "status": status, "count": 0, "error": err or "No parseable GMP table"})
 
     reconciled = reconcile_gmp_quotes(all_quotes)
     if reconciled:

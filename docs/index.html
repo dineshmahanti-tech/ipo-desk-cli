@@ -747,9 +747,33 @@
         list.innerHTML = `<div class="text-slate-500 py-8 text-center">No applications logged yet. Open any IPO card and click “Log Application”.</div>`;
         return;
       }
-      list.innerHTML = myApps.map(a => `
+      let totalBlocked = 0, estPnl = 0, allottedCount = 0;
+      const enriched = myApps.map(a => {
+        const blocked = (a.lotCost || 0) * (a.lots || 1) * (a.pans || 1);
+        totalBlocked += blocked;
+        const live = (dashboardData?.ipos || []).find(i => i.name === a.name);
+        const listed = (dashboardData?.recent_listings || []).find(r => r.name === a.name);
+        let gainPerLot = 0;
+        if (live && typeof live.net_gain_per_lot === 'number') gainPerLot = live.net_gain_per_lot;
+        else if (listed) {
+          const ip = parseNum(listed.issue_price), cp = parseNum(listed.current_price);
+          if (ip > 0 && cp > 0) gainPerLot = Math.round(((cp - ip) / ip) * (a.lotCost || 0));
+        }
+        const rowPnl = a.allotment === 'Not Allotted' ? 0 : gainPerLot * (a.lots || 1) * (a.allotment === 'Allotted' ? 1 : (a.pans || 1));
+        if (a.allotment === 'Allotted') allottedCount += 1;
+        estPnl += rowPnl;
+        return { ...a, blocked, rowPnl };
+      });
+      const summaryHtml = `
+        <div class="grid grid-cols-3 gap-2.5 mb-3">
+          <div class="bg-slate-100 dark:bg-slate-900 rounded-xl p-3"><div class="text-[10px] text-slate-500">Total Blocked</div><div class="font-black text-sm">₹${totalBlocked.toLocaleString('en-IN')}</div></div>
+          <div class="bg-slate-100 dark:bg-slate-900 rounded-xl p-3"><div class="text-[10px] text-slate-500">Allotted</div><div class="font-black text-sm">${allottedCount} / ${myApps.length}</div></div>
+          <div class="bg-slate-100 dark:bg-slate-900 rounded-xl p-3"><div class="text-[10px] text-slate-500">Est. Gain / Loss</div><div class="font-black text-sm ${estPnl >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${estPnl >= 0 ? '+' : ''}₹${Math.round(estPnl).toLocaleString('en-IN')}</div></div>
+        </div>
+      `;
+      list.innerHTML = summaryHtml + enriched.map(a => `
         <div class="bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3">
-          <div><div class="font-bold">${escapeHtml(a.name)}</div><div class="text-[10px] text-slate-500">₹${(a.lotCost * a.lots * a.pans).toLocaleString('en-IN')} blocked · Added ${escapeHtml(a.addedAt)}</div></div>
+          <div><div class="font-bold">${escapeHtml(a.name)}</div><div class="text-[10px] text-slate-500">₹${a.blocked.toLocaleString('en-IN')} blocked · Est. ${a.rowPnl >= 0 ? '+' : ''}₹${Math.round(a.rowPnl).toLocaleString('en-IN')} · Added ${escapeHtml(a.addedAt)}</div></div>
           <div class="flex items-center gap-2 flex-wrap">
             <select data-app-name="${escapeHtml(a.name)}" data-app-field="upiStatus" class="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1 text-[11px]">
               ${['Pending', 'Approved', 'Unblocked'].map(s => `<option ${a.upiStatus === s ? 'selected' : ''}>${s}</option>`).join('')}
@@ -799,7 +823,7 @@
             <h2 class="text-2xl font-black mt-0.5">${escapeHtml(ipo.name)}</h2>
             <p class="text-xs text-slate-500 mt-1">${escapeHtml(ipo.plain_reason)}</p>
           </div>
-          ${(ipo.data_warnings || []).length ? `<div class="bg-rose-500/10 border border-rose-500/30 rounded-xl p-3 text-xs text-rose-700 dark:text-rose-300">⚠️ <strong>Data Sanity Check:</strong> ${ipo.data_warnings.map(escapeHtml).join(' | ')}</div>` : ''}
+          ${((ipo.data_warnings || []).length || (ipo.source_conflicts || []).length) ? `<div class="bg-rose-500/10 border border-rose-500/30 rounded-xl p-3 text-xs text-rose-700 dark:text-rose-300">⚠️ <strong>Verify Source:</strong> ${[...(ipo.data_warnings || []), ...(ipo.source_conflicts || [])].map(escapeHtml).join(' | ')}</div>` : ''}
           ${(() => {
             const win = getApplyWindowState(ipo.countdown_target);
             return win ? `<div class="rounded-xl p-3 text-xs font-semibold border ${win.cls}">⏰ ${escapeHtml(win.text)}</div>` : '';

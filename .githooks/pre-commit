@@ -1,0 +1,4 @@
+#!/bin/sh
+set -e
+echo "[pre-commit] Running ipo-desk-cli doctor..."
+python -m src.cli doctor

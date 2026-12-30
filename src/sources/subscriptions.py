@@ -2,6 +2,7 @@ from typing import Any, Dict, List
 
 from bs4 import BeautifulSoup
 
+from src.sources.browser import fetch_rendered_html
 from src.sources.common import fetch_url_text
 from src.utils import parse_cr_number, parse_multiplier
 
@@ -94,19 +95,26 @@ def parse_subscription_html(html: str, source_url: str = "") -> List[Dict[str, A
     return parsed
 
 
-def fetch_live_subscriptions(timeout: int = 8, retries: int = 1) -> Dict[str, Any]:
-    """Fetch subscription tables from primary/fallback sources with per-source status."""
+def fetch_live_subscriptions(timeout: int = 8, retries: int = 1, use_browser_fallback: bool = True) -> Dict[str, Any]:
+    """
+    Fetch subscription tables from primary/fallback sources with per-source status.
+    Falls back to headless Playwright rendering if plain HTTP returns 0 parseable rows.
+    """
     source_results: List[Dict[str, Any]] = []
     for src in SUBSCRIPTION_SOURCES:
         html, err = fetch_url_text(src, timeout=timeout, retries=retries)
-        if html is None:
-            source_results.append({"url": src, "status": "failed", "count": 0, "error": err})
-            continue
-        parsed = parse_subscription_html(html, source_url=src)
+        parsed = parse_subscription_html(html, source_url=src) if html else []
+        if not parsed and use_browser_fallback:
+            rendered, b_err = fetch_rendered_html(src)
+            if rendered:
+                parsed = parse_subscription_html(rendered, source_url=src)
+            elif b_err and b_err != "playwright_not_installed":
+                err = f"{err or 'no table'} | playwright: {b_err}"
         if parsed:
             source_results.append({"url": src, "status": "ok", "count": len(parsed), "error": None})
             return {"status": "ok", "source_url": src, "ipos": parsed, "sources": source_results}
-        source_results.append({"url": src, "status": "partial", "count": 0, "error": "No parseable subscription table"})
+        status = "partial" if html is not None else "failed"
+        source_results.append({"url": src, "status": status, "count": 0, "error": err or "No parseable subscription table"})
 
     overall = "partial" if any(s["status"] == "partial" for s in source_results) else "failed"
     return {"status": overall, "source_url": SUBSCRIPTION_SOURCES[0], "ipos": [], "sources": source_results}

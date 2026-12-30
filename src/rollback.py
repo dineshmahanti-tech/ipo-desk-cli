@@ -1,0 +1,71 @@
+import json
+import logging
+import os
+import shutil
+from pathlib import Path
+from typing import Any, Dict, List
+
+logger = logging.getLogger(__name__)
+
+
+def backup_path_for(target: Path) -> Path:
+    return target.with_suffix(target.suffix + ".bak")
+
+
+def save_backup(target: Path) -> None:
+    """Create a last-known-good .bak copy of target before updating."""
+    if not target.exists():
+        return
+    bak = backup_path_for(target)
+    try:
+        bak.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(target, bak)
+    except OSError as exc:
+        logger.warning("Could not create backup %s: %s", bak, exc)
+
+
+def atomic_write_text(target: Path, content: str) -> None:
+    """
+    Write text safely via a temporary sibling file and atomic os.replace()
+    so readers never see a truncated or half-written file.
+    """
+    target.parent.mkdir(parents=True, exist_ok=True)
+    tmp = target.with_suffix(target.suffix + ".tmp")
+    tmp.write_text(content, encoding="utf-8")
+    os.replace(tmp, target)
+
+
+def atomic_write_json(target: Path, data: Any, indent: int = 2) -> None:
+    """Serialize data as valid UTF-8 JSON and swap atomically."""
+    text = json.dumps(data, indent=indent, ensure_ascii=False)
+    # Re-parse check guarantees valid JSON before touching disk
+    json.loads(text)
+    atomic_write_text(target, text)
+
+
+def rollback_from_backup(target: Path) -> bool:
+    """Restore target from its .bak file if available. Returns True on success."""
+    bak = backup_path_for(target)
+    if not bak.exists():
+        return False
+    try:
+        # Validate backup is parseable JSON before restoring
+        json.loads(bak.read_text(encoding="utf-8"))
+        shutil.copy2(bak, target)
+        logger.warning("Rolled back %s from backup %s", target, bak)
+        return True
+    except (OSError, json.JSONDecodeError) as exc:
+        logger.error("Rollback from %s failed: %s", bak, exc)
+        return False
+
+
+def should_reject_wipe(
+    previous_ipos: List[Dict[str, Any]],
+    new_ipos: List[Dict[str, Any]],
+    graduated_count: int = 0,
+) -> bool:
+    """
+    Safety guard: if we previously had active IPOs and the new list suddenly drops
+    to 0 without any IPO graduating to 'listed', reject the wipe and roll back.
+    """
+    return len(previous_ipos) > 0 and len(new_ipos) == 0 and graduated_count == 0
