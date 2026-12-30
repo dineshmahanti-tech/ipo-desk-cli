@@ -1,704 +1,569 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>IPO Desk — Live Mainboard Dashboard</title>
+  <title>IPO Desk — Institutional Research Terminal</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#10b981" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+        }
+      }
+    }
+  </script>
   <style>
     @keyframes pulseDot { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
     .live-dot { animation: pulseDot 1.6s infinite; }
+    .glass { background: rgba(15, 23, 42, 0.75); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+    .light .glass { background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(16px); }
+    .glass-card { background: rgba(30, 41, 59, 0.6); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.08); }
+    .light .glass-card { background: rgba(248, 250, 252, 0.9); border: 1px solid rgba(0, 0, 0, 0.08); }
   </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen font-sans antialiased">
+<body class="bg-slate-950 text-slate-100 dark:bg-slate-950 dark:text-slate-100 light:bg-slate-50 light:text-slate-900 min-h-screen font-sans antialiased transition-colors duration-300 pb-20 sm:pb-8">
+  
   <div class="max-w-6xl mx-auto px-4 py-6 sm:py-8">
 
-    <!-- Stale Data Banner -->
-    <div id="stale-banner" class="hidden mb-4 bg-amber-500/15 border border-amber-500/40 text-amber-200 rounded-xl px-4 py-2.5 text-xs font-medium">
-      Live refresh hit a snag — showing last-known-good snapshot. Values will update automatically on the next successful cycle.
-    </div>
-
-    <!-- Top Header -->
-    <header class="bg-slate-900 border border-slate-800 rounded-2xl p-5 mb-6 shadow-xl">
+    <!-- Top Navigation / Header -->
+    <header class="glass rounded-2xl p-5 mb-6 shadow-2xl border border-slate-800 dark:border-slate-800 light:border-slate-200">
       <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
           <div class="flex items-center gap-2 mb-1">
             <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 live-dot"></span>
-            <span class="text-xs font-semibold tracking-wider uppercase text-emerald-400">Live Mainboard IPO Desk</span>
+            <span class="text-xs font-semibold tracking-wider uppercase text-emerald-400">Institutional IPO Terminal</span>
           </div>
-          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">Should I Apply Today?</h1>
-          <p class="text-slate-400 text-sm mt-1">Auto-reloads every <strong class="text-slate-200">5 minutes</strong> · Market data only</p>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white dark:text-white light:text-slate-900">Should I Apply Today?</h1>
+          <p class="text-slate-400 text-sm mt-1">Live Telemetry · GMP Velocity · Allotment Hub · Auto-syncs every 5 mins</p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2.5">
-          <div class="bg-slate-950 border border-slate-800 rounded-xl p-1 flex text-xs font-bold">
+          <!-- Theme Toggle -->
+          <button onclick="toggleTheme()" class="bg-slate-900 dark:bg-slate-900 light:bg-white border border-slate-700 dark:border-slate-700 light:border-slate-300 rounded-xl px-3.5 py-2 text-xs font-bold text-slate-200 dark:text-slate-200 light:text-slate-800 hover:border-emerald-400 transition cursor-pointer flex items-center gap-1.5" title="Toggle Dark/Light Mode">
+            <span id="theme-icon">🌙</span> <span id="theme-text" class="hidden sm:inline">Dark</span>
+          </button>
+
+          <!-- Beginner / Pro Mode -->
+          <div class="bg-slate-900 dark:bg-slate-900 light:bg-white border border-slate-700 dark:border-slate-700 light:border-slate-300 rounded-xl p-1 flex text-xs font-bold">
             <button onclick="setMode('beginner')" id="mode-beginner" class="px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 transition cursor-pointer">Beginner</button>
-            <button onclick="setMode('pro')" id="mode-pro" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white transition cursor-pointer">Pro</button>
+            <button onclick="setMode('pro')" id="mode-pro" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white dark:text-slate-300 light:text-slate-700 transition cursor-pointer">Pro</button>
           </div>
 
-          <div class="bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs">
-            <div class="text-slate-400">Last updated</div>
-            <div id="updated-at" class="font-semibold text-slate-200">Loading...</div>
+          <div class="bg-slate-900 dark:bg-slate-900 light:bg-white border border-slate-700 dark:border-slate-700 light:border-slate-300 rounded-xl px-3.5 py-2 text-xs">
+            <div class="text-slate-400">Last Sync</div>
+            <div id="updated-at" class="font-semibold text-slate-200 dark:text-slate-200 light:text-slate-800">Loading...</div>
           </div>
-          <div class="bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs">
-            <div class="text-slate-400">Next refresh</div>
-            <div id="countdown" class="font-mono font-bold text-emerald-400">05:00</div>
-          </div>
-          <button onclick="loadDashboard()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs px-4 py-2.5 rounded-xl transition cursor-pointer">
+          <button onclick="loadDashboard()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs px-4 py-2.5 rounded-xl transition cursor-pointer shadow-lg shadow-emerald-500/20">
             Refresh
           </button>
         </div>
       </div>
 
-    <!-- Market Mood Strip -->
-    <div class="mt-4 pt-4 border-t border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-      <div class="flex items-center gap-4 flex-wrap">
-        <div class="flex items-center gap-2">
-          <div class="w-24 h-2 bg-slate-800 rounded-full overflow-hidden flex border border-slate-700">
-            <div id="mood-meter" class="h-full bg-gradient-to-r from-rose-500 via-amber-500 to-emerald-500 transition-all duration-1000" style="width: 50%"></div>
+      <!-- Market Mood Strip -->
+      <div class="mt-4 pt-4 border-t border-slate-800 dark:border-slate-800 light:border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="flex items-center gap-4 flex-wrap">
+          <div class="flex items-center gap-2">
+            <div class="w-24 h-2 bg-slate-800 rounded-full overflow-hidden flex border border-slate-700">
+              <div id="mood-meter" class="h-full bg-gradient-to-r from-rose-500 via-amber-500 to-emerald-500 transition-all duration-1000" style="width: 50%"></div>
+            </div>
+            <span id="mood-badge" class="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-tighter bg-amber-500/20 text-amber-300 border border-amber-500/30">Market: --</span>
           </div>
-          <span id="mood-badge" class="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-tighter bg-amber-500/20 text-amber-300 border border-amber-500/30">Market: --</span>
+          <span id="mood-plain" class="text-xs text-slate-400 italic"></span>
         </div>
-        <span id="mood-plain" class="text-xs text-slate-400 italic"></span>
+        <div id="recent-listings" class="flex flex-wrap lg:flex-nowrap gap-2 shrink-0"></div>
       </div>
-      <div id="recent-listings" class="flex flex-wrap lg:flex-nowrap gap-2 shrink-0"></div>
-    </div>
-  </header>
+    </header>
 
-  <!-- Budget & EV Calculator Bar -->
-  <section class="bg-slate-900/60 backdrop-blur-md border border-slate-800 rounded-2xl p-4 mb-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5 shadow-2xl">
-    <div>
-      <h2 class="text-sm font-bold text-white flex items-center gap-2">
-        <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-        Your Capital & Slot Planner
-      </h2>
-      <p class="text-[11px] text-slate-500 mt-0.5">Stored locally · EV = Allotment Odds × Net Gain at GMP.</p>
-    </div>
-    <div class="flex flex-wrap items-center gap-3">
-      <label class="text-xs text-slate-400 flex items-center gap-2">
-        Budget (₹)
-        <input id="budget-input" type="number" min="0" step="5000" class="w-32 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm font-black text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-400 transition-all" />
-      </label>
-      <div class="flex gap-1.5">
-        <button type="button" onclick="setBudget(15000)" class="px-3 py-2 rounded-xl text-[11px] font-bold bg-slate-950 hover:bg-slate-800 border border-slate-700 text-slate-300 transition-colors cursor-pointer active:scale-95">₹15k</button>
-        <button type="button" onclick="setBudget(30000)" class="px-3 py-2 rounded-xl text-[11px] font-bold bg-slate-950 hover:bg-slate-800 border border-slate-700 text-slate-300 transition-colors cursor-pointer active:scale-95">₹30k</button>
-        <button type="button" onclick="setBudget(200000)" class="px-3 py-2 rounded-xl text-[11px] font-bold bg-slate-950 hover:bg-slate-800 border border-slate-700 text-slate-300 transition-colors cursor-pointer active:scale-95">₹2L</button>
+    <!-- Capital & EV Calculator Bar -->
+    <section class="glass-card rounded-2xl p-4 mb-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5 shadow-xl">
+      <div>
+        <h2 class="text-sm font-bold text-white dark:text-white light:text-slate-900 flex items-center gap-2">
+          <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+          Capital Allocation & Lot Planner
+        </h2>
+        <p class="text-[11px] text-slate-400 mt-0.5">Calculates max lots affordable per IPO based on your active budget.</p>
       </div>
-      <div id="slot-summary" class="text-xs bg-emerald-500/10 border border-emerald-500/20 rounded-xl px-4 py-2 text-emerald-400 font-bold shadow-inner">
-        -- slots available
+      <div class="flex flex-wrap items-center gap-3">
+        <label class="text-xs text-slate-400 flex items-center gap-2">
+          Budget (₹)
+          <input id="budget-input" type="number" min="0" step="5000" oninput="updateBudget()" class="w-32 bg-slate-950 dark:bg-slate-950 light:bg-white border border-slate-700 dark:border-slate-700 light:border-slate-300 rounded-xl px-3 py-2 text-sm font-black text-white dark:text-white light:text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/50" />
+        </label>
+        <div class="flex gap-1.5">
+          <button type="button" onclick="setBudget(15000)" class="px-3 py-2 rounded-xl text-[11px] font-bold bg-slate-900 dark:bg-slate-900 light:bg-white hover:bg-slate-800 border border-slate-700 dark:border-slate-700 light:border-slate-300 text-slate-300 dark:text-slate-300 light:text-slate-700 transition cursor-pointer">₹15k</button>
+          <button type="button" onclick="setBudget(50000)" class="px-3 py-2 rounded-xl text-[11px] font-bold bg-slate-900 dark:bg-slate-900 light:bg-white hover:bg-slate-800 border border-slate-700 dark:border-slate-700 light:border-slate-300 text-slate-300 dark:text-slate-300 light:text-slate-700 transition cursor-pointer">₹50k</button>
+          <button type="button" onclick="setBudget(200000)" class="px-3 py-2 rounded-xl text-[11px] font-bold bg-slate-900 dark:bg-slate-900 light:bg-white hover:bg-slate-800 border border-slate-700 dark:border-slate-700 light:border-slate-300 text-slate-300 dark:text-slate-300 light:text-slate-700 transition cursor-pointer">₹2L</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Search, Sort & Quick Filter Bar -->
+    <div class="glass-card rounded-2xl p-4 mb-5 flex flex-col lg:flex-row items-center justify-between gap-4">
+      <div class="w-full lg:w-80 relative">
+        <input id="search-input" type="text" oninput="handleSearch()" placeholder="Search IPO, sector, or registrar (Cmd+K)..." class="w-full bg-slate-950 dark:bg-slate-950 light:bg-white border border-slate-700 dark:border-slate-700 light:border-slate-300 rounded-xl px-4 py-2.5 text-xs text-white dark:text-white light:text-slate-900 placeholder-slate-500 focus:outline-none focus:border-emerald-400" />
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap w-full lg:w-auto justify-end">
+        <button onclick="setFilter('all')" id="btn-all" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-500 text-slate-950 cursor-pointer shadow">All</button>
+        <button onclick="setFilter('green')" id="btn-green" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 dark:bg-slate-900 light:bg-white text-emerald-400 border border-slate-700 dark:border-slate-700 light:border-slate-300 cursor-pointer">Apply</button>
+        <button onclick="setFilter('amber')" id="btn-amber" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 dark:bg-slate-900 light:bg-white text-amber-400 border border-slate-700 dark:border-slate-700 light:border-slate-300 cursor-pointer">Wait</button>
+        <button onclick="setFilter('red')" id="btn-red" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 dark:bg-slate-900 light:bg-white text-rose-400 border border-slate-700 dark:border-slate-700 light:border-slate-300 cursor-pointer">Skip</button>
+        
+        <select id="sort-select" onchange="handleSort()" class="bg-slate-950 dark:bg-slate-950 light:bg-white border border-slate-700 dark:border-slate-700 light:border-slate-300 text-slate-200 dark:text-slate-200 light:text-slate-800 text-xs rounded-xl px-3 py-2.5 focus:outline-none focus:border-emerald-400">
+          <option value="default">Sort: Default</option>
+          <option value="score">Highest Apply Score</option>
+          <option value="gmp">Highest GMP %</option>
+          <option value="sub">Highest Subscription</option>
+          <option value="cost">Lowest Lot Cost</option>
+        </select>
       </div>
     </div>
-  </section>
 
-  <!-- Search & Sort Bar -->
-  <div class="bg-slate-900/40 border border-slate-800 rounded-2xl p-4 mb-5 flex flex-col sm:flex-row items-center justify-between gap-4">
-    <div class="w-full sm:w-72">
-      <input id="search-input" type="text" oninput="handleSearch()" placeholder="Search IPOs or sectors..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400" />
-    </div>
-    <div class="flex items-center gap-2 w-full sm:w-auto justify-end flex-wrap">
-      <label class="text-xs text-slate-400">Sort by:</label>
-      <select id="sort-select" onchange="handleSort()" class="bg-slate-950 border border-slate-700 text-slate-200 text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-400">
-        <option value="default">Default Order</option>
-        <option value="gmp">Highest GMP %</option>
-        <option value="sub">Highest Subscription</option>
-        <option value="cost">Lowest Lot Cost</option>
-      </select>
-    </div>
-  </div>
-
-  <!-- Filter Chips -->
-  <div class="flex items-center justify-between flex-wrap gap-3 mb-5">
-    <div class="flex gap-2 flex-wrap">
-      <button onclick="setFilter('all')" id="btn-all" class="filter-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-950 cursor-pointer shadow-md">All IPOs</button>
-      <button onclick="setFilter('amber')" id="btn-amber" class="filter-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-amber-300 border border-slate-800 cursor-pointer hover:border-slate-700">Watch / Wait</button>
-      <button onclick="setFilter('green')" id="btn-green" class="filter-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-emerald-300 border border-slate-800 cursor-pointer hover:border-slate-700">Strong Apply</button>
-      <button onclick="setFilter('red')" id="btn-red" class="filter-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-rose-300 border border-slate-800 cursor-pointer hover:border-slate-700">Skip</button>
-      <button onclick="setFilter('sme')" id="btn-sme" class="filter-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-sky-300 border border-slate-800 cursor-pointer hover:border-slate-700">SME Only</button>
-    </div>
-  </div>
     <!-- IPO Cards Grid -->
-    <section id="ipo-grid" class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-8"></section>
+    <section id="ipo-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8"></section>
 
-    <!-- Interactive History Trend Chart -->
-    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 mb-8">
+    <!-- Interactive Momentum Chart -->
+    <section class="glass-card rounded-2xl p-5 mb-8">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
         <div>
-          <h2 class="text-base font-bold text-white">Live Momentum Tracker</h2>
-          <p class="text-xs text-slate-400">Tracks snapshots recorded in <code>docs/history.json</code> every 5 minutes.</p>
+          <h2 class="text-base font-bold text-white dark:text-white light:text-slate-900">Live Subscription Momentum</h2>
+          <p class="text-xs text-slate-400">Historical velocity tracking over recent polling cycles.</p>
         </div>
         <div class="flex gap-2 text-xs">
-          <button onclick="setChartMetric('qib')" id="metric-qib" class="metric-btn px-3 py-1 rounded-lg bg-emerald-500 text-slate-950 font-bold cursor-pointer">QIB (x)</button>
-          <button onclick="setChartMetric('gmp_pct')" id="metric-gmp_pct" class="metric-btn px-3 py-1 rounded-lg bg-slate-950 text-slate-300 border border-slate-700 font-bold cursor-pointer">GMP (%)</button>
+          <button onclick="setChartMetric('qib')" id="metric-qib" class="metric-btn px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-bold cursor-pointer">QIB (x)</button>
+          <button onclick="setChartMetric('gmp_pct')" id="metric-gmp_pct" class="metric-btn px-3 py-1.5 rounded-lg bg-slate-900 dark:bg-slate-900 light:bg-white text-slate-300 dark:text-slate-300 light:text-slate-700 border border-slate-700 font-bold cursor-pointer">GMP (%)</button>
         </div>
       </div>
       <div class="h-64 relative">
         <canvas id="trendChart"></canvas>
       </div>
-      <p id="chart-note" class="text-[11px] text-slate-500 mt-2"></p>
     </section>
 
     <!-- Capital Rotation Timeline -->
-    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 mb-8">
-      <h2 class="text-base font-bold text-white mb-1">Capital Rotation Timeline</h2>
-      <p class="text-xs text-slate-400 mb-4">When your money locks, unblocks, and is ready for the next IPO.</p>
+    <section class="glass-card rounded-2xl p-5 mb-8">
+      <h2 class="text-base font-bold text-white dark:text-white light:text-slate-900 mb-1">Capital Rotation & Allotment Calendar</h2>
+      <p class="text-xs text-slate-400 mb-4">When funds lock, unblock, and hit your bank account.</p>
       <div id="timeline-rows" class="space-y-2.5 text-xs"></div>
     </section>
 
-    <!-- Past Calls & GMP Accuracy Tracker -->
-    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 mb-8">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
-        <div>
-          <h2 class="text-base font-bold text-white">Past Calls & GMP Accuracy Tracker</h2>
-          <p class="text-xs text-slate-400">Grading verdicts against real listing-day opens.</p>
-        </div>
-        <div id="accuracy-badges" class="flex flex-wrap gap-2 text-xs"></div>
-      </div>
-      <div class="overflow-x-auto">
-        <table class="w-full text-xs text-left border-collapse">
-          <thead>
-            <tr class="border-b border-slate-800 text-slate-400">
-              <th class="py-2 pr-3">IPO</th>
-              <th class="py-2 pr-3">Listed</th>
-              <th class="py-2 pr-3">Verdict</th>
-              <th class="py-2 pr-3 text-right">Day-3 GMP</th>
-              <th class="py-2 pr-3 text-right">Actual Open</th>
-              <th class="py-2 text-right">GMP Miss</th>
-            </tr>
-          </thead>
-          <tbody id="track-record-body" class="divide-y divide-slate-800/70"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <footer class="text-center text-xs text-slate-500">
-      Informational only — unofficial GMP figures can shift quickly. Always verify bids on Zerodha Kite / NSE / BSE before the 5:00 PM UPI cutoff.
-    </footer>
   </div>
 
-  <script>
-    const REFRESH_SECONDS = 300;
-    const EST_CHARGES = 40;
-    let secondsLeft = REFRESH_SECONDS;
-    let allIpos = [];
-    let historyData = [];
-    let currentFilter = "all";
-    let viewMode = localStorage.getItem("ipo_mode") || "beginner";
-    let chartMetric = "qib";
-    let chartInstance = null;
-
-    const LABELS = {
-      beginner: {
-        qib: "Big Funds (QIB)",
-        nii: "Rich Buyers (NII)",
-        retail: "Normal People (Retail)",
-        fresh: "Fresh Growth",
-        ofs: "Owner Cash-Out",
-        gmp: "Est. Extra Profit (GMP)",
-        ev: "Avg. Expected Gain"
-      },
-      pro: {
-        qib: "QIB (ex-anchor)",
-        nii: "NII (bNII + sNII)",
-        retail: "Retail (RII)",
-        fresh: "Fresh Issue",
-        ofs: "OFS",
-        gmp: "GMP (Unofficial)",
-        ev: "Expected Value (EV)"
-      }
-    };
-
-    const badgeStyle = {
-      green: "bg-emerald-500/20 text-emerald-300 border-emerald-500/50",
-      amber: "bg-amber-500/20 text-amber-300 border-amber-500/50",
-      red: "bg-rose-500/20 text-rose-300 border-rose-500/50"
-    };
-
-    function esc(str) {
-      return String(str ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
-    function fmtINR(amount, signed = false) {
-      const n = Math.round(Number(amount) || 0);
-      const absStr = Math.abs(n).toLocaleString("en-IN");
-      if (n < 0) return `-₹${absStr}`;
-      if (signed && n > 0) return `+₹${absStr}`;
-      return `₹${absStr}`;
-    }
-
-    function parseLotFallback(lotCostStr) {
-      const digits = String(lotCostStr || "").replace(/[^\d]/g, "");
-      return digits ? Number(digits) : 15000;
-    }
-
-    function capPct(val, max = 10) {
-      return Math.min(100, Math.max(4, Math.round((Number(val || 0) / max) * 100)));
-    }
-
-    function getBudget() {
-      const saved = Number(localStorage.getItem("ipo_budget") || 30000);
-      return Number.isFinite(saved) && saved >= 0 ? saved : 30000;
-    }
-
-    function setBudget(val) {
-      localStorage.setItem("ipo_budget", String(val));
-      document.getElementById("budget-input").value = String(val);
-      updateSlotSummary();
-      renderCards();
-    }
-
-    function updateSlotSummary() {
-      const budget = getBudget();
-      const slots = Math.floor(budget / 15000);
-      document.getElementById("slot-summary").textContent = `${slots} Mainboard lot slot${slots === 1 ? "" : "s"} (~₹15k/lot)`;
-    }
-
-    function setMode(m) {
-      viewMode = m;
-      localStorage.setItem("ipo_mode", m);
-      document.getElementById("mode-beginner").className = m === "beginner"
-        ? "px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 transition cursor-pointer"
-        : "px-3 py-1.5 rounded-lg text-slate-300 hover:text-white transition cursor-pointer";
-      document.getElementById("mode-pro").className = m === "pro"
-        ? "px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 transition cursor-pointer"
-        : "px-3 py-1.5 rounded-lg text-slate-300 hover:text-white transition cursor-pointer";
-      renderCards();
-    }
-
-    function setFilter(f) {
-      currentFilter = f;
-      document.querySelectorAll(".filter-btn").forEach(b => {
-        b.classList.remove("bg-white", "text-slate-950");
-        b.classList.add("bg-slate-900");
-      });
-      const active = document.getElementById("btn-" + f);
-      active.classList.remove("bg-slate-900");
-      active.classList.add("bg-white", "text-slate-950");
-      renderCards();
-    }
-
-    function setChartMetric(metric) {
-      chartMetric = metric;
-      document.querySelectorAll(".metric-btn").forEach(b => {
-        b.className = "metric-btn px-3 py-1 rounded-lg bg-slate-950 text-slate-300 border border-slate-700 font-bold cursor-pointer";
-      });
-      document.getElementById("metric-" + metric).className = "metric-btn px-3 py-1 rounded-lg bg-emerald-500 text-slate-950 font-bold cursor-pointer";
-      renderChart();
-    }
-
-    function renderCards() {
-      const L = LABELS[viewMode];
-      const budget = getBudget();
-      const grid = document.getElementById("ipo-grid");
-      const list = currentFilter === "all" ? allIpos : allIpos.filter(i => i.badge_color === currentFilter);
-
-      if (!list.length) {
-        grid.innerHTML = `<div class="col-span-full text-center text-sm text-slate-400 py-10 bg-slate-900 border border-slate-800 rounded-2xl">No IPOs match this filter right now.</div>`;
-        return;
-      }
-
-      grid.innerHTML = list.map(ipo => {
-        const lotCost = Number(ipo.lot_cost_num || 0) || parseLotFallback(ipo.lot_cost);
-        const gmpPct = Number(ipo.gmp_pct || 0);
-        const retailSub = Math.max(1, Number(ipo.sub_retail || 1));
-        const odds = Math.min(1, 1 / retailSub);
-        const isSmallCapCapped = (Number(ipo.issue_size_cr || 0) > 0 && Number(ipo.issue_size_cr) < 250)
-          || String(ipo.max_day1_move || "").includes("5% Cap");
-        const bullPct = isSmallCapCapped ? 0.05 : 0.15;
-        const bullLabel = isSmallCapCapped ? "Bull (+5% Cap)" : "Bull (+15%)";
-
-        const netBase = Math.round(lotCost * (gmpPct / 100) - EST_CHARGES);
-        const netBear = Math.round(lotCost * -0.05 - EST_CHARGES);
-        const netBull = Math.round(lotCost * bullPct - EST_CHARGES);
-        const ev = Math.round(odds * netBase);
-        const affordable = budget >= lotCost;
-
-        return `
-        <article class="bg-slate-900/50 backdrop-blur-sm border border-slate-800 rounded-3xl p-6 flex flex-col shadow-2xl hover:border-slate-700 transition-all group">
-          <div class="flex items-start justify-between gap-3 mb-3 min-h-[4rem]">
-            <div>
-              <div class="flex items-center gap-2 mb-1">
-                <span class="text-[10px] font-black uppercase tracking-widest text-slate-500">${esc(ipo.sector || "Mainboard")}</span>
-                ${ipo.is_sme ? `<span class="bg-amber-500/10 text-amber-500 text-[9px] font-black px-1.5 py-0.5 rounded border border-amber-500/20">SME</span>` : ""}
-              </div>
-              <h3 class="text-xl font-black text-white leading-tight group-hover:text-emerald-400 transition-colors">${esc(ipo.name)}</h3>
-            </div>
-            <span class="shrink-0 px-3 py-1.5 text-[10px] font-black rounded-xl border shadow-sm ${badgeStyle[ipo.badge_color] || badgeStyle.amber}">
-              ${esc(ipo.verdict)}
-            </span>
-          </div>
-
-          <div class="bg-slate-950/40 border border-slate-800/50 rounded-2xl p-4 text-[13px] text-slate-300 leading-relaxed mb-5 min-h-[6rem]">
-            ${esc(ipo.plain_reason)}
-          </div>
-
-          <div class="grid grid-cols-2 gap-3 mb-4 text-xs">
-            <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-3.5">
-              <div class="text-slate-500 font-bold mb-1 uppercase tracking-tighter text-[10px]">1 Lot Cost</div>
-              <div class="font-black text-white text-base">${esc(ipo.lot_cost || fmtINR(lotCost))}</div>
-              <div class="text-[10px] mt-1 font-bold ${affordable ? "text-emerald-500" : "text-rose-500"}">${affordable ? "Fits budget" : "Exceeds budget"}</div>
-            </div>
-            <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-3.5">
-              <div class="text-slate-500 font-bold mb-1 uppercase tracking-tighter text-[10px]">${L.gmp}</div>
-              <div class="font-black text-emerald-400 text-base">${esc(ipo.gmp_text)}</div>
-              <div class="text-[10px] mt-1 text-slate-400 font-bold">${L.ev}: <span class="${ev >= 0 ? "text-emerald-400" : "text-rose-400"}">${fmtINR(ev, true)}</span></div>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-3 gap-2 mb-5 text-[10px] text-center font-black uppercase">
-            <div class="bg-rose-500/5 border border-rose-500/10 rounded-xl py-2">
-              <div class="text-slate-500 mb-0.5">Bear</div>
-              <div class="text-rose-400">${fmtINR(netBear, true)}</div>
-            </div>
-            <div class="bg-slate-950 border border-slate-800 rounded-xl py-2">
-              <div class="text-slate-500 mb-0.5">Base</div>
-              <div class="text-slate-200">${fmtINR(netBase, true)}</div>
-            </div>
-            <div class="bg-emerald-500/5 border border-emerald-500/10 rounded-xl py-2">
-              <div class="text-slate-500 mb-0.5">${bullLabel.split(" ")[0]}</div>
-              <div class="text-emerald-400">${fmtINR(netBull, true)}</div>
-            </div>
-          </div>
-
-          ${ipo.allotment_url ? `
-          <a href="${esc(ipo.allotment_url)}" target="_blank" class="mb-4 block text-center py-3 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs rounded-2xl transition-all shadow-lg shadow-emerald-500/20 active:scale-95">
-            Check Allotment Status →
-          </a>
-          ` : ""}
-
-          <div class="mb-4">
-            <div class="flex justify-between text-[11px] mb-1">
-              <span class="text-emerald-300 font-semibold">${L.fresh}: ${esc(ipo.fresh_pct)}%</span>
-              <span class="text-rose-300 font-semibold">${L.ofs}: ${esc(ipo.ofs_pct)}%</span>
-            </div>
-            <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden flex">
-              <div style="width: ${Number(ipo.fresh_pct || 0)}%" class="bg-emerald-500 h-full"></div>
-              <div style="width: ${Number(ipo.ofs_pct || 0)}%" class="bg-rose-500 h-full"></div>
-            </div>
-          </div>
-
-          <div class="space-y-2 mb-4 bg-slate-950/40 p-3 rounded-xl border border-slate-800/80 text-[11px]">
-            <div class="flex justify-between"><span class="text-slate-400">${L.qib}</span><strong class="text-white">${esc(ipo.sub_qib)}x</strong></div>
-            <div class="w-full h-1.5 bg-slate-800 rounded-full"><div style="width:${capPct(ipo.sub_qib, 10)}%" class="h-1.5 rounded-full bg-emerald-400"></div></div>
-            <div class="flex justify-between"><span class="text-slate-400">${L.nii}</span><strong class="text-white">${esc(ipo.sub_nii)}x</strong></div>
-            <div class="w-full h-1.5 bg-slate-800 rounded-full"><div style="width:${capPct(ipo.sub_nii, 15)}%" class="h-1.5 rounded-full bg-sky-400"></div></div>
-            <div class="flex justify-between"><span class="text-slate-400">${L.retail}</span><strong class="text-white">${esc(ipo.sub_retail)}x</strong></div>
-            <div class="w-full h-1.5 bg-slate-800 rounded-full"><div style="width:${capPct(ipo.sub_retail, 5)}%" class="h-1.5 rounded-full bg-amber-400"></div></div>
-          </div>
-
-          <details class="group bg-slate-950/50 border border-slate-800 rounded-xl mb-3">
-            <summary class="cursor-pointer px-3 py-2 text-xs font-bold text-slate-200 flex justify-between items-center list-none">
-              <span>Pros, Red Flags & Crowd Mood</span>
-              <span class="text-slate-400 group-open:rotate-180 transition">▼</span>
-            </summary>
-            <div class="px-3 pb-3 pt-1 text-xs space-y-2 border-t border-slate-800">
-              <div><div class="text-emerald-400 font-bold">Pros:</div><ul class="list-disc pl-4 text-slate-300">${(ipo.pros || []).map(p => `<li>${esc(p)}</li>`).join("")}</ul></div>
-              <div><div class="text-rose-400 font-bold">Red Flags:</div><ul class="list-disc pl-4 text-slate-300">${(ipo.cons || []).map(c => `<li>${esc(c)}</li>`).join("")}</ul></div>
-              <div class="text-amber-300"><strong>Crowd:</strong> ${esc(ipo.crowd_mood)}</div>
-            </div>
-          </details>
-
-          <div class="mt-auto pt-3 border-t border-slate-800 flex flex-wrap justify-between gap-2 text-[11px] text-slate-400">
-            <span>Close: <strong class="text-slate-200">${esc(ipo.close_date)}</strong></span>
-            <span>List: <strong class="text-slate-200">${esc(ipo.listing_date)}</strong></span>
-            <span class="text-sky-300 font-semibold">${esc(ipo.max_day1_move)}</span>
-          </div>
-        </article>`;
-      }).join("");
-    }
-
-    function shortTimestamp(ts) {
-      const parts = String(ts || "").split(",");
-      if (parts.length < 2) return ts || "";
-      const datePart = parts[0].trim().replace(/\s+\d{4}$/, "");
-      const timePart = parts[1].trim();
-      return `${datePart} ${timePart}`;
-    }
-
-    function renderChart() {
-      const ctx = document.getElementById("trendChart").getContext("2d");
-      const note = document.getElementById("chart-note");
-      if (chartInstance) chartInstance.destroy();
-
-      if (!historyData.length) {
-        note.textContent = "Waiting for history.json snapshots — run the GitHub Action once to populate trend lines.";
-        return;
-      }
-
-      const labels = historyData.map(h => shortTimestamp(h.timestamp_ist));
-      const names = [...new Set(historyData.flatMap(h => (h.ipos || []).map(i => i.name)))];
-      const palette = ["#10b981", "#38bdf8", "#f59e0b", "#f43f5e", "#a78bfa"];
-
-      const datasets = names.map((name, idx) => ({
-        label: name,
-        data: historyData.map(h => {
-          const found = (h.ipos || []).find(i => i.name === name);
-          return found ? Number(found[chartMetric] || 0) : null;
-        }),
-        borderColor: palette[idx % palette.length],
-        backgroundColor: palette[idx % palette.length],
-        tension: 0.3,
-        borderWidth: 2,
-        pointRadius: historyData.length === 1 ? 5 : 2.5
-      }));
-
-      chartInstance = new Chart(ctx, {
-        type: "line",
-        data: { labels, datasets },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { labels: { color: "#cbd5e1", font: { size: 11 } } } },
-          scales: {
-            x: { ticks: { color: "#94a3b8", maxTicksLimit: 8 }, grid: { color: "#1e293b" } },
-            y: { ticks: { color: "#94a3b8" }, grid: { color: "#1e293b" } }
-          }
-        }
-      });
-      note.textContent = historyData.length === 1
-        ? "Showing 1 recorded snapshot — lines connect once the next 5-minute run commits."
-        : `Showing ${historyData.length} recorded snapshots.`;
-    }
-
-    function renderTimeline(ipos) {
-      const el = document.getElementById("timeline-rows");
-      el.innerHTML = (ipos || []).map(ipo => `
-        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <strong class="text-white">${esc(ipo.name)}</strong>
-          <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-300">
-            <span class="px-2 py-0.5 rounded bg-slate-800">Close: <strong class="text-white">${esc(ipo.close_date)}</strong></span>
-            <span class="text-slate-600">→</span>
-            <span class="px-2 py-0.5 rounded bg-slate-800">Allot: <strong class="text-white">${esc(ipo.allotment_date || "TBD")}</strong></span>
-            <span class="text-slate-600">→</span>
-            <span class="px-2 py-0.5 rounded bg-slate-800">Unblock: <strong class="text-amber-300">${esc(ipo.refund_date || "TBD")}</strong></span>
-            <span class="text-slate-600">→</span>
-            <span class="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">List: <strong>${esc(ipo.listing_date)}</strong></span>
-          </div>
-        </div>`).join("");
-    }
-
-    async function loadTrackRecord() {
-      const body = document.getElementById("track-record-body");
-      const badges = document.getElementById("accuracy-badges");
-      try {
-        const res = await fetch("track_record.json?t=" + Date.now());
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        const rows = await res.json();
-        if (!Array.isArray(rows) || !rows.length) {
-          body.innerHTML = `<tr><td colspan="6" class="py-4 text-slate-400">No completed IPO calls recorded yet.</td></tr>`;
-          return;
-        }
-
-        const hits = rows.filter(r => r.hit).length;
-        const winRate = Math.round((hits / rows.length) * 100);
-        const avgGain = (rows.reduce((s, r) => s + Number(r.actual_listing_pct || 0), 0) / rows.length).toFixed(1);
-        const avgMiss = (rows.reduce((s, r) => s + Math.abs(Number(r.actual_listing_pct || 0) - Number(r.gmp_day3_pct || 0)), 0) / rows.length).toFixed(1);
-
-        badges.innerHTML = `
-          <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-bold">Call Accuracy: ${winRate}%</span>
-          <span class="px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30 font-bold">Avg List: +${avgGain}%</span>
-          <span class="px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 font-bold">Avg GMP Miss: ±${avgMiss}%</span>`;
-
-        body.innerHTML = rows.map(r => {
-          const miss = (Number(r.actual_listing_pct) - Number(r.gmp_day3_pct)).toFixed(1);
-          const sign = Number(miss) >= 0 ? "+" : "";
-          return `
-            <tr>
-              <td class="py-2.5 pr-3 font-semibold text-white">${esc(r.name)}</td>
-              <td class="py-2.5 pr-3 text-slate-400">${esc(r.list_date)}</td>
-              <td class="py-2.5 pr-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-200">${esc(r.verdict)}</span></td>
-              <td class="py-2.5 pr-3 text-right text-slate-300">+${esc(r.gmp_day3_pct)}%</td>
-              <td class="py-2.5 pr-3 text-right font-bold ${Number(r.actual_listing_pct) >= 0 ? "text-emerald-300" : "text-rose-300"}">+${esc(r.actual_listing_pct)}%</td>
-              <td class="py-2.5 text-right text-slate-400">${sign}${miss}%</td>
-            </tr>`;
-        }).join("");
-      } catch (_) {
-        body.innerHTML = `<tr><td colspan="6" class="py-4 text-slate-400">Could not load <code>track_record.json</code>.</td></tr>`;
-      }
-    }
-
-    async function loadDashboard() {
-      try {
-        const res = await fetch("data.json?t=" + Date.now());
-        const data = await res.json();
-        allIpos = data.ipos || [];
-        document.getElementById("updated-at").textContent = data.last_updated_ist || "--";
-        
-        const mood = (data.market_mood || "").toUpperCase();
-        document.getElementById("mood-badge").textContent = "Market: " + (mood || "--");
-        document.getElementById("mood-plain").textContent = data.market_mood_plain || "";
-        document.getElementById("stale-banner").classList.toggle("hidden", data.status !== "stale");
-
-        const meter = document.getElementById("mood-meter");
-        if (mood.includes("BULLISH") || mood.includes("STRONG")) meter.style.width = "90%";
-        else if (mood.includes("CAREFUL") || mood.includes("MIXED")) meter.style.width = "45%";
-        else if (mood.includes("BEARISH") || mood.includes("WEAK")) meter.style.width = "15%";
-        else meter.style.width = "60%";
-
-        document.getElementById("recent-listings").innerHTML = (data.recent_listings || []).map(r => `
-          <span class="px-3 py-1.5 rounded-xl text-[10px] font-bold whitespace-nowrap border ${r.good ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400" : "bg-slate-950 border-slate-800 text-slate-400"} shadow-sm">
-            ${esc(r.name)}: <strong class="${r.good ? "text-emerald-300" : "text-slate-300"}">${esc(r.gain)}</strong>
-          </span>`).join("");
-
-        renderCards();
-        renderTimeline(allIpos);
-        loadTrackRecord();
-        secondsLeft = REFRESH_SECONDS;
-      } catch (e) {
-        document.getElementById("updated-at").textContent = "Error loading data.json";
-      }
-
-      try {
-        const hRes = await fetch("history.json?t=" + Date.now());
-        if (hRes.ok) historyData = await hRes.json();
-        renderChart();
-      } catch (_) {
-        renderChart();
-      }
-    }
-
-    const budgetInput = document.getElementById("budget-input");
-    budgetInput.value = getBudget();
-    budgetInput.addEventListener("input", () => {
-      localStorage.setItem("ipo_budget", budgetInput.value || 0);
-      updateSlotSummary();
-      renderCards();
-    });
-    updateSlotSummary();
-    setMode(viewMode);
-
-    setInterval(() => {
-      secondsLeft--;
-      if (secondsLeft <= 0) loadDashboard();
-      const m = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
-      const s = String(secondsLeft % 60).padStart(2, "0");
-      document.getElementById("countdown").textContent = `${m}:${s}`;
-    }, 1000);
-
-    loadDashboard();
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").catch(() => {});
-      });
-    }
-
-    function openModal(index) {
-      const ipo = allIpos[index];
-      if (!ipo) return;
-      const sent = ipo.sentiment_data || {};
-      const sourcesHtml = (sent.sources || []).map(s => `
-        <li class="truncate"><a href="${esc(s.url)}" target="_blank" class="text-emerald-400 hover:underline flex items-center gap-1.5">🔗 ${esc(s.title)}</a></li>
-      `).join("") || `<li class="text-slate-500 italic">No direct discussion links indexed right now.</li>`;
-
-      document.getElementById("modal-body").innerHTML = `
-        <div class="flex items-start justify-between gap-3 mb-4">
-          <div>
-            <span class="text-[10px] font-black uppercase tracking-widest text-slate-500">${esc(ipo.sector)}</span>
-            <h2 class="text-2xl font-black text-white">${esc(ipo.name)}</h2>
-          </div>
-          <span class="px-3 py-1.5 text-xs font-black rounded-xl border ${badgeStyle[ipo.badge_color]}">${esc(ipo.verdict)}</span>
-        </div>
-
-        <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 mb-5 space-y-3 text-xs">
-          <div class="text-slate-300 font-medium"><strong>Forensic RHP Summary:</strong> ${esc(ipo.plain_reason)}</div>
-          <div class="text-amber-300"><strong>GMP Warning / Note:</strong> ${esc(ipo.gmp_warning || "None")}</div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5 text-xs">
-          <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4">
-            <div class="text-slate-400 font-bold mb-2">Timeline & Dates</div>
-            <div class="space-y-1 text-slate-300">
-              <div>Closing: <strong>${esc(ipo.close_date)}</strong></div>
-              <div>Allotment: <strong>${esc(ipo.allotment_date)}</strong></div>
-              <div>Refund: <strong>${esc(ipo.refund_date)}</strong></div>
-              <div>Listing: <strong>${esc(ipo.listing_date)}</strong></div>
-            </div>
-          </div>
-
-          <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4">
-            <div class="text-slate-400 font-bold mb-2">Retail Crowd Sentiment (Live RSS)</div>
-            <div class="text-emerald-400 font-bold mb-1">Mood: ${esc(sent.mood || ipo.crowd_mood)}</div>
-            <p class="text-slate-300 text-[11px] mb-3">${esc(sent.summary || "Awaiting chatter")}</p>
-            <div class="text-[11px] font-bold text-slate-400 mb-1">Top Sources:</div>
-            <ul class="space-y-1">${sourcesHtml}</ul>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5 text-xs">
-          <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4">
-            <div class="text-emerald-400 font-bold mb-2">Pros</div>
-            <ul class="list-disc pl-4 space-y-1 text-slate-300">${(ipo.pros || []).map(p => `<li>${esc(p)}</li>`).join("")}</ul>
-          </div>
-          <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4">
-            <div class="text-rose-400 font-bold mb-2">Red Flags</div>
-            <ul class="list-disc pl-4 space-y-1 text-slate-300">${(ipo.cons || []).map(c => `<li>${esc(c)}</li>`).join("")}</ul>
-          </div>
-        </div>
-
-        <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 mb-3 text-xs">
-          <div class="text-slate-400 font-bold mb-2.5">Official Allotment & Broker Research Links</div>
-          <div class="flex flex-wrap gap-2">
-            ${ipo.allotment_url ? `<a href="${esc(ipo.allotment_url)}" target="_blank" class="px-3.5 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black rounded-xl transition-all shadow-md">Check Allotment Status ↗</a>` : ""}
-            <a href="https://kite.zerodha.com" target="_blank" class="px-3 py-2 bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 font-bold rounded-xl transition-all">Zerodha Kite</a>
-            <a href="https://groww.in/ipo" target="_blank" class="px-3 py-2 bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 font-bold rounded-xl transition-all">Groww IPO</a>
-            <a href="https://upstox.com" target="_blank" class="px-3 py-2 bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 font-bold rounded-xl transition-all">Upstox</a>
-          </div>
-        </div>
-      `;
-      document.getElementById("ipo-modal").classList.remove("hidden");
-    }
-
-    function closeModal() {
-      document.getElementById("ipo-modal").classList.add("hidden");
-    }
-
-    document.addEventListener("keydown", (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        const searchInput = document.getElementById("search-input");
-        if (searchInput) {
-          searchInput.focus();
-          searchInput.select();
-        }
-      }
-      if (e.key === "Escape") {
-        closeModal();
-      }
-    });
-  </script>
-
-  <!-- Interactive Detail Modal -->
-  <div id="ipo-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl relative">
-      <button onclick="closeModal()" class="absolute top-5 right-5 w-8 h-8 rounded-full bg-slate-800 text-slate-300 hover:text-white flex items-center justify-center font-bold text-sm cursor-pointer">✕</button>
-      <div id="modal-body"></div>
+  <!-- Detail Modal Drawer -->
+  <div id="ipo-modal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md hidden flex items-center justify-center p-4">
+    <div class="glass border border-slate-700 dark:border-slate-700 light:border-slate-300 rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl relative">
+      <button onclick="closeModal()" class="absolute top-5 right-5 w-8 h-8 rounded-full bg-slate-800 dark:bg-slate-800 light:bg-slate-200 text-white dark:text-white light:text-slate-900 flex items-center justify-center hover:bg-rose-500 hover:text-white transition cursor-pointer font-bold">✕</button>
+      <div id="modal-content"></div>
     </div>
   </div>
 
   <!-- Mobile Bottom Navigation Bar -->
-  <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-slate-900/90 backdrop-blur-md border-t border-slate-800 px-4 py-2.5 flex justify-around items-center z-40 text-xs">
-    <button onclick="window.scrollTo({top: 0, behavior: 'smooth'}); setFilter('all');" class="flex flex-col items-center text-slate-300 hover:text-emerald-400">
-      <span class="text-base">🏠</span>
-      <span class="text-[10px] font-bold mt-0.5">All</span>
+  <nav class="sm:hidden fixed bottom-0 left-0 right-0 glass border-t border-slate-800 dark:border-slate-800 light:border-slate-200 p-3 z-40 flex items-center justify-around text-xs">
+    <button onclick="setFilter('all'); window.scrollTo({top:0, behavior:'smooth'})" class="flex flex-col items-center text-emerald-400 font-bold">
+      <span class="text-lg">📊</span> Dashboard
     </button>
-    <button onclick="window.scrollTo({top: 0, behavior: 'smooth'}); setFilter('green');" class="flex flex-col items-center text-slate-300 hover:text-emerald-400">
-      <span class="text-base">🟢</span>
-      <span class="text-[10px] font-bold mt-0.5">Strong</span>
+    <button onclick="setFilter('green'); window.scrollTo({top:0, behavior:'smooth'})" class="flex flex-col items-center text-slate-400 hover:text-white">
+      <span class="text-lg">🔥</span> Apply
     </button>
-    <button onclick="window.scrollTo({top: 0, behavior: 'smooth'}); setFilter('sme');" class="flex flex-col items-center text-slate-300 hover:text-emerald-400">
-      <span class="text-base">🏷️</span>
-      <span class="text-[10px] font-bold mt-0.5">SME</span>
+    <button onclick="document.getElementById('search-input').focus()" class="flex flex-col items-center text-slate-400 hover:text-white">
+      <span class="text-lg">🔍</span> Search
     </button>
-    <button onclick="const s = document.getElementById('search-input'); s.focus(); s.scrollIntoView({behavior: 'smooth'});" class="flex flex-col items-center text-slate-300 hover:text-emerald-400">
-      <span class="text-base">🔍</span>
-      <span class="text-[10px] font-bold mt-0.5">Search</span>
+    <button onclick="toggleTheme()" class="flex flex-col items-center text-slate-400 hover:text-white">
+      <span id="mobile-theme-icon" class="text-lg">🌙</span> Theme
     </button>
   </nav>
+
+  <script>
+    let dashboardData = null;
+    let activeFilter = 'all';
+    let currentMode = 'beginner';
+    let currentMetric = 'qib';
+    let trendChartInstance = null;
+    let userBudget = 50000;
+
+    // Theme handling
+    function toggleTheme() {
+      const html = document.documentElement;
+      if (html.classList.contains('dark')) {
+        html.classList.remove('dark');
+        html.classList.add('light');
+        localStorage.setItem('theme', 'light');
+        document.getElementById('theme-icon').innerText = '☀️';
+        document.getElementById('theme-text').innerText = 'Light';
+        document.getElementById('mobile-theme-icon').innerText = '☀️';
+      } else {
+        html.classList.remove('light');
+        html.classList.add('dark');
+        localStorage.setItem('theme', 'dark');
+        document.getElementById('theme-icon').innerText = '🌙';
+        document.getElementById('theme-text').innerText = 'Dark';
+        document.getElementById('mobile-theme-icon').innerText = '🌙';
+      }
+    }
+
+    // Init theme from storage
+    if (localStorage.getItem('theme') === 'light') {
+      document.documentElement.classList.remove('dark');
+      document.documentElement.classList.add('light');
+      document.getElementById('theme-icon').innerText = '☀️';
+      document.getElementById('theme-text').innerText = 'Light';
+    }
+
+    function setBudget(val) {
+      userBudget = val;
+      document.getElementById('budget-input').value = val;
+      localStorage.setItem('user_budget', val);
+      renderIPOs();
+    }
+
+    function updateBudget() {
+      const val = parseInt(document.getElementById('budget-input').value);
+      if (!isNaN(val) && val >= 0) {
+        userBudget = val;
+        localStorage.setItem('user_budget', val);
+        renderIPOs();
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const savedBudget = localStorage.getItem('user_budget');
+      if (savedBudget) {
+        userBudget = parseInt(savedBudget);
+        document.getElementById('budget-input').value = userBudget;
+      } else {
+        document.getElementById('budget-input').value = userBudget;
+      }
+      loadDashboard();
+      setInterval(loadDashboard, 300000); // 5 min auto-refresh
+    });
+
+    async function loadDashboard() {
+      try {
+        const res = await fetch('data.json?t=' + Date.now());
+        if (!res.ok) throw new Error('Failed to load data.json');
+        dashboardData = await res.json();
+        
+        document.getElementById('updated-at').innerText = dashboardData.last_updated_ist || 'Just now';
+        if (dashboardData.status === 'stale') {
+          document.getElementById('stale-banner').classList.remove('hidden');
+        }
+
+        renderHeaderMood();
+        renderIPOs();
+        renderTimeline();
+        loadHistoryChart();
+      } catch (err) {
+        console.error('Error loading dashboard:', err);
+      }
+    }
+
+    function renderHeaderMood() {
+      if (!dashboardData) return;
+      const mood = dashboardData.market_mood || 'NEUTRAL';
+      const badge = document.getElementById('mood-badge');
+      badge.innerText = `Market: ${mood}`;
+      document.getElementById('mood-plain').innerText = dashboardData.market_mood_plain || '';
+
+      const recentContainer = document.getElementById('recent-listings');
+      recentContainer.innerHTML = (dashboardData.recent_listings || []).map(r => `
+        <div class="bg-slate-950/60 dark:bg-slate-950/60 light:bg-white border border-slate-800 dark:border-slate-800 light:border-slate-200 rounded-xl px-3 py-1.5 text-xs flex items-center gap-2">
+          <span class="text-slate-300 dark:text-slate-300 light:text-slate-700 font-semibold">${r.name}</span>
+          <span class="${r.good ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold'}">${r.gain}</span>
+        </div>
+      `).join('');
+    }
+
+    function setFilter(filter) {
+      activeFilter = filter;
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.classList.remove('bg-emerald-500', 'text-slate-950', 'shadow');
+        btn.classList.add('bg-slate-900', 'text-slate-300');
+      });
+      const activeBtn = document.getElementById(`btn-${filter}`);
+      if (activeBtn) {
+        activeBtn.classList.remove('bg-slate-900', 'text-slate-300');
+        activeBtn.classList.add('bg-emerald-500', 'text-slate-950', 'shadow');
+      }
+      renderIPOs();
+    }
+
+    function setMode(mode) {
+      currentMode = mode;
+      document.getElementById('mode-beginner').className = mode === 'beginner' 
+        ? 'px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 transition cursor-pointer font-bold' 
+        : 'px-3 py-1.5 rounded-lg text-slate-300 hover:text-white transition cursor-pointer';
+      document.getElementById('mode-pro').className = mode === 'pro' 
+        ? 'px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 transition cursor-pointer font-bold' 
+        : 'px-3 py-1.5 rounded-lg text-slate-300 hover:text-white transition cursor-pointer';
+      renderIPOs();
+    }
+
+    function renderIPOs() {
+      if (!dashboardData || !dashboardData.ipos) return;
+      const grid = document.getElementById('ipo-grid');
+      const searchQuery = (document.getElementById('search-input').value || '').toLowerCase();
+      const sortType = document.getElementById('sort-select').value;
+
+      let list = [...dashboardData.ipos];
+
+      // Filtering
+      list = list.filter(ipo => {
+        const matchesSearch = ipo.name.toLowerCase().includes(searchQuery) || 
+                              ipo.sector.toLowerCase().includes(searchQuery) ||
+                              (ipo.registrar && ipo.registrar.toLowerCase().includes(searchQuery));
+        if (!matchesSearch) return false;
+
+        if (activeFilter === 'green') return ipo.badge_color === 'green';
+        if (activeFilter === 'amber') return ipo.badge_color === 'amber';
+        if (activeFilter === 'red') return ipo.badge_color === 'red';
+        return true;
+      });
+
+      // Sorting
+      list.sort((a, b) => {
+        if (sortType === 'score') return (b.apply_score || 50) - (a.apply_score || 50);
+        if (sortType === 'gmp') return (b.gmp_pct || 0) - (a.gmp_pct || 0);
+        if (sortType === 'sub') return (b.sub_total || 0) - (a.sub_total || 0);
+        if (sortType === 'cost') return (a.lot_cost_num || 0) - (b.lot_cost_num || 0);
+        return 0;
+      });
+
+      if (list.length === 0) {
+        grid.innerHTML = `<div class="col-span-full py-12 text-center text-slate-500 text-sm">No IPOs match your search or filter criteria.</div>`;
+        return;
+      }
+
+      grid.innerHTML = list.map(ipo => {
+        const lotCost = ipo.lot_cost_num || 15000;
+        const maxLots = Math.floor(userBudget / lotCost);
+        const applyScore = ipo.apply_score || 55;
+        const trend = ipo.gmp_trend || [ipo.gmp_pct || 0];
+        const trendSpark = trend.join(',');
+
+        let badgeBg = 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+        if (ipo.badge_color === 'green') badgeBg = 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+        if (ipo.badge_color === 'red') badgeBg = 'bg-rose-500/15 text-rose-300 border-rose-500/30';
+
+        return `
+          <div onclick="openModal('${ipo.name.replace(/'/g, "\\'")}')" class="glass-card rounded-2xl p-5 flex flex-col justify-between hover:border-emerald-500/50 transition-all cursor-pointer shadow-lg group">
+            <div>
+              <div class="flex items-start justify-between gap-2 mb-3">
+                <div>
+                  <span class="text-[10px] font-bold uppercase px-2.5 py-1 rounded-md bg-slate-800 text-slate-300 tracking-wider">${ipo.sector}</span>
+                  <h3 class="text-base font-extrabold text-white dark:text-white light:text-slate-900 mt-1 group-hover:text-emerald-400 transition-colors">${ipo.name}</h3>
+                </div>
+                <span class="px-3 py-1 rounded-full text-xs font-black uppercase tracking-tight border ${badgeBg}">${ipo.verdict}</span>
+              </div>
+
+              <!-- Apply Score & GMP Velocity -->
+              <div class="flex items-center justify-between bg-slate-950/50 dark:bg-slate-950/50 light:bg-slate-100 rounded-xl p-3 mb-4 border border-slate-800 dark:border-slate-800 light:border-slate-200">
+                <div>
+                  <div class="text-[10px] uppercase text-slate-400 font-bold">Apply Score</div>
+                  <div class="text-lg font-black text-emerald-400">${applyScore}%</div>
+                </div>
+                <div>
+                  <div class="text-[10px] uppercase text-slate-400 font-bold text-right">GMP / Profit</div>
+                  <div class="text-xs font-bold text-slate-200 dark:text-slate-200 light:text-slate-800">${ipo.gmp_text}</div>
+                </div>
+              </div>
+
+              <!-- Plain Reason / Beginner vs Pro -->
+              <p class="text-xs text-slate-300 dark:text-slate-300 light:text-slate-700 mb-4 line-clamp-3 leading-relaxed">
+                ${currentMode === 'beginner' ? ipo.plain_reason : (ipo.pros?.[0] || ipo.plain_reason)}
+              </p>
+            </div>
+
+            <div class="pt-3 border-t border-slate-800 dark:border-slate-800 light:border-slate-200 flex items-center justify-between text-xs">
+              <span class="text-slate-400">Lot Cost: <strong class="text-white dark:text-white light:text-slate-900">${ipo.lot_cost}</strong></span>
+              <span class="bg-emerald-500/10 text-emerald-400 px-2.5 py-1 rounded-lg font-bold">${maxLots > 0 ? `Affords ${maxLots} lot${maxLots > 1 ? 's' : ''}` : 'Budget low'}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openModal(name) {
+      const ipo = dashboardData.ipos.find(i => i.name === name);
+      if (!ipo) return;
+
+      const modalContent = document.getElementById('modal-content');
+      modalContent.innerHTML = `
+        <div class="space-y-5">
+          <div>
+            <span class="text-xs font-bold uppercase text-emerald-400">${ipo.sector}</span>
+            <h2 class="text-2xl font-black text-white dark:text-white light:text-slate-900 mt-0.5">${ipo.name}</h2>
+            <p class="text-xs text-slate-400 mt-1">${ipo.plain_reason}</p>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-950/60 dark:bg-slate-950/60 light:bg-slate-100 p-4 rounded-2xl border border-slate-800">
+            <div>
+              <div class="text-[10px] text-slate-400 uppercase">Issue Size</div>
+              <div class="text-sm font-bold text-white dark:text-white light:text-slate-900">${ipo.issue_size}</div>
+            </div>
+            <div>
+              <div class="text-[10px] text-slate-400 uppercase">Price Band</div>
+              <div class="text-sm font-bold text-white dark:text-white light:text-slate-900">${ipo.price_band}</div>
+            </div>
+            <div>
+              <div class="text-[10px] text-slate-400 uppercase">Lot Cost</div>
+              <div class="text-sm font-bold text-white dark:text-white light:text-slate-900">${ipo.lot_cost}</div>
+            </div>
+            <div>
+              <div class="text-[10px] text-slate-400 uppercase">GMP Profit</div>
+              <div class="text-sm font-bold text-emerald-400">${ipo.gmp_profit}</div>
+            </div>
+          </div>
+
+          <!-- Registrar Allotment Hub -->
+          <div class="bg-emerald-500/10 border border-emerald-500/20 rounded-2xl p-4 flex items-center justify-between gap-4">
+            <div>
+              <div class="text-xs font-bold text-emerald-400">Official Registrar Allotment Hub</div>
+              <div class="text-xs text-slate-300 dark:text-slate-300 light:text-slate-700 mt-0.5">${ipo.registrar || 'Assigned Registrar'}</div>
+            </div>
+            ${ipo.registrar_url ? `<a href="${ipo.registrar_url}" target="_blank" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs px-4 py-2 rounded-xl transition shrink-0">Check Allotment ↗</a>` : ''}
+          </div>
+
+          <!-- Pros & Cons -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="bg-emerald-500/5 border border-emerald-500/15 rounded-2xl p-4">
+              <h4 class="text-xs font-bold text-emerald-400 uppercase tracking-wider mb-2">🟢 Bullish Catalysts</h4>
+              <ul class="space-y-1.5 text-xs text-slate-300 dark:text-slate-300 light:text-slate-700">
+                ${(ipo.pros || []).map(p => `<li>• ${p}</li>`).join('')}
+              </ul>
+            </div>
+            <div class="bg-rose-500/5 border border-rose-500/15 rounded-2xl p-4">
+              <h4 class="text-xs font-bold text-rose-400 uppercase tracking-wider mb-2">🔴 Key Risks</h4>
+              <ul class="space-y-1.5 text-xs text-slate-300 dark:text-slate-300 light:text-slate-700">
+                ${(ipo.cons || []).map(c => `<li>• ${c}</li>`).join('')}
+              </ul>
+            </div>
+          </div>
+
+          <!-- Broker Quick-Launch Links -->
+          <div class="pt-4 border-t border-slate-800 flex items-center justify-between flex-wrap gap-3">
+            <div class="text-xs text-slate-400">Apply via your broker:</div>
+            <div class="flex gap-2 flex-wrap">
+              <a href="https://groww.in" target="_blank" class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-slate-200 hover:border-emerald-400 transition">Groww</a>
+              <a href="https://zerodha.com" target="_blank" class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-slate-200 hover:border-emerald-400 transition">Zerodha</a>
+              <a href="https://m.angelone.in" target="_blank" class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-slate-200 hover:border-emerald-400 transition">AngelOne</a>
+              <button onclick="exportReport('${ipo.name.replace(/'/g, "\\'")}')" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-500/30 text-xs font-bold text-emerald-300 hover:bg-emerald-500/30 transition">📋 Copy Report</button>
+            </div>
+          </div>
+        </div>
+      `;
+      document.getElementById('ipo-modal').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('ipo-modal').classList.add('hidden');
+    }
+
+    function exportReport(name) {
+      const ipo = dashboardData.ipos.find(i => i.name === name);
+      if (!ipo) return;
+      const text = `📊 *IPO Research Summary: ${ipo.name}*\n• Verdict: ${ipo.verdict}\n• GMP: ${ipo.gmp_text} (${ipo.gmp_profit})\n• Lot Cost: ${ipo.lot_cost}\n• Close Date: ${ipo.close_date}\n• Registrar: ${ipo.registrar || 'TBD'}\n\n*Why?* ${ipo.plain_reason}`;
+      navigator.clipboard.writeText(text);
+      alert('IPO Summary copied to clipboard!');
+    }
+
+    function renderTimeline() {
+      if (!dashboardData || !dashboardData.ipos) return;
+      const rows = document.getElementById('timeline-rows');
+      rows.innerHTML = dashboardData.ipos.map(ipo => `
+        <div class="bg-slate-950/50 dark:bg-slate-950/50 light:bg-slate-100 border border-slate-800 dark:border-slate-800 light:border-slate-200 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="font-bold text-white dark:text-white light:text-slate-900">${ipo.name}</div>
+          <div class="flex items-center gap-4 text-slate-400 text-[11px] flex-wrap">
+            <span>Close: <strong class="text-slate-200 dark:text-slate-200 light:text-slate-800">${ipo.close_date}</strong></span>
+            <span>Allotment: <strong class="text-amber-400">${ipo.allotment_date}</strong></span>
+            <span>Listing: <strong class="text-emerald-400">${ipo.listing_date}</strong></span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    let historyData = [];
+    async function loadHistoryChart() {
+      try {
+        const res = await fetch('history.json?t=' + Date.now());
+        if (!res.ok) return;
+        historyData = await res.json();
+        renderChart();
+      } catch (err) {
+        console.error('Error loading history:', err);
+      }
+    }
+
+    function setChartMetric(metric) {
+      currentMetric = metric;
+      document.getElementById('metric-qib').className = metric === 'qib' ? 'px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-bold cursor-pointer' : 'px-3 py-1.5 rounded-lg bg-slate-900 dark:bg-slate-900 light:bg-white text-slate-300 border border-slate-700 font-bold cursor-pointer';
+      document.getElementById('metric-gmp_pct').className = metric === 'gmp_pct' ? 'px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-bold cursor-pointer' : 'px-3 py-1.5 rounded-lg bg-slate-900 dark:bg-slate-900 light:bg-white text-slate-300 border border-slate-700 font-bold cursor-pointer';
+      renderChart();
+    }
+
+    function renderChart() {
+      const ctx = document.getElementById('trendChart').getContext('2d');
+      if (trendChartInstance) trendChartInstance.destroy();
+
+      if (!historyData || historyData.length === 0) return;
+
+      const labels = historyData.slice(-20).map(h => h.timestamp_ist);
+      const datasets = [];
+
+      // Extract unique IPO names across history
+      const ipoNames = new Set();
+      historyData.forEach(h => (h.ipos || []).forEach(i => ipoNames.add(i.name)));
+
+      const colors = ['#10b981', '#38bdf8', '#f59e0b', '#ec4899', '#8b5cf6'];
+      let colorIdx = 0;
+
+      ipoNames.forEach(name => {
+        const dataPoints = historyData.slice(-20).map(h => {
+          const found = (h.ipos || []).find(i => i.name === name);
+          if (!found) return null;
+          return currentMetric === 'qib' ? found.qib : found.gmp_pct;
+        });
+
+        datasets.push({
+          label: `${name} (${currentMetric.toUpperCase()})`,
+          data: dataPoints,
+          borderColor: colors[colorIdx % colors.length],
+          backgroundColor: colors[colorIdx % colors.length],
+          tension: 0.3,
+          borderWidth: 2,
+          pointRadius: 3
+        });
+        colorIdx++;
+      });
+
+      trendChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: '#94a3b8', font: { size: 11 } } } },
+          scales: {
+            x: { ticks: { color: '#64748b', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.05)' } },
+            y: { ticks: { color: '#64748b', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.05)' } }
+          }
+        }
+      });
+    }
+
+    function handleSearch() { renderIPOs(); }
+    function handleSort() { renderIPOs(); }
+
+    // Cmd+K shortcut
+    window.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+        e.preventDefault();
+        document.getElementById('search-input').focus();
+      }
+    });
+  </script>
 </body>
 </html>
