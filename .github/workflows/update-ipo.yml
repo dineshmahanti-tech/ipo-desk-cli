@@ -2,7 +2,7 @@ name: Update Live IPO Dashboard
 
 on:
   schedule:
-    - cron: "*/5 3-12 * * 1-5"
+    - cron: "*/10 3-12 * * 1-5"
   workflow_dispatch:
 
 permissions:
@@ -20,6 +20,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Cache pip packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-${{ hashFiles('requirements.txt') }}
+          restore-keys: |
+            ${{ runner.os }}-pip-
       - run: pip install -r requirements.txt
       - run: python update_data.py
       - run: |
