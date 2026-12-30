@@ -1,26 +1,43 @@
 {
-  "last_updated_ist": "30 Dec 2026, 10:15 AM IST",
-  "refresh_note": "Auto-reloads every 5 mins in browser",
+  "last_updated_ist": "30 Dec 2026, 10:32 AM IST",
+  "status": "live",
   "market_mood": "MIXED / CAREFUL",
   "market_mood_plain": "Good companies are going up on listing day, while weak or overpriced ones are opening almost flat.",
   "recent_listings": [
-    { "name": "Anjali Labtech", "date": "28 Dec", "gain": "+49.8%", "good": true },
-    { "name": "Ujin Pharma", "date": "24 Dec", "gain": "+8.5%", "good": true },
-    { "name": "APPL Containers", "date": "24 Dec", "gain": "+3.8%", "good": false }
+    {
+      "name": "Anjali Labtech",
+      "date": "28 Dec",
+      "gain": "+49.8%",
+      "good": true
+    },
+    {
+      "name": "Ujin Pharma",
+      "date": "24 Dec",
+      "gain": "+8.5%",
+      "good": true
+    },
+    {
+      "name": "APPL Containers",
+      "date": "24 Dec",
+      "gain": "+3.8%",
+      "good": false
+    }
   ],
   "ipos": [
     {
       "name": "Oswal Cables",
       "sector": "Power Cables & Wires",
-      "verdict": "WAIT TILL 4 PM",
+      "verdict": "WAIT / SKIP",
       "badge_color": "amber",
       "plain_reason": "Company is growing fast and new money goes to build factories, NOT to owners. But big banks/funds are still quiet (only 0.46x). Watch if big money jumps in before 4:15 PM today.",
       "issue_size": "₹435 Cr",
+      "issue_size_cr": 435.0,
       "fresh_pct": 69,
       "ofs_pct": 31,
       "price_band": "₹100 – ₹106",
       "cutoff_price": "₹106",
       "lot_cost": "₹14,946",
+      "lot_cost_num": 14946,
       "shares": 141,
       "max_day1_move": "20% Max Move",
       "close_date": "Today, 30 Dec",
@@ -33,13 +50,9 @@
       "sub_retail": 1.68,
       "retail_odds": "About 6 out of 10 get it (if retail stays ~1.7x)",
       "gmp_text": "₹2 (+1.9%)",
+      "gmp_pct": 0.0,
       "gmp_profit": "~₹282 profit / lot",
       "gmp_warning": "Very low extra profit right now. Wait for big buyers today.",
-      "money_check": {
-        "company_gets_money": "Yes (69% Fresh money to grow business)",
-        "big_funds_joined": "Yes (ValueQuest, Malabar & Mutual Funds)",
-        "cash_warning": "2026 cash was negative, but recent 6 months turned positive (+₹7.1 Cr)"
-      },
       "pros": [
         "Last 6 months profit (₹44.2 Cr) already beat full year 2026 (₹28.9 Cr)",
         "Strong funds already bought shares at ₹106 before IPO",
@@ -59,11 +72,13 @@
       "badge_color": "red",
       "plain_reason": "100% of the money goes to old owners cashing out—₹0 goes to grow the company. Worse, the company lost money (-₹2.27 Cr) in its latest quarter and extra grey market profit is tiny.",
       "issue_size": "₹429 Cr",
+      "issue_size_cr": 429.0,
       "fresh_pct": 0,
       "ofs_pct": 100,
       "price_band": "₹252 – ₹265",
       "cutoff_price": "₹265",
       "lot_cost": "₹14,840",
+      "lot_cost_num": 14840,
       "shares": 56,
       "max_day1_move": "20% Max Move",
       "close_date": "Today, 30 Dec",
@@ -76,13 +91,9 @@
       "sub_retail": 2.24,
       "retail_odds": "About 4–5 out of 10 get it (at Day 2 levels)",
       "gmp_text": "₹4 (+1.5%)",
+      "gmp_pct": 0.0,
       "gmp_profit": "~₹224 profit / lot",
       "gmp_warning": "Falling from ₹18 down to ₹4 — risk is higher than reward.",
-      "money_check": {
-        "company_gets_money": "No (100% old owners taking money home)",
-        "big_funds_joined": "Yes (₹128.7 Cr anchor book)",
-        "cash_warning": "Cash flow was negative in all 3 past years"
-      },
       "pros": [
         "Profit grew steadily from ₹35 Cr to ₹70 Cr (2024 to 2026)",
         "Rich private buyers (HNIs) are bidding heavily (9.1x)"
@@ -101,11 +112,13 @@
       "badge_color": "amber",
       "plain_reason": "Small IPO under ₹250 Cr, so Day-1 profit is strictly capped at 5% (~₹740 max before fees). Even if demand is huge, the exchange will not let it jump 20% on Day 1.",
       "issue_size": "₹150 Cr",
+      "issue_size_cr": 150.0,
       "fresh_pct": 80,
       "ofs_pct": 20,
       "price_band": "₹52 – ₹57",
       "cutoff_price": "₹57",
       "lot_cost": "₹14,820",
+      "lot_cost_num": 14840,
       "shares": 260,
       "max_day1_move": "5% Cap (Small IPO)",
       "close_date": "Today, 30 Dec",
@@ -118,13 +131,9 @@
       "sub_retail": 1.37,
       "retail_odds": "High chance (~7 out of 10 so far)",
       "gmp_text": "₹3 (+5.3%)",
+      "gmp_pct": 0.0,
       "gmp_profit": "~₹780 profit / lot",
       "gmp_warning": "5% rule caps upside even if GMP stays strong.",
-      "money_check": {
-        "company_gets_money": "Yes (80% Fresh, mostly to pay bank loans)",
-        "big_funds_joined": "No anchor book",
-        "cash_warning": "Big-fund bucket is tiny, so 15x looks bigger than it is"
-      },
       "pros": [
         "Cheap price compared to similar rice companies",
         "Strong early bidding (4.3x overall on Day 2)"
