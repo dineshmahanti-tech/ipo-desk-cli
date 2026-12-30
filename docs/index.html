@@ -24,6 +24,8 @@
     #toast { transition: opacity 0.2s ease, transform 0.2s ease; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .term-help { border-bottom: 1px dotted rgba(148, 163, 184, 0.7); cursor: help; }
+    #term-tooltip { transition: opacity 0.14s ease; }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen font-sans antialiased transition-colors duration-300 pb-24 lg:pb-10">
@@ -231,6 +233,7 @@
   </div>
 
   <div id="toast" class="fixed bottom-20 lg:bottom-5 right-5 z-[60] bg-slate-900 text-white dark:bg-emerald-500 dark:text-slate-950 text-xs font-bold px-4 py-2.5 rounded-xl shadow-xl opacity-0 pointer-events-none translate-y-2"></div>
+  <div id="term-tooltip" role="tooltip" class="fixed z-[70] max-w-[260px] bg-slate-900 text-slate-100 dark:bg-slate-100 dark:text-slate-900 text-[11px] leading-snug font-medium px-3 py-2 rounded-xl shadow-2xl border border-slate-700 dark:border-slate-300 opacity-0 pointer-events-none"></div>
 
   <script>
     let dashboardData = null;
@@ -253,6 +256,97 @@
       { label: 'MUFG / Link Intime', url: 'https://in.mpms.mufg.com/Initial_Offer/public-issues.html' },
       { label: 'Bigshare', url: 'https://www.bigshareonline.com/ipo_allotment.html' }
     ];
+
+    const GLOSSARY = {
+      'Mainboard': 'Regular big-company IPO listed on main NSE/BSE boards. Minimum retail lot is usually around ₹14k–₹15k.',
+      'SME': 'Small & Medium Enterprise IPO. Higher risk, less trading liquidity, and big minimum lot size (usually ₹1L+).',
+      'Total Sub': 'Total times the IPO is booked across all buyers. 3x means 3 people applied for every 1 share available.',
+      'QIB': 'Big banks, mutual funds, and large institutions. Strong QIB bidding (10x+) is usually a trusted sign.',
+      'NII': 'Wealthy individual / HNI buyers applying above ₹2 Lakh.',
+      'Retail': 'Regular small investors applying under ₹2 Lakh. Higher retail number lowers your lottery chance.',
+      'GMP': 'Grey Market Premium — unofficial extra profit traders expect on listing day. Not guaranteed!',
+      'Odds': 'Rough lottery chance of getting 1 lot if you apply as a retail investor.',
+      'EV / PAN': 'Expected Value per account = (your chance of getting shares × est. profit after ₹40 charges). Higher is better.',
+      '100% OFS': 'Offer For Sale — 100% of your money goes to old owners cashing out, ₹0 goes to grow the company.',
+      'High OFS': 'Most of the money goes to old owners selling shares instead of growing the company.',
+      '5% Circuit': 'Small Mainboard IPO (< ₹250 Cr): price can move at most 5% up or down on listing day.',
+      '20% Max Move': 'Normal price limit on listing day — stock can swing up to 20% from its opening price.',
+      'Mandate Only': 'New applications usually close around 4:15 PM on brokers. If you already applied, approve your UPI request before 5:00 PM IST.',
+      'Zero/Flat GMP': 'Grey market expects almost no extra listing-day profit right now.',
+      'Fading GMP': 'Expected grey market profit has dropped sharply compared to earlier.',
+      'Crowded Retail': 'Very heavy retail demand (>30x), which makes allotment lottery odds very low.',
+      'Lot': 'Minimum number of shares you must buy in one IPO application.',
+      'Score': 'Combined rating out of 5.0 from GMP, QIB, NII, Retail balance, and news/capital quality.',
+      'Fresh': 'New money going directly into the company to build business or repay debt.',
+      'OFS': 'Old owners selling their existing shares — that money does not go into the company.',
+      'Data Check': 'One or more numbers disagreed across sources or failed a sanity check — verify before applying.'
+    };
+
+    function termSpan(key, displayText) {
+      const label = displayText ?? key;
+      return GLOSSARY[key]
+        ? `<span class="term-help" data-term="${escapeHtml(key)}">${escapeHtml(label)}</span>`
+        : escapeHtml(label);
+    }
+
+    function glossaryKeyForFlag(flag) {
+      const f = String(flag || '');
+      if (f.includes('100% OFS')) return '100% OFS';
+      if (f.includes('High OFS')) return 'High OFS';
+      if (f.includes('5% Circuit')) return '5% Circuit';
+      if (f.includes('SME')) return 'SME';
+      if (f.includes('Zero/Flat GMP')) return 'Zero/Flat GMP';
+      if (f.includes('Fading GMP')) return 'Fading GMP';
+      if (f.includes('Crowded Retail')) return 'Crowded Retail';
+      if (f.includes('Data Check')) return 'Data Check';
+      return '';
+    }
+
+    let tooltipPinned = false;
+    function showTermTooltip(el) {
+      const tip = document.getElementById('term-tooltip');
+      const key = el.getAttribute('data-term');
+      const text = GLOSSARY[key];
+      if (!tip || !text) return;
+      tip.textContent = `${key}: ${text}`;
+      tip.classList.remove('opacity-0');
+      tip.classList.add('opacity-100');
+      const rect = el.getBoundingClientRect();
+      const tipRect = tip.getBoundingClientRect();
+      let left = rect.left + (rect.width / 2) - (tipRect.width / 2);
+      left = Math.max(10, Math.min(window.innerWidth - tipRect.width - 10, left));
+      let top = rect.top - tipRect.height - 8;
+      if (top < 10) top = rect.bottom + 8;
+      tip.style.left = `${left}px`;
+      tip.style.top = `${top}px`;
+    }
+    function hideTermTooltip() {
+      const tip = document.getElementById('term-tooltip');
+      if (!tip) return;
+      tip.classList.remove('opacity-100');
+      tip.classList.add('opacity-0');
+      tooltipPinned = false;
+    }
+
+    document.addEventListener('pointerover', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      const el = e.target.closest('[data-term]');
+      if (el) showTermTooltip(el);
+    });
+    document.addEventListener('pointerout', (e) => {
+      if (e.pointerType !== 'mouse' || tooltipPinned) return;
+      if (e.target.closest('[data-term]')) hideTermTooltip();
+    });
+    document.addEventListener('click', (e) => {
+      const el = e.target.closest('[data-term]');
+      if (el) {
+        e.stopPropagation();
+        tooltipPinned = true;
+        showTermTooltip(el);
+      } else {
+        hideTermTooltip();
+      }
+    }, true);
 
     function escapeHtml(v) {
       return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -587,8 +681,8 @@
         if (ipo.badge_color === 'green') badgeBg = 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30';
         if (ipo.badge_color === 'red') badgeBg = 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30';
         const boardBadge = ipo.is_sme
-          ? '<span class="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-500/30">SME</span>'
-          : '<span class="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30">Mainboard</span>';
+          ? `<span class="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-500/30">${termSpan('SME')}</span>`
+          : `<span class="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30">${termSpan('Mainboard')}</span>`;
         const flags = (ipo.red_flags || []).slice(0, 3);
         const dq = typeof ipo.delta_qib === 'number' ? ` (${ipo.delta_qib >= 0 ? '+' : ''}${ipo.delta_qib}x)` : '';
         const dg = typeof ipo.delta_gmp_pct === 'number' ? ` (${ipo.delta_gmp_pct >= 0 ? '+' : ''}${ipo.delta_gmp_pct}%)` : '';
@@ -615,17 +709,22 @@
               </div>
               ${(() => {
                 const win = getApplyWindowState(ipo.countdown_target);
-                return win ? `<div class="text-[10px] font-bold px-2.5 py-1 rounded-lg border mb-2.5 ${win.cls}">${escapeHtml(win.badge)}</div>` : '';
+                if (!win) return '';
+                const badgeHtml = win.phase === 'mandate_only' ? termSpan('Mandate Only', win.badge) : escapeHtml(win.badge);
+                return `<div class="text-[10px] font-bold px-2.5 py-1 rounded-lg border mb-2.5 ${win.cls}">${badgeHtml}</div>`;
               })()}
               <div class="bg-slate-50 dark:bg-slate-950/50 rounded-xl p-3 mb-2.5 border border-slate-200 dark:border-slate-800 text-[11px] space-y-1">
-                <div class="flex justify-between font-bold"><span>Total Sub</span><span class="text-emerald-600 dark:text-emerald-400">${escapeHtml(ipo.sub_total)}</span></div>
-                <div class="flex justify-between"><span>QIB${dq}</span><strong>${escapeHtml(ipo.sub_qib)}x</strong></div>
-                <div class="flex justify-between"><span>NII / Retail</span><strong>${escapeHtml(ipo.sub_nii)}x / ${escapeHtml(ipo.sub_retail)}x</strong></div>
-                <div class="flex justify-between"><span>GMP${dg}</span><strong class="text-emerald-600 dark:text-emerald-400">${escapeHtml(ipo.gmp_text)}</strong></div>
-                <div class="flex justify-between"><span>🎯 Odds</span><strong>${escapeHtml(ipo.retail_odds_label || ipo.retail_odds || 'TBD')}</strong></div>
-                <div class="flex justify-between pt-1 border-t border-slate-200 dark:border-slate-800"><span>EV / PAN</span><strong class="${(ipo.ev_per_pan || 0) > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500'}">₹${Number(ipo.ev_per_pan || 0).toLocaleString('en-IN')}</strong></div>
+                <div class="flex justify-between font-bold"><span>${termSpan('Total Sub')}</span><span class="text-emerald-600 dark:text-emerald-400">${escapeHtml(ipo.sub_total)}</span></div>
+                <div class="flex justify-between"><span>${termSpan('QIB')}${dq}</span><strong>${escapeHtml(ipo.sub_qib)}x</strong></div>
+                <div class="flex justify-between"><span>${termSpan('NII')} / ${termSpan('Retail')}</span><strong>${escapeHtml(ipo.sub_nii)}x / ${escapeHtml(ipo.sub_retail)}x</strong></div>
+                <div class="flex justify-between"><span>${termSpan('GMP')}${dg}</span><strong class="text-emerald-600 dark:text-emerald-400">${escapeHtml(ipo.gmp_text)}</strong></div>
+                <div class="flex justify-between"><span>🎯 ${termSpan('Odds')}</span><strong>${escapeHtml(ipo.retail_odds_label || ipo.retail_odds || 'TBD')}</strong></div>
+                <div class="flex justify-between pt-1 border-t border-slate-200 dark:border-slate-800"><span>${termSpan('EV / PAN')}</span><strong class="${(ipo.ev_per_pan || 0) > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500'}">₹${Number(ipo.ev_per_pan || 0).toLocaleString('en-IN')}</strong></div>
               </div>
-              ${flags.length ? `<div class="flex flex-wrap gap-1 mb-2.5">${flags.map(f => `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/20">${escapeHtml(f)}</span>`).join('')}</div>` : ''}
+              ${flags.length ? `<div class="flex flex-wrap gap-1 mb-2.5">${flags.map(f => {
+                const gk = glossaryKeyForFlag(f);
+                return `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/20">${gk ? termSpan(gk, f) : escapeHtml(f)}</span>`;
+              }).join('')}</div>` : ''}
               ${ipo.ai_summary ? `<div class="text-[11px] bg-indigo-500/10 border border-indigo-500/20 rounded-xl px-2.5 py-1.5 mb-2.5 text-indigo-800 dark:text-indigo-200">🤖 ${escapeHtml(ipo.ai_summary)}</div>` : ''}
               <p class="text-xs text-slate-600 dark:text-slate-300 mb-3 line-clamp-2">${escapeHtml(ipo.plain_reason)}</p>
             </div>
@@ -1016,7 +1115,7 @@
 
     window.addEventListener('keydown', (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); document.getElementById('search-input')?.focus(); }
-      if (e.key === 'Escape') { closeModal(); closeHealthModal(); }
+      if (e.key === 'Escape') { closeModal(); closeHealthModal(); hideTermTooltip(); }
     });
   </script>
 </body>
