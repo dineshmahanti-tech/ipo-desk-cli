@@ -317,5 +317,34 @@
         "verdict": "SKIP / SMALL CAP"
       }
     ]
+  },
+  {
+    "timestamp_ist": "30 Dec 2026, 02:07 PM IST",
+    "ipos": [
+      {
+        "name": "Oswal Cables",
+        "qib": 0.46,
+        "nii": 1.76,
+        "retail": 1.68,
+        "gmp_pct": 1.9,
+        "verdict": "WAIT / SKIP"
+      },
+      {
+        "name": "Transline Technologies",
+        "qib": 0.79,
+        "nii": 9.12,
+        "retail": 2.24,
+        "gmp_pct": 1.5,
+        "verdict": "SKIP FOR NOW"
+      },
+      {
+        "name": "Shriram Food Industry",
+        "qib": 15.27,
+        "nii": 11.14,
+        "retail": 1.37,
+        "gmp_pct": 5.3,
+        "verdict": "SKIP / SMALL CAP"
+      }
+    ]
   }
 ]
