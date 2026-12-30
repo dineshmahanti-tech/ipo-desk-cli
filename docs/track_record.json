@@ -1,0 +1,26 @@
+[
+  {
+    "name": "Anjali Labtech",
+    "list_date": "28 Dec 2026",
+    "verdict": "STRONG APPLY",
+    "gmp_day3_pct": 38.0,
+    "actual_listing_pct": 49.8,
+    "hit": true
+  },
+  {
+    "name": "Ujin Pharma",
+    "list_date": "24 Dec 2026",
+    "verdict": "WATCH",
+    "gmp_day3_pct": 10.0,
+    "actual_listing_pct": 8.5,
+    "hit": true
+  },
+  {
+    "name": "APPL Containers",
+    "list_date": "24 Dec 2026",
+    "verdict": "SKIP",
+    "gmp_day3_pct": 4.0,
+    "actual_listing_pct": 3.8,
+    "hit": true
+  }
+]
