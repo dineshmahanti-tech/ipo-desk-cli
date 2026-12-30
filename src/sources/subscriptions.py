@@ -9,6 +9,9 @@ from src.utils import parse_cr_number, parse_multiplier
 SUBSCRIPTION_SOURCES = [
     "https://www.chittorgarh.com/report/ipo-subscription-status-live-bidding-data-bse-nse/21/",
     "https://www.chittorgarh.com/report/ipo-subscription-status-live/21/",
+    "https://www.investorgain.com/report/ipo-subscription-live/333/",
+    "https://ipoji.com/ipo-subscription-status",
+    "https://www.ipocentral.in/ipo-subscription-status/",
 ]
 
 

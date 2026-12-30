@@ -9,6 +9,8 @@ from src.utils import parse_cr_number, parse_inr_number
 CALENDAR_SOURCES = [
     "https://www.chittorgarh.com/report/ipo-in-india-list-main-board-sme/82/",
     "https://www.investorgain.com/report/live-ipo-gmp/331/",
+    "https://ipowatch.in/upcoming-ipo-list/",
+    "https://www.ipocentral.in/upcoming-ipos/",
 ]
 
 

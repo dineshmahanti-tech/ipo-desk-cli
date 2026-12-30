@@ -11,6 +11,9 @@ from src.utils import normalize_ipo_name, parse_cr_number, parse_gmp_amount, par
 GMP_SOURCES = [
     "https://www.investorgain.com/report/live-ipo-gmp/331/",
     "https://ipowatch.in/ipo-grey-market-premium-latest-ipo-gmp/",
+    "https://ipoji.com/ipo-gmp",
+    "https://www.ipocentral.in/ipo-gmp-grey-market-premium/",
+    "https://www.ipomaster.net/live-ipo-gmp/",
 ]
 
 

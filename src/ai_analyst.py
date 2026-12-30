@@ -86,8 +86,16 @@ def _extract_json(text: str) -> Optional[Dict[str, Any]]:
     return None
 
 
-def _call_gemini(prompt: str, api_key: str, timeout: int = 15) -> Dict[str, Any]:
-    url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
+GEMINI_MODELS = [
+    "gemini-2.0-flash",
+    "gemini-2.5-flash",
+    "gemini-2.5-flash-lite",
+    "gemini-1.5-flash",
+]
+
+
+def _call_gemini(prompt: str, api_key: str, timeout: int = 15, model: str = "gemini-2.0-flash") -> Dict[str, Any]:
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
     payload = {
         "contents": [{"parts": [{"text": prompt}]}],
         "generationConfig": {"temperature": 0.2, "responseMimeType": "application/json"},
@@ -106,7 +114,7 @@ def _call_gemini(prompt: str, api_key: str, timeout: int = 15) -> Dict[str, Any]
     text = raw["candidates"][0]["content"]["parts"][0]["text"]
     parsed = _extract_json(text)
     if not parsed:
-        raise ValueError("Gemini returned non-JSON content")
+        raise ValueError(f"{model} returned non-JSON content")
     return parsed
 
 
@@ -165,7 +173,8 @@ def run_ai_analysis(
 
     providers = []
     if gemini_key:
-        providers.append(("gemini-2.5-flash", lambda: _call_gemini(prompt, gemini_key)))
+        for mdl in GEMINI_MODELS:
+            providers.append((mdl, lambda m=mdl: _call_gemini(prompt, gemini_key, model=m)))
     if groq_key:
         providers.append(("groq-llama-3.3-70b", lambda: _call_groq(prompt, groq_key)))
 

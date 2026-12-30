@@ -982,19 +982,23 @@
 
     function openHealthModal() {
       const m = metaData || {};
+      const sh = m.sources_health || {};
+      const srcRows = Object.entries(sh).map(([k, v]) => `<div>• <strong>${escapeHtml(k)}:</strong> ${escapeHtml(v.status || 'unknown')} (${Number(v.count || 0)} rows)</div>`).join('');
+      const provText = m.ai_provider || (m.ai_status === 'error' ? 'Configured (model/API error)' : 'Not configured');
       document.getElementById('health-content').innerHTML = `
         <div class="p-3 rounded-xl bg-slate-100 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-1">
           <div><strong>Last Run:</strong> ${escapeHtml(m.last_run_ist || dashboardData?.last_updated_ist || 'Unknown')}</div>
           <div><strong>Fetch Status:</strong> ${escapeHtml(m.fetch_status || dashboardData?.fetch_status || 'unknown')}</div>
           <div><strong>Primary Source:</strong> ${escapeHtml(m.source_url || dashboardData?.source_url || 'N/A')}</div>
           <div><strong>Invariant Warnings:</strong> ${Number(m.invariant_warnings_count || 0)}</div>
+          ${srcRows ? `<div class="pt-1 border-t border-slate-300 dark:border-slate-700 mt-1 space-y-0.5">${srcRows}</div>` : ''}
           ${m.error_message ? `<div class="text-amber-600 dark:text-amber-300"><strong>Note:</strong> ${escapeHtml(m.error_message)}</div>` : ''}
         </div>
         <div class="p-3 rounded-xl bg-indigo-500/10 border border-indigo-500/20 space-y-1">
           <div><strong>30m AI Analyst Status:</strong> ${escapeHtml(m.ai_status || 'skipped')}</div>
-          <div><strong>Provider:</strong> ${escapeHtml(m.ai_provider || 'Not configured')}</div>
+          <div><strong>Provider:</strong> ${escapeHtml(provText)}</div>
           <div><strong>Last AI Run:</strong> ${escapeHtml(m.ai_last_run_ist || 'Never')}</div>
-          ${m.ai_last_reason ? `<div class="text-[11px] opacity-80">${escapeHtml(m.ai_last_reason)}</div>` : ''}
+          ${m.ai_last_reason ? `<div class="text-[11px] opacity-80 break-all">${escapeHtml(m.ai_last_reason)}</div>` : ''}
         </div>
       `;
       document.getElementById('health-modal').classList.remove('hidden');
