@@ -1,11 +1,11 @@
 {
-  "last_run_ist": "30 Dec 2026, 03:54 PM IST",
+  "last_run_ist": "30 Dec 2026, 04:01 PM IST",
   "fetch_status": "partial",
   "source_url": "https://www.chittorgarh.com/report/ipo-subscription-status-live/21/",
-  "error_message": "Awaiting next scheduled live GitHub Actions sync.",
+  "error_message": "Source responded without parseable live subscription tables; keeping persisted data with refreshed sentiment & scoring.",
   "invariant_warnings_count": 0,
   "ai_status": "skipped",
-  "ai_last_reason": "Configure GEMINI_API_KEY or GROQ_API_KEY in GitHub Secrets for 30-min AI commentary.",
+  "ai_last_reason": "no_api_key_configured",
   "ai_last_run_ist": null,
   "ai_provider": null,
   "ai_top_pick": ""

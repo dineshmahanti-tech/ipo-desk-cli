@@ -1,11 +1,27 @@
 {
-  "last_updated_ist": "30 Dec 2026, 03:15 PM IST",
+  "last_updated_ist": "30 Dec 2026, 04:01 PM IST",
   "status": "live",
-  "fetch_status": "ok",
+  "fetch_status": "partial",
   "source_url": "https://www.chittorgarh.com/report/ipo-subscription-status-live/21/",
-  "error_message": null,
+  "error_message": "Source responded without parseable live subscription tables; keeping persisted data with refreshed sentiment & scoring.",
   "market_mood": "MIXED / CAREFUL",
   "market_mood_plain": "Good companies are going up on listing day, while weak or overpriced ones are opening almost flat.",
+  "summary": {
+    "open_count": 3,
+    "closing_today_count": 3,
+    "upcoming_count": 0,
+    "allotment_count": 0,
+    "top_ev_name": "Oswal Cables",
+    "top_ev_value": 144.0,
+    "ai_top_pick": "",
+    "track_record": {
+      "total": 4,
+      "hits": 3,
+      "hit_rate_pct": 75.0,
+      "avg_apply_gain_pct": 40.5,
+      "avg_skip_gain_pct": 3.8
+    }
+  },
   "recent_listings": [
     {
       "name": "Anjali Labtech",
@@ -77,6 +93,7 @@
       "name": "Oswal Cables",
       "sector": "Power Cables & Wires",
       "is_sme": false,
+      "lifecycle_stage": "closing_today",
       "verdict": "WAIT / SKIP",
       "badge_color": "amber",
       "verdict_locked": false,
@@ -91,6 +108,7 @@
       "lot_cost_num": 14946,
       "shares": 141,
       "max_day1_move": "20% Max Move",
+      "open_date": null,
       "close_date": "Today, 30 Dec, 5:00 PM",
       "countdown_target": "2026-12-30T17:00:00+05:30",
       "allotment_date": "31 Dec 2026",
@@ -102,11 +120,19 @@
       "sub_qib": 0.46,
       "sub_nii": 1.76,
       "sub_retail": 1.68,
-      "retail_odds": "About 6 out of 10 get it (if retail stays ~1.7x)",
+      "retail_odds": "~1 in 2 (60%)",
+      "retail_odds_prob": 0.5952,
+      "retail_odds_label": "~1 in 2 (60%)",
+      "net_gain_per_lot": 242.0,
+      "ev_per_pan": 144.0,
+      "delta_qib": 0.0,
+      "delta_gmp_pct": 1.9,
       "registrar": "KFin Technologies",
       "allotment_status": "Pending",
       "allotment_url": "https://kosmic.kfintech.com/ipostatus/",
+      "rhp_url": null,
       "gmp_text": "₹2 (+1.9%)",
+      "gmp_amount": 2.0,
       "gmp_pct": 1.9,
       "gmp_profit": "~₹282 profit / lot",
       "gmp_warning": "Very low extra profit right now. Wait for big buyers today.",
@@ -120,42 +146,53 @@
         "Big banks/funds (QIB) are still slow at 0.46x",
         "Priced a bit expensive compared to bigger rivals like KEI"
       ],
-      "crowd_mood": "Mixed (5 mentions)",
+      "red_flags": [],
+      "data_warnings": [],
+      "crowd_mood": "Cautious (3 mentions)",
       "sentiment_data": {
-        "mood": "Mixed",
-        "mentions": 5,
+        "mood": "Cautious",
+        "mentions": 3,
         "sources": [
+          {
+            "title": "Oswal Cables Ltd IPO - Date, Price, GMP, Details - Value Research",
+            "url": "https://news.google.com/rss/articles/CBMickFVX3lxTE9sQ2J4R09YemNnZUM3bzg0aEZtZGJUeExHbnRfUWh1WXdGaVN2SF9EM3RwUXc3eW1Yak54TWZzcDlpUWRyVzRVcTdBbkxkMENkX3hzR0hQNlNFZGtQQ1MxY082RmJBbkRvb2dQalhsX1IzZw?oc=5"
+          },
           {
             "title": "Oswal Cables IPO Price Band Rs 100-106: Dates, Lot Size, GMP, Review - Univest",
             "url": "https://news.google.com/rss/articles/CBMi4wFBVV95cUxNYzd4TXZQUFhLVFh6M0tKQlZiU19RcnRFTjN2Q0x6WWVGRlF0anU3aWFpNlNNa3ZhUXhtb3hadUR6R0l1Sl9mRGdJdG1TVjQtZjNacmRfSVBVZW1QSlpPSGR4TjNOQU5lMHo3RXhQb05vY2c2WFJZQXhNVTRlcWhrNGdxeUxwWTZza2dlOGZCeW9DeXRSN0NMWnJySmNNU3lVc21sWlBsbEFheUJoNmFseWdGZWJWcG90QUtNdEFrcHlva3F4SWlORlNXcGgxcWVvanhQQXJETG04NkZOZ19iLVRFaw?oc=5"
           },
           {
-            "title": "Indian Initial Public Offerings: GMP Favors Mainboard IPOs - Multibagg AI",
-            "url": "https://news.google.com/rss/articles/CBMipwFBVV95cUxPOU9YanpnV1Q4VzNNVk5aQXl4NDJOdUlIZkMwcnJjUTRiQzAyMjUyejY5TkhDR0hTbVhpcS1kanlZcGwwV1RkRDVQZzZLdndkN0VCMzg0MXJDb1YxbG1ZSnpuYzdlREtWMmtUMFRZWWk3RGxzTDBXY1dJaGNpNkZrNVFDdncyNjk3U3l4cnptenhVaEVNeG5lU2U5YW95VG5uT3BhLUlaQQ?oc=5"
-          },
-          {
-            "title": "Susan Electricals India IPO Review GMP Price Band Dates and Analysis - IndiaIPO",
-            "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE1GXzlNVEZ2ZlY4elBtSHJjMHllY2MyNnZfaUE4R1ltWlZYQndNcWFUanlqM1dBTlhYNE04WEVPbFY3bTlvSEZkeXNmczEyclZjeS0xTHpUT0xWV2t0U0VDV1BNNUxld2lVSXEwQmd3?oc=5"
+            "title": "Oswal Cables IPO Day 2: Subscription Status, Price Band Rs 100 to Rs 106, Lot Size, Financials and Risks - Univest",
+            "url": "https://news.google.com/rss/articles/CBMi6gFBVV95cUxOZWphaFRZN2pQLWdvUHJ0N3pEdElpNHYzcVZhUm1uQkRlN2dhbnhNbWxNMWR5SzREWFppTWNYUVFCbnlFcHRPQ2tZOU03UUk3b2JXQ1JNY016dDkxdTJVOWpZdWJYVVRoVlp6d2RwNGMwRTUxenNKWTZuazg2ZEwzdWJzRUJNRGlMMXNSd3l5LUcySWg5YlNiRjJVVUFCc1AxZUlTMjJwQ19GRHJwZ2VkbkZrMnBuR2JvMFdFcXRXcVJMTk54UFh4d1J1bDF3RzZvNGV6U3RFUlhzVWJsbkpHUS03QnJUanZ2Rmc?oc=5"
           }
         ],
-        "summary": "Opinions are divided; investors are weighing growth potential against pricing risks."
+        "summary": "Discussions highlight valuation concerns or sluggish grey market momentum."
       },
-      "score_out_of_5": "2/5",
+      "score_out_of_5": "1.0/5",
+      "score_num": 1.0,
       "breakdown": {
-        "gmp": 0.0,
-        "qib": 0.0,
-        "nii": 0.0,
-        "retail": 1.0,
-        "sentiment": 0.5
+        "gmp": 0.08,
+        "qib": 0.05,
+        "nii": 0.12,
+        "retail": 0.57,
+        "sentiment": 0.15
       },
-      "fetched_at_ist": "30 Dec 2026, 03:15 PM IST",
+      "exit_guidance": "Thin/flat listing buffer: prioritize capital protection and exit quickly if below issue price.",
+      "ai_summary": null,
+      "ai_risk_flags": [],
+      "ai_exit_plan": null,
+      "ai_confidence": null,
+      "ai_provider": null,
+      "ai_updated_at_ist": null,
+      "fetched_at_ist": "30 Dec 2026, 04:01 PM IST",
       "source_url": "https://www.chittorgarh.com/report/ipo-subscription-status-live/21/",
-      "fetch_status": "ok"
+      "fetch_status": "partial"
     },
     {
       "name": "Transline Technologies",
       "sector": "Tech & Surveillance",
       "is_sme": false,
+      "lifecycle_stage": "closing_today",
       "verdict": "SKIP FOR NOW",
       "badge_color": "red",
       "verdict_locked": false,
@@ -170,6 +207,7 @@
       "lot_cost_num": 14840,
       "shares": 56,
       "max_day1_move": "20% Max Move",
+      "open_date": null,
       "close_date": "Today, 30 Dec, 5:00 PM",
       "countdown_target": "2026-12-30T17:00:00+05:30",
       "allotment_date": "31 Dec 2026",
@@ -181,11 +219,19 @@
       "sub_qib": 0.79,
       "sub_nii": 9.12,
       "sub_retail": 2.24,
-      "retail_odds": "About 4–5 out of 10 get it (at Day 2 levels)",
+      "retail_odds": "~1 in 2 (45%)",
+      "retail_odds_prob": 0.4464,
+      "retail_odds_label": "~1 in 2 (45%)",
+      "net_gain_per_lot": 184.0,
+      "ev_per_pan": 82.0,
+      "delta_qib": 0.0,
+      "delta_gmp_pct": 1.5,
       "registrar": "MUFG Intime (Link Intime)",
       "allotment_status": "Pending",
       "allotment_url": "https://in.mpms.mufg.com/Initial_Offer/public-issues.html",
+      "rhp_url": null,
       "gmp_text": "₹4 (+1.5%)",
+      "gmp_amount": 4.0,
       "gmp_pct": 1.5,
       "gmp_profit": "~₹224 profit / lot",
       "gmp_warning": "Falling from ₹18 down to ₹4 — risk is higher than reward.",
@@ -198,42 +244,51 @@
         "Latest quarter (Apr–Jun 2026) had a -₹2.27 Cr loss",
         "Grey market profit fell hard from ₹18 to ₹4"
       ],
-      "crowd_mood": "Mixed (5 mentions)",
+      "red_flags": [
+        "100% OFS"
+      ],
+      "data_warnings": [],
+      "crowd_mood": "Mixed (2 mentions)",
       "sentiment_data": {
         "mood": "Mixed",
-        "mentions": 5,
+        "mentions": 2,
         "sources": [
           {
             "title": "Transline Technologies IPO Price Band Rs 252-265: Date, Lot Size, GMP - Univest",
             "url": "https://news.google.com/rss/articles/CBMi2AFBVV95cUxPWDJRTVdSaGVaRzJEdEFDZURoVUEzMThaeDNQVWQ5c3FjRzFFaGpoM19sdzN6VURpQlVKYjFwLUJsUVJ6U25pNGQ1S2VtTWtYS2hUdkVhZE9FN3lKaTA3ZTYtUmpTTnNITUhmTUw4Zms3X3BZZk02b1VlTF90emNrcVJYSjFqRjZhVjdIc3pzeUc4eldpZkpHSV9ZRXJ1T3g1Y1FVSWVMSTkwQU9nYVFkNmNWTnZpNzNMaW1jY2xjSHAzSUlRR3A5NVdMZnZHeUdWSWJDa1c2QmQ?oc=5"
           },
           {
-            "title": "Manipal Payment and Identity Solutions Ltd. IPO - The Economic Times",
-            "url": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxPQmUtb2p3Qjg3NmdQNnI5enMtUFhhY0xlWUIzTldXdnE0R1BwQTF2MF9jeEc2ZzdFWWRLZFFqNmVIdG5wdGtmRlZxaFZtTGRuaEFCVWpPQ2otU0NHM09oNGIzVWJOWU4ybDZzSHUzbnhraFNQYTFtX1JzTXk5RDF3c3QzbmFnbndMRXNXTG9kTW1OUWY2T1ViYklVNjg5ZjQ0Q0V5Y09YVFVQZw?oc=5"
-          },
-          {
-            "title": "Exato Technologies IPO Subscription Status: Subscribed 947.21x - IPO Watch",
-            "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE16TkZvSE5GY3pXWDU3NG1MSHRfR2RfWW9DUms2M3pDaVotbVo0enlrRU1OVVZBNUlYQ09Ma3o1ZGk0bUQzcXRlUFlQVmRib3dJeklhRWw0Z2FxbUJzbW8zTVk4QzRJMW52Sy0wSUtSLTc?oc=5"
+            "title": "Upcoming IPO! Transline Technologies files draft papers with Sebi; details - Business Standard",
+            "url": "https://news.google.com/rss/articles/CBMi1gFBVV95cUxPeW9wTm9BUzJwSlZ1dVJSVmhMT2d4dU9nbnJaa0JjTVlaSUNBWjN3b2d5QTJDZG9DMDBSdDZtd0NhMy0tbENPMDljQ0YxbkplUmt6dG1WQl9UT1pMR010ckNfS005M1VTTGtMZlRQZVQ4cnJ1WVBJbnRMQy1qbFVvem12TjdjVnNwbHlGQmpoaGhNcUVESEJqbEU4TWM3Tk44TzcyNE9ZdXh1cXRxNmtoMUlZZjdPaG9URVhfWGdEc0NmLXp2YUtPNjZWTHc5Q2Y0cWtFZW1n0gHbAUFVX3lxTE81LUNUa3MxejF3dzNzcmMxY1B3Ul96dUw3YUdsWE5yemY4SUtCR003OE9teU1NdW5BbTBFX2NEWThaUFlvRUJuODg2bko4T05xN3Q5dW1Bc18yX2xmRmNWc1lUT0tRVDBvRjh6SV9nSExkVlZlU3JOQnIxQUJUMHU2RHVBLWRsNFNFbXoxTXM1bTRvOVVMX1FVTmxJQVBoY25FOFFPN2RsNy1oWlNfTUtLZjVILTJoUUR3R25VejMyX1BLWEpNOW5ZRXVaMjdPYzZXaUlIcU96a1hIYw?oc=5"
           }
         ],
         "summary": "Opinions are divided; investors are weighing growth potential against pricing risks."
       },
-      "score_out_of_5": "2/5",
+      "score_out_of_5": "1.5/5",
+      "score_num": 1.5,
       "breakdown": {
-        "gmp": 0.0,
-        "qib": 0.0,
-        "nii": 0.5,
-        "retail": 1.0,
-        "sentiment": 0.0
+        "gmp": 0.06,
+        "qib": 0.08,
+        "nii": 0.61,
+        "retail": 0.64,
+        "sentiment": 0.15
       },
-      "fetched_at_ist": "30 Dec 2026, 03:15 PM IST",
+      "exit_guidance": "Thin/flat listing buffer: prioritize capital protection and exit quickly if below issue price.",
+      "ai_summary": null,
+      "ai_risk_flags": [],
+      "ai_exit_plan": null,
+      "ai_confidence": null,
+      "ai_provider": null,
+      "ai_updated_at_ist": null,
+      "fetched_at_ist": "30 Dec 2026, 04:01 PM IST",
       "source_url": "https://www.chittorgarh.com/report/ipo-subscription-status-live/21/",
-      "fetch_status": "ok"
+      "fetch_status": "partial"
     },
     {
       "name": "Shriram Food Industry",
       "sector": "FMCG & Agri-Products",
       "is_sme": false,
+      "lifecycle_stage": "closing_today",
       "verdict": "SKIP / SMALL CAP",
       "badge_color": "amber",
       "verdict_locked": false,
@@ -248,6 +303,7 @@
       "lot_cost_num": 14820,
       "shares": 260,
       "max_day1_move": "5% Circuit",
+      "open_date": null,
       "close_date": "Today, 30 Dec, 5:00 PM",
       "countdown_target": "2026-12-30T17:00:00+05:30",
       "allotment_date": "31 Dec 2026",
@@ -259,10 +315,17 @@
       "sub_qib": 15.27,
       "sub_nii": 11.14,
       "sub_retail": 1.37,
-      "retail_odds": "About 7 out of 10 get it (at ~1.4x retail)",
+      "retail_odds": "~1 in 1 (73%)",
+      "retail_odds_prob": 0.7299,
+      "retail_odds_label": "~1 in 1 (73%)",
+      "net_gain_per_lot": 0.0,
+      "ev_per_pan": 0.0,
+      "delta_qib": 0.0,
+      "delta_gmp_pct": 0.0,
       "registrar": "MUFG Intime (Link Intime)",
       "allotment_status": "Pending",
       "allotment_url": "https://in.mpms.mufg.com/Initial_Offer/public-issues.html",
+      "rhp_url": null,
       "gmp_text": "₹0 (0.0%)",
       "gmp_amount": 0.0,
       "gmp_pct": 0.0,
@@ -276,23 +339,40 @@
         "Issue size ₹150.43 Cr (< ₹250 Cr) triggers 5% Day-1 circuit cap",
         "Flat grey market premium (~₹0) implies limited listing pop"
       ],
-      "crowd_mood": "Neutral (0 mentions)",
+      "red_flags": [
+        "5% Circuit (<₹250 Cr)",
+        "Zero/Flat GMP"
+      ],
+      "data_warnings": [],
+      "crowd_mood": "Mixed (1 mentions)",
       "sentiment_data": {
-        "mood": "Neutral",
-        "mentions": 0,
-        "sources": [],
-        "summary": "No relevant recent chatter found — awaiting broader market discussion."
+        "mood": "Mixed",
+        "mentions": 1,
+        "sources": [
+          {
+            "title": "Shriram Food Industry Limited IPO draws 2.82x demand - Multibagg AI",
+            "url": "https://news.google.com/rss/articles/CBMigAFBVV95cUxNbXZFYlFMS2tmaWJuR09YckdIeW93ME9nekxKaEh5N29ueEFRTFJTaFdRd1pDTC1sYkFleGFyOUVNa2d3b1BucUk3LUxOVG03dmUwSld4VlBFck95T2FyejV6bHNseEIyV0ZJVHdqa19XMFhhajNrMVZKS2s5LWtTWQ?oc=5"
+          }
+        ],
+        "summary": "Opinions are divided; investors are weighing growth potential against pricing risks."
       },
-      "score_out_of_5": "2.7/5",
-      "score_num": 2.7,
+      "score_out_of_5": "2.6/5",
+      "score_num": 2.6,
       "breakdown": {
         "gmp": 0.0,
         "qib": 1.0,
         "nii": 0.74,
         "retail": 0.53,
-        "sentiment": 0.25
+        "sentiment": 0.3
       },
-      "fetched_at_ist": "30 Dec 2026, 03:15 PM IST",
+      "exit_guidance": "Small issue (<₹250 Cr) with 5% circuit cap: monitor order book closely on Day 1.",
+      "ai_summary": null,
+      "ai_risk_flags": [],
+      "ai_exit_plan": null,
+      "ai_confidence": null,
+      "ai_provider": null,
+      "ai_updated_at_ist": null,
+      "fetched_at_ist": "30 Dec 2026, 04:01 PM IST",
       "source_url": "https://www.chittorgarh.com/report/ipo-subscription-status-live/21/",
       "fetch_status": "partial"
     }
