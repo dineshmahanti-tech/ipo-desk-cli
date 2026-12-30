@@ -1,0 +1,174 @@
+import re
+import statistics
+from typing import Any, Dict, List
+
+from bs4 import BeautifulSoup
+
+from src.sources.common import fetch_url_text
+from src.utils import normalize_ipo_name, parse_cr_number, parse_gmp_amount, parse_gmp_pct
+
+GMP_SOURCES = [
+    "https://www.investorgain.com/report/live-ipo-gmp/331/",
+    "https://ipowatch.in/ipo-grey-market-premium-latest-ipo-gmp/",
+]
+
+
+def _extract_signed_amount(cell_text: str) -> float:
+    txt = str(cell_text or "").replace(",", "").strip()
+    if txt in ("", "-", "--", "N/A", "NA", "TBA"):
+        return 0.0
+    if "₹" in txt:
+        return parse_gmp_amount(txt)
+    match = re.search(r"([+-]?\d+(?:\.\d+)?)", txt)
+    return float(match.group(1)) if match else 0.0
+
+
+def parse_gmp_html(html: str, source_url: str = "") -> List[Dict[str, Any]]:
+    """
+    Parse live IPO GMP tables from InvestorGain / IPOWatch HTML.
+    Returns normalized list of dicts: name, gmp_amount, gmp_pct, price_high, source_url.
+    """
+    if not html or "<table" not in html.lower():
+        return []
+
+    soup = BeautifulSoup(html, "html.parser")
+    results: List[Dict[str, Any]] = []
+
+    for table in soup.find_all("table"):
+        headers = [th.get_text(" ", strip=True).lower() for th in table.find_all("th")]
+        if not headers:
+            first_tr = table.find("tr")
+            if first_tr:
+                headers = [c.get_text(" ", strip=True).lower() for c in first_tr.find_all(["th", "td"])]
+        blob = " ".join(headers)
+        if "gmp" not in blob:
+            continue
+
+        def _col(keywords: List[str]) -> int:
+            for idx, h in enumerate(headers):
+                if any(kw in h for kw in keywords):
+                    return idx
+            return -1
+
+        col_name = _col(["name", "ipo", "company"])
+        col_gmp = _col(["gmp"])
+        col_price = _col(["price", "band"])
+        if col_name < 0:
+            col_name = 0
+        if col_gmp < 0:
+            continue
+
+        for tr in table.find_all("tr")[1:]:
+            cells = [td.get_text(" ", strip=True) for td in tr.find_all("td")]
+            if len(cells) <= max(col_name, col_gmp):
+                continue
+            raw_name = cells[col_name].strip()
+            if not raw_name or raw_name.lower() in ("ipo", "name", "company"):
+                continue
+
+            gmp_raw = cells[col_gmp]
+            gmp_amt = _extract_signed_amount(gmp_raw)
+            gmp_pct = parse_gmp_pct(gmp_raw)
+            if gmp_pct == 0.0 and "%" in gmp_raw:
+                m_pct = re.search(r"([+-]?\d+(?:\.\d+)?)\s*%", gmp_raw)
+                if m_pct:
+                    gmp_pct = float(m_pct.group(1))
+
+            price_high = 0.0
+            if col_price >= 0 and col_price < len(cells):
+                nums = re.findall(r"\d+(?:\.\d+)?", cells[col_price].replace(",", ""))
+                if nums:
+                    price_high = float(nums[-1])
+
+            if gmp_pct == 0.0 and gmp_amt != 0.0 and price_high > 0:
+                gmp_pct = round((gmp_amt / price_high) * 100.0, 2)
+
+            results.append({
+                "name": raw_name,
+                "gmp_amount": round(gmp_amt, 2),
+                "gmp_pct": round(gmp_pct, 2),
+                "price_high": round(price_high, 2),
+                "source_url": source_url,
+            })
+
+        if results:
+            break
+
+    return results
+
+
+def reconcile_gmp_quotes(quotes: List[Dict[str, Any]]) -> Dict[str, Dict[str, Any]]:
+    """
+    Reconcile GMP quotes from one or more sources per normalized IPO name.
+    Computes median, min, max, source count, and flags divergence > 15% relative spread.
+    """
+    grouped: Dict[str, List[Dict[str, Any]]] = {}
+    for q in quotes:
+        key = normalize_ipo_name(q.get("name", ""))
+        if not key:
+            continue
+        grouped.setdefault(key, []).append(q)
+
+    reconciled: Dict[str, Dict[str, Any]] = {}
+    for key, items in grouped.items():
+        amts = [float(i.get("gmp_amount", 0.0)) for i in items]
+        pcts = [float(i.get("gmp_pct", 0.0)) for i in items]
+        med_amt = round(float(statistics.median(amts)), 2)
+        med_pct = round(float(statistics.median(pcts)), 2)
+        min_amt, max_amt = min(amts), max(amts)
+        sources = list(dict.fromkeys(i.get("source_url", "") for i in items if i.get("source_url")))
+
+        spread_warning = ""
+        if len(amts) >= 2 and max(abs(min_amt), abs(max_amt)) > 0:
+            rel_spread = abs(max_amt - min_amt) / max(1.0, abs(med_amt) or max(abs(min_amt), abs(max_amt)))
+            if rel_spread > 0.15:
+                spread_warning = (
+                    f"GMP varies across {len(amts)} sources: ₹{min_amt:g} to ₹{max_amt:g} "
+                    f"(median ₹{med_amt:g})."
+                )
+
+        reconciled[key] = {
+            "name": items[0].get("name", ""),
+            "gmp_amount": med_amt,
+            "gmp_pct": med_pct,
+            "gmp_min": min_amt,
+            "gmp_max": max_amt,
+            "gmp_source_count": len(items),
+            "gmp_sources": sources,
+            "gmp_spread_warning": spread_warning,
+            "gmp_text": f"₹{med_amt:g} ({med_pct:+.1f}%)" if med_amt != 0 or med_pct != 0 else "₹0 (0.0%)",
+        }
+
+    return reconciled
+
+
+def fetch_live_gmp(timeout: int = 8, retries: int = 1) -> Dict[str, Any]:
+    """Fetch and reconcile GMP quotes from multiple public sources."""
+    all_quotes: List[Dict[str, Any]] = []
+    source_results: List[Dict[str, Any]] = []
+
+    for src in GMP_SOURCES:
+        html, err = fetch_url_text(src, timeout=timeout, retries=retries)
+        if html is None:
+            source_results.append({"url": src, "status": "failed", "count": 0, "error": err})
+            continue
+        parsed = parse_gmp_html(html, source_url=src)
+        if parsed:
+            all_quotes.extend(parsed)
+            source_results.append({"url": src, "status": "ok", "count": len(parsed), "error": None})
+        else:
+            source_results.append({"url": src, "status": "partial", "count": 0, "error": "No parseable GMP table"})
+
+    reconciled = reconcile_gmp_quotes(all_quotes)
+    if reconciled:
+        overall = "ok"
+    elif any(s["status"] == "partial" for s in source_results):
+        overall = "partial"
+    else:
+        overall = "failed"
+
+    return {
+        "status": overall,
+        "gmp_map": reconciled,
+        "sources": source_results,
+    }

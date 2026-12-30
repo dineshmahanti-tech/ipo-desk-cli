@@ -6,15 +6,50 @@ from typing import Any, Dict, List
 
 from bs4 import BeautifulSoup
 
+from src.sources.calendar import fetch_upcoming_calendar
+from src.sources.gmp import fetch_live_gmp
+from src.sources.subscriptions import (
+    SUBSCRIPTION_SOURCES,
+    parse_subscription_html as _parse_sub_html,
+)
 from src.utils import parse_cr_number, parse_multiplier
 
 logger = logging.getLogger(__name__)
 IST = timezone(timedelta(hours=5, minutes=30))
 
-SOURCES = [
-    "https://www.chittorgarh.com/report/ipo-subscription-status-live/21/",
-    "https://www.investorgain.com/ipo/live-ipo-subscription/",
-]
+SOURCES = list(SUBSCRIPTION_SOURCES)
+
+
+def parse_subscription_html(html: str, source_url: str = "") -> List[Dict[str, Any]]:
+    """Backward-compatible wrapper around src.sources.subscriptions.parse_subscription_html."""
+    return _parse_sub_html(html, source_url=source_url)
+
+
+def fetch_multi_source_bundle(timeout: int = 8, retries: int = 1) -> Dict[str, Any]:
+    """
+    Fetch subscriptions, reconciled GMP quotes, and upcoming IPO calendar rows
+    across independent adapters with honest per-source health reporting.
+    """
+    now_ist = datetime.now(IST).strftime("%d %b %Y, %I:%M %p IST")
+    sub_res = fetch_live_ipo_telemetry(timeout=timeout, retries=retries)
+    gmp_res = fetch_live_gmp(timeout=timeout, retries=retries)
+    cal_res = fetch_upcoming_calendar(timeout=timeout, retries=retries)
+
+    return {
+        "last_updated_ist": now_ist,
+        "status": sub_res["status"],
+        "fetch_status": sub_res["fetch_status"],
+        "source_url": sub_res["source_url"],
+        "error_message": sub_res.get("error_message"),
+        "ipos": sub_res.get("ipos", []),
+        "gmp_map": gmp_res.get("gmp_map", {}),
+        "calendar_ipos": cal_res.get("ipos", []),
+        "sources_health": {
+            "subscriptions": {"status": sub_res["fetch_status"], "count": len(sub_res.get("ipos", []))},
+            "gmp": {"status": gmp_res["status"], "count": len(gmp_res.get("gmp_map", {})), "details": gmp_res.get("sources", [])},
+            "calendar": {"status": cal_res["status"], "count": len(cal_res.get("ipos", [])), "details": cal_res.get("sources", [])},
+        },
+    }
 
 _HEADERS = {
     "User-Agent": (
@@ -25,75 +60,7 @@ _HEADERS = {
 }
 
 
-def parse_subscription_html(html: str, source_url: str = "") -> List[Dict[str, Any]]:
-    """
-    Parse live IPO subscription table rows from Chittorgarh/InvestorGain HTML.
-    Returns a normalized list of partial IPO dicts (name, is_sme, sub_qib, sub_nii,
-    sub_retail, sub_total, issue_size_cr, close_date, source_url).
-    """
-    if not html or "<table" not in html.lower():
-        return []
-
-    soup = BeautifulSoup(html, "html.parser")
-    parsed: List[Dict[str, Any]] = []
-
-    for table in soup.find_all("table"):
-        headers = [th.get_text(" ", strip=True).lower() for th in table.find_all("th")]
-        if not headers:
-            first_tr = table.find("tr")
-            if first_tr:
-                headers = [c.get_text(" ", strip=True).lower() for c in first_tr.find_all(["th", "td"])]
-        header_blob = " ".join(headers)
-        if not ("qib" in header_blob and ("nii" in header_blob or "hni" in header_blob) and "retail" in header_blob):
-            continue
-
-        def _find_col(keywords: List[str]) -> int:
-            for idx, h in enumerate(headers):
-                if any(kw in h for kw in keywords):
-                    return idx
-            return -1
-
-        col_name = _find_col(["company", "ipo name", "name"])
-        col_qib = _find_col(["qib"])
-        col_nii = _find_col(["nii", "hni"])
-        col_retail = _find_col(["retail", "rii"])
-        col_total = _find_col(["total"])
-        col_size = _find_col(["size", "cr"])
-        col_close = _find_col(["close"])
-        if col_name < 0:
-            col_name = 0
-
-        for tr in table.find_all("tr")[1:]:
-            cells = [td.get_text(" ", strip=True) for td in tr.find_all("td")]
-            if len(cells) <= max(col_name, col_qib, col_nii, col_retail):
-                continue
-            raw_name = cells[col_name].strip()
-            if not raw_name or raw_name.lower() in ("company", "total", "ipo"):
-                continue
-
-            is_sme = "sme" in raw_name.lower()
-            sub_qib = parse_multiplier(cells[col_qib]) if col_qib >= 0 else 0.0
-            sub_nii = parse_multiplier(cells[col_nii]) if col_nii >= 0 else 0.0
-            sub_retail = parse_multiplier(cells[col_retail]) if col_retail >= 0 else 0.0
-            sub_total_num = parse_multiplier(cells[col_total]) if col_total >= 0 and col_total < len(cells) else 0.0
-            size_cr = parse_cr_number(cells[col_size]) if col_size >= 0 and col_size < len(cells) else 0.0
-            close_date = cells[col_close] if col_close >= 0 and col_close < len(cells) else ""
-
-            parsed.append({
-                "name": raw_name,
-                "is_sme": is_sme,
-                "sub_qib": round(sub_qib, 2),
-                "sub_nii": round(sub_nii, 2),
-                "sub_retail": round(sub_retail, 2),
-                "sub_total": f"{sub_total_num:.2f}x" if sub_total_num > 0 else "0.00x",
-                "issue_size_cr": size_cr,
-                "close_date": close_date,
-                "source_url": source_url,
-            })
-        if parsed:
-            break
-
-    return parsed
+    # Existing parse_subscription_html body replaced by delegated wrapper above.
 
 
 def fetch_live_ipo_telemetry(timeout: int = 8, retries: int = 1) -> Dict[str, Any]:

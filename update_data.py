@@ -16,9 +16,10 @@ from src.ev import (
     compute_track_record_summary,
     compute_velocity_deltas,
 )
-from src.ingest import fetch_live_ipo_telemetry, validate_dashboard_schema
+from src.ingest import fetch_multi_source_bundle, validate_dashboard_schema
 from src.lifecycle import graduate_listed_ipos
 from src.sentiment import fetch_ipo_sentiment
+from src.sources.cmp import refresh_recent_listings_cmp
 from src.utils import (
     normalize_ipo_name,
     parse_cr_number,
@@ -69,6 +70,9 @@ class IpoEntry(BaseModel):
     sub_total: str
     sub_qib: float = 0.0
     sub_nii: float = 0.0
+    sub_bnii: Optional[float] = None
+    sub_snii: Optional[float] = None
+    sub_employee: Optional[float] = None
     sub_retail: float = 0.0
     retail_odds: str = "TBD"
     retail_odds_prob: float = 0.0
@@ -84,6 +88,11 @@ class IpoEntry(BaseModel):
     gmp_text: str = "₹0 (0%)"
     gmp_amount: float = 0.0
     gmp_pct: float = 0.0
+    gmp_min: Optional[float] = None
+    gmp_max: Optional[float] = None
+    gmp_source_count: int = 0
+    gmp_sources: List[str] = Field(default_factory=list)
+    gmp_spread_warning: str = ""
     gmp_profit: str = "₹0 / lot"
     gmp_warning: str = ""
     pros: List[str] = Field(default_factory=list)
@@ -167,14 +176,17 @@ def merge_live_ipos(existing_ipos: List[Dict[str, Any]], live_ipos: List[Dict[st
             continue
         if key in by_key:
             target = by_key[key]
-            for field in ("sub_qib", "sub_nii", "sub_retail", "sub_total"):
+            for field in ("sub_qib", "sub_nii", "sub_bnii", "sub_snii", "sub_employee", "sub_retail", "sub_total"):
                 if live.get(field) not in (None, "", 0, 0.0, "0.00x"):
                     target[field] = live[field]
             if live.get("issue_size_cr", 0.0) > 0 and not target.get("issue_size_cr"):
                 target["issue_size_cr"] = live["issue_size_cr"]
                 target["issue_size"] = f"₹{live['issue_size_cr']:.0f} Cr"
-            if live.get("close_date") and not target.get("close_date"):
-                target["close_date"] = live["close_date"]
+            for cal_field in ("open_date", "close_date", "listing_date", "price_band", "cutoff_price", "registrar"):
+                if live.get(cal_field) and not target.get(cal_field):
+                    target[cal_field] = live[cal_field]
+            if live.get("shares", 0) > 0 and (not target.get("shares") or target.get("shares") == 1):
+                target["shares"] = int(live["shares"])
         else:
             existing_ipos.append({
                 "name": live["name"],
@@ -183,28 +195,58 @@ def merge_live_ipos(existing_ipos: List[Dict[str, Any]], live_ipos: List[Dict[st
                 "verdict": "WAIT / SKIP",
                 "badge_color": "amber",
                 "verdict_locked": False,
-                "plain_reason": "Newly discovered from live subscription feed — review RHP before applying.",
+                "plain_reason": "Auto-discovered from live multi-source feed — review RHP before applying.",
                 "issue_size": f"₹{live.get('issue_size_cr', 0):.0f} Cr" if live.get("issue_size_cr") else "TBD",
                 "issue_size_cr": float(live.get("issue_size_cr", 0.0)),
                 "fresh_pct": 100,
                 "ofs_pct": 0,
-                "price_band": "TBD",
-                "cutoff_price": "₹0",
+                "price_band": live.get("price_band") or "TBD",
+                "cutoff_price": live.get("cutoff_price") or "₹0",
                 "lot_cost": "TBD",
                 "lot_cost_num": 0,
-                "shares": 1,
+                "shares": max(1, int(live.get("shares") or 1)),
                 "max_day1_move": "5% Circuit" if live.get("is_sme") else "20% Max Move",
+                "open_date": live.get("open_date") or None,
                 "close_date": live.get("close_date") or "TBD",
-                "listing_date": "TBD",
+                "listing_date": live.get("listing_date") or "TBD",
+                "registrar": live.get("registrar") or None,
                 "sub_total": live.get("sub_total", "0.00x"),
                 "sub_qib": float(live.get("sub_qib", 0.0)),
                 "sub_nii": float(live.get("sub_nii", 0.0)),
+                "sub_bnii": live.get("sub_bnii"),
+                "sub_snii": live.get("sub_snii"),
+                "sub_employee": live.get("sub_employee"),
                 "sub_retail": float(live.get("sub_retail", 0.0)),
                 "allotment_status": "Pending",
             })
             by_key[key] = existing_ipos[-1]
 
     return existing_ipos
+
+
+def merge_gmp_quotes(ipos: List[Dict[str, Any]], gmp_map: Dict[str, Dict[str, Any]]) -> int:
+    """Apply reconciled multi-source GMP quotes to matching IPO entries."""
+    if not gmp_map:
+        return 0
+    matched = 0
+    for ipo in ipos:
+        key = normalize_ipo_name(ipo.get("name", ""))
+        quote = gmp_map.get(key)
+        if not quote:
+            continue
+        ipo["gmp_amount"] = float(quote["gmp_amount"])
+        ipo["gmp_pct"] = float(quote["gmp_pct"])
+        ipo["gmp_text"] = quote["gmp_text"]
+        ipo["gmp_min"] = float(quote["gmp_min"])
+        ipo["gmp_max"] = float(quote["gmp_max"])
+        ipo["gmp_source_count"] = int(quote["gmp_source_count"])
+        ipo["gmp_sources"] = list(quote.get("gmp_sources") or [])
+        ipo["gmp_spread_warning"] = str(quote.get("gmp_spread_warning") or "")
+        shares = max(1, int(ipo.get("shares") or 1))
+        est_profit = round(ipo["gmp_amount"] * shares)
+        ipo["gmp_profit"] = f"~₹{est_profit:,} / lot"
+        matched += 1
+    return matched
 
 
 def append_history(payload: DashboardPayload, history_path: Path = HISTORY_PATH) -> None:
@@ -307,7 +349,7 @@ def main() -> int:
     now_ist = now_dt.strftime("%d %b %Y, %I:%M %p IST")
     rules = load_rules()
     meta = load_meta()
-    telemetry = fetch_live_ipo_telemetry()
+    telemetry = fetch_multi_source_bundle()
     charges_rs = float(rules.get("scoring", {}).get("dp_and_statutory_charges_rs", 40.0))
 
     history_cache: List[Dict[str, Any]] = []
@@ -349,7 +391,10 @@ def main() -> int:
         existing["source_url"] = telemetry["source_url"]
         existing["error_message"] = telemetry.get("error_message")
 
+        existing["ipos"] = merge_live_ipos(existing.get("ipos", []), telemetry.get("calendar_ipos", []))
         existing["ipos"] = merge_live_ipos(existing.get("ipos", []), telemetry.get("ipos", []))
+        gmp_matched = merge_gmp_quotes(existing["ipos"], telemetry.get("gmp_map", {}))
+        cmp_updated = refresh_recent_listings_cmp(existing.get("recent_listings", []))
 
         # Auto-graduate listed IPOs into recent_listings (preserving frozen verdicts)
         active_ipos, recent_listings = graduate_listed_ipos(
@@ -476,6 +521,9 @@ def main() -> int:
         meta["source_url"] = telemetry["source_url"]
         meta["error_message"] = telemetry.get("error_message")
         meta["invariant_warnings_count"] = all_warnings_count
+        meta["sources_health"] = telemetry.get("sources_health", {})
+        meta["gmp_matched_count"] = gmp_matched
+        meta["cmp_updated_count"] = cmp_updated
         META_PATH.parent.mkdir(parents=True, exist_ok=True)
         META_PATH.write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8")
 

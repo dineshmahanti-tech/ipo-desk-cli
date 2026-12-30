@@ -46,9 +46,6 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2.5">
-          <button type="button" onclick="toggleMode()" class="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2 text-xs font-bold hover:border-emerald-400 transition cursor-pointer">
-            🎓 <span id="mode-text">Pro Mode</span>
-          </button>
           <button type="button" onclick="toggleTheme()" class="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2 text-xs font-bold hover:border-emerald-400 transition cursor-pointer">
             <span id="theme-icon">🌙</span> <span id="theme-text">Dark</span>
           </button>
@@ -243,7 +240,6 @@
     let trendChartInstance = null;
     let userBudget = 50000;
     let userPans = 1;
-    let isProMode = true;
     let trackedIpos = JSON.parse(localStorage.getItem('tracked_ipos') || '[]');
     let compareIpos = JSON.parse(localStorage.getItem('compare_ipos') || '[]');
     let myApps = JSON.parse(localStorage.getItem('my_ipo_apps') || '[]');
@@ -288,12 +284,6 @@
     }
     function toggleTheme() { applyTheme(document.documentElement.classList.contains('dark') ? 'light' : 'dark'); }
     applyTheme(localStorage.getItem('theme') === 'light' ? 'light' : 'dark');
-
-    function toggleMode() {
-      isProMode = !isProMode;
-      document.getElementById('mode-text').textContent = isProMode ? 'Pro Mode' : 'Beginner';
-      renderIPOs();
-    }
 
     function switchTab(tab) {
       activeTab = tab;
@@ -411,6 +401,41 @@
       renderApps();
     }
 
+    function getApplyWindowState(targetIso) {
+      if (!targetIso) return null;
+      const closeMs = Date.parse(targetIso);
+      if (!Number.isFinite(closeMs)) return null;
+      const nowMs = Date.now();
+      const applyCutoffMs = closeMs - (45 * 60 * 1000); // 4:15 PM IST (45 min before 5:00 PM close)
+      const diffClose = closeMs - nowMs;
+
+      if (diffClose <= 0) {
+        return {
+          phase: 'closed',
+          badge: 'Bidding Closed',
+          text: 'New applications & UPI mandate window closed (5:00 PM IST).',
+          cls: 'bg-slate-500/15 text-slate-600 dark:text-slate-300 border-slate-500/30'
+        };
+      }
+      if (nowMs >= applyCutoffMs) {
+        return {
+          phase: 'mandate_only',
+          badge: 'Mandate Only (4:15 PM+)',
+          text: 'New apply closed (~4:15 PM broker cutoff). If already applied, approve UPI mandate before 5:00 PM IST.',
+          cls: 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/30'
+        };
+      }
+      if (diffClose <= 24 * 3600000) {
+        return {
+          phase: 'closing_today',
+          badge: 'Apply before ~4:15 PM',
+          text: 'Broker apply window typically closes at ~4:15 PM IST today; approve UPI mandate by 5:00 PM IST.',
+          cls: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
+        };
+      }
+      return null;
+    }
+
     function formatCountdown(targetIso) {
       if (!targetIso) return null;
       const targetMs = Date.parse(targetIso);
@@ -460,12 +485,12 @@
 
       if (isStale) {
         banner.className = 'mb-4 rounded-2xl px-4 py-3 text-xs font-semibold border bg-rose-500/10 border-rose-500/30 text-rose-700 dark:text-rose-300 flex items-center justify-between gap-3';
-        banner.innerHTML = `<span>⚠️ <strong>Stale / Offline:</strong> ${escapeHtml(data?.error_message || 'Serving cached snapshot.')}</span><button type="button" onclick="loadDashboard()" class="px-3 py-1 rounded-lg bg-rose-500 text-white font-bold cursor-pointer">Retry</button>`;
+        banner.innerHTML = `<span>⚠️ <strong>Stale / Offline:</strong> ${escapeHtml(data?.error_message || 'Serving cached snapshot. Auto-sync runs via GitHub Actions during market hours.')}</span>`;
         dot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500';
         label.textContent = 'Stale Snapshot · Tap for Health';
       } else if (isPartial) {
         banner.className = 'mb-4 rounded-2xl px-4 py-3 text-xs font-semibold border bg-amber-500/10 border-amber-500/30 text-amber-800 dark:text-amber-300 flex items-center justify-between gap-3';
-        banner.innerHTML = `<span>ℹ️ <strong>Partial Sync:</strong> ${escapeHtml(data?.error_message || 'Using persisted values with verified invariants.')}</span><button type="button" onclick="loadDashboard()" class="px-3 py-1 rounded-lg bg-amber-500 text-slate-950 font-bold cursor-pointer">Refresh</button>`;
+        banner.innerHTML = `<span>ℹ️ <strong>Partial Sync:</strong> ${escapeHtml(data?.error_message || 'Using persisted values with verified invariants. Auto-sync updates every 10 min.')}</span>`;
         dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 live-dot';
         label.textContent = 'Partial Telemetry · Tap for Health';
       } else {
@@ -585,20 +610,18 @@
                 <span>${escapeHtml(ipo.issue_size)} · ${escapeHtml(ipo.max_day1_move || '')}</span>
                 ${cd ? `<span data-countdown="${escapeHtml(ipo.countdown_target)}" class="font-bold text-amber-600 dark:text-amber-400">${escapeHtml(cd)}</span>` : `<span>${escapeHtml(ipo.close_date)}</span>`}
               </div>
-              ${isProMode ? `
-                <div class="bg-slate-50 dark:bg-slate-950/50 rounded-xl p-3 mb-2.5 border border-slate-200 dark:border-slate-800 text-[11px] space-y-1">
-                  <div class="flex justify-between font-bold"><span>Total Sub</span><span class="text-emerald-600 dark:text-emerald-400">${escapeHtml(ipo.sub_total)}</span></div>
-                  <div class="flex justify-between"><span>QIB${dq}</span><strong>${escapeHtml(ipo.sub_qib)}x</strong></div>
-                  <div class="flex justify-between"><span>NII / Retail</span><strong>${escapeHtml(ipo.sub_nii)}x / ${escapeHtml(ipo.sub_retail)}x</strong></div>
-                  <div class="flex justify-between"><span>GMP${dg}</span><strong>${escapeHtml(ipo.gmp_text)}</strong></div>
-                  <div class="flex justify-between pt-1 border-t border-slate-200 dark:border-slate-800"><span>EV / PAN</span><strong class="${(ipo.ev_per_pan || 0) > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500'}">₹${Number(ipo.ev_per_pan || 0).toLocaleString('en-IN')}</strong></div>
-                </div>
-              ` : `
-                <div class="bg-slate-50 dark:bg-slate-950/50 rounded-xl p-3 mb-2.5 border border-slate-200 dark:border-slate-800 text-xs space-y-1">
-                  <div>🎯 Odds: <strong>${escapeHtml(ipo.retail_odds_label || ipo.retail_odds || 'TBD')}</strong></div>
-                  <div>💰 GMP: <strong class="text-emerald-600 dark:text-emerald-400">${escapeHtml(ipo.gmp_text)}</strong></div>
-                </div>
-              `}
+              ${(() => {
+                const win = getApplyWindowState(ipo.countdown_target);
+                return win ? `<div class="text-[10px] font-bold px-2.5 py-1 rounded-lg border mb-2.5 ${win.cls}">${escapeHtml(win.badge)}</div>` : '';
+              })()}
+              <div class="bg-slate-50 dark:bg-slate-950/50 rounded-xl p-3 mb-2.5 border border-slate-200 dark:border-slate-800 text-[11px] space-y-1">
+                <div class="flex justify-between font-bold"><span>Total Sub</span><span class="text-emerald-600 dark:text-emerald-400">${escapeHtml(ipo.sub_total)}</span></div>
+                <div class="flex justify-between"><span>QIB${dq}</span><strong>${escapeHtml(ipo.sub_qib)}x</strong></div>
+                <div class="flex justify-between"><span>NII / Retail</span><strong>${escapeHtml(ipo.sub_nii)}x / ${escapeHtml(ipo.sub_retail)}x</strong></div>
+                <div class="flex justify-between"><span>GMP${dg}</span><strong class="text-emerald-600 dark:text-emerald-400">${escapeHtml(ipo.gmp_text)}</strong></div>
+                <div class="flex justify-between"><span>🎯 Odds</span><strong>${escapeHtml(ipo.retail_odds_label || ipo.retail_odds || 'TBD')}</strong></div>
+                <div class="flex justify-between pt-1 border-t border-slate-200 dark:border-slate-800"><span>EV / PAN</span><strong class="${(ipo.ev_per_pan || 0) > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500'}">₹${Number(ipo.ev_per_pan || 0).toLocaleString('en-IN')}</strong></div>
+              </div>
               ${flags.length ? `<div class="flex flex-wrap gap-1 mb-2.5">${flags.map(f => `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/20">${escapeHtml(f)}</span>`).join('')}</div>` : ''}
               ${ipo.ai_summary ? `<div class="text-[11px] bg-indigo-500/10 border border-indigo-500/20 rounded-xl px-2.5 py-1.5 mb-2.5 text-indigo-800 dark:text-indigo-200">🤖 ${escapeHtml(ipo.ai_summary)}</div>` : ''}
               <p class="text-xs text-slate-600 dark:text-slate-300 mb-3 line-clamp-2">${escapeHtml(ipo.plain_reason)}</p>
@@ -777,6 +800,10 @@
             <p class="text-xs text-slate-500 mt-1">${escapeHtml(ipo.plain_reason)}</p>
           </div>
           ${(ipo.data_warnings || []).length ? `<div class="bg-rose-500/10 border border-rose-500/30 rounded-xl p-3 text-xs text-rose-700 dark:text-rose-300">⚠️ <strong>Data Sanity Check:</strong> ${ipo.data_warnings.map(escapeHtml).join(' | ')}</div>` : ''}
+          ${(() => {
+            const win = getApplyWindowState(ipo.countdown_target);
+            return win ? `<div class="rounded-xl p-3 text-xs font-semibold border ${win.cls}">⏰ ${escapeHtml(win.text)}</div>` : '';
+          })()}
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-100 dark:bg-slate-950/60 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 text-xs">
             <div><div class="text-[10px] text-slate-500 uppercase">Issue Size</div><div class="font-bold">${escapeHtml(ipo.issue_size)}</div></div>
             <div><div class="text-[10px] text-slate-500 uppercase">Price Band</div><div class="font-bold">${escapeHtml(ipo.price_band)}</div></div>
@@ -799,11 +826,11 @@
           </div>
           ${ipo.ai_summary ? `<div class="bg-indigo-500/10 border border-indigo-500/25 rounded-2xl p-4 text-xs space-y-1"><div class="font-bold text-indigo-600 dark:text-indigo-300">🤖 AI Analyst (${escapeHtml(ipo.ai_provider || 'AI')} · ${escapeHtml(ipo.ai_updated_at_ist || '')})</div><p>${escapeHtml(ipo.ai_summary)}</p>${(ipo.ai_risk_flags || []).length ? `<div class="flex flex-wrap gap-1 pt-0.5">${ipo.ai_risk_flags.map(rf => `<span class="text-[10px] px-2 py-0.5 rounded bg-rose-500/15 text-rose-700 dark:text-rose-300 font-bold">${escapeHtml(rf)}</span>`).join('')}</div>` : ''}${ipo.ai_exit_plan ? `<p class="font-semibold">Exit Plan: ${escapeHtml(ipo.ai_exit_plan)}</p>` : ''}</div>` : ''}
           ${ipo.exit_guidance ? `<div class="bg-emerald-500/10 border border-emerald-500/20 rounded-2xl p-4 text-xs"><div class="font-bold text-emerald-700 dark:text-emerald-300 mb-1">🎯 Listing-Day Exit Guidance</div>${escapeHtml(ipo.exit_guidance)}</div>` : ''}
+          ${sources.length ? `<div class="text-xs space-y-1"><div class="font-bold text-[10px] uppercase text-slate-500">News (${escapeHtml(ipo.crowd_mood)})</div>${sources.map(s => `<div><a href="${escapeHtml(safeUrl(s.url))}" target="_blank" rel="noopener noreferrer" class="text-sky-600 dark:text-sky-400 hover:underline">${escapeHtml(s.title)}</a></div>`).join('')}</div>` : ''}
           <div class="bg-slate-50 dark:bg-slate-950/40 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 flex items-center justify-between flex-wrap gap-2 text-xs">
             <div><div class="font-bold">AllotHub: ${escapeHtml(allotStatus)}</div><div class="text-slate-500">${escapeHtml(ipo.registrar || 'Registrar TBD')} · Allotment: ${escapeHtml(ipo.allotment_date)}</div></div>
             ${allotUrl ? `<a href="${escapeHtml(allotUrl)}" target="_blank" rel="noopener noreferrer" class="bg-emerald-500 text-slate-950 font-bold px-3.5 py-2 rounded-xl">Check Allotment ↗</a>` : REGISTRAR_FALLBACKS.map(r => `<a href="${r.url}" target="_blank" rel="noopener noreferrer" class="underline text-[11px] font-bold">${r.label}</a>`).join(' ')}
           </div>
-          ${sources.length ? `<div class="text-xs space-y-1"><div class="font-bold text-[10px] uppercase text-slate-500">News (${escapeHtml(ipo.crowd_mood)})</div>${sources.map(s => `<div><a href="${escapeHtml(safeUrl(s.url))}" target="_blank" rel="noopener noreferrer" class="text-sky-600 dark:text-sky-400 hover:underline">${escapeHtml(s.title)}</a></div>`).join('')}</div>` : ''}
           <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex flex-wrap gap-2 justify-between items-center text-xs">
             <div class="flex flex-wrap gap-2">
               <a href="https://groww.in/search?q=${encodeURIComponent(ipo.name)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-bold">Groww ↗</a>
