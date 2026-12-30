@@ -9,8 +9,10 @@ import yaml
 from pydantic import BaseModel, Field
 
 from src.ai_analyst import run_ai_analysis
+from src.ai_postmortem import enrich_track_record_postmortems
 from src.alerts import dispatch_alerts
 from src.analyzer import IPOMetrics, evaluate_ipo
+from src.briefing import generate_briefing
 from src.ev import (
     compute_ev_metrics,
     compute_red_flags,
@@ -30,6 +32,7 @@ from src.rollback import (
 from src.sentiment import fetch_ipo_sentiment
 from src.sources.cmp import refresh_recent_listings_cmp
 from src.sources.regime import compute_market_regime, fetch_nifty_5d_change_pct
+from src.sources.rhp_digest import build_rhp_digest, needs_rhp_digest
 from src.utils import (
     normalize_ipo_name,
     parse_cr_number,
@@ -47,6 +50,7 @@ DATA_PATH = Path("docs/data.json")
 HISTORY_PATH = Path("docs/history.json")
 TRACK_RECORD_PATH = Path("docs/track_record.json")
 META_PATH = Path("docs/meta.json")
+BRIEFING_PATH = Path("docs/briefing.json")
 RULES_PATH = Path("rules.yaml")
 
 
@@ -117,12 +121,16 @@ class IpoEntry(BaseModel):
     score_num: float = 0.0
     breakdown: Dict[str, float] = Field(default_factory=dict)
     exit_guidance: str = ""
+    ai_bull_case: Optional[str] = None
+    ai_bear_case: Optional[str] = None
+    ai_judge_verdict: Optional[str] = None
     ai_summary: Optional[str] = None
     ai_risk_flags: List[str] = Field(default_factory=list)
     ai_exit_plan: Optional[str] = None
     ai_confidence: Optional[str] = None
     ai_provider: Optional[str] = None
     ai_updated_at_ist: Optional[str] = None
+    rhp_digest: Dict[str, Any] = Field(default_factory=dict)
     fetched_at_ist: str = ""
     source_url: str = ""
     fetch_status: str = "ok"
@@ -504,6 +512,8 @@ def main() -> int:
             ipo["fetched_at_ist"] = now_ist
             ipo["source_url"] = telemetry["source_url"]
             ipo["fetch_status"] = telemetry["fetch_status"]
+            if needs_rhp_digest(ipo):
+                ipo["rhp_digest"] = build_rhp_digest(ipo, now_ist=now_dt)
 
         # Optional free AI Analyst (30-min cooldown, never modifies numeric fields)
         ai_result = run_ai_analysis(existing["ipos"], meta=meta, now_ist=now_dt, interval_minutes=30)
@@ -523,6 +533,8 @@ def main() -> int:
             meta["ai_last_reason"] = ai_result.get("reason", "")
 
         track_records = sync_track_record(existing.get("recent_listings", []))
+        enrich_track_record_postmortems(track_records)
+        atomic_write_json(TRACK_RECORD_PATH, track_records)
         track_summary = compute_track_record_summary(track_records)
 
         # Objective Nifty 50 + listing hit-rate market regime
@@ -559,6 +571,8 @@ def main() -> int:
         save_backup(META_PATH)
         atomic_write_text(DATA_PATH, validated.model_dump_json(indent=2))
         atomic_write_json(META_PATH, meta)
+        briefing = generate_briefing(validated.model_dump(), now_ist=now_dt)
+        atomic_write_json(BRIEFING_PATH, briefing)
         append_history(validated)
         logging.info(
             f"Updated {DATA_PATH}, {HISTORY_PATH}, {TRACK_RECORD_PATH}, and {META_PATH} "

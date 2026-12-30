@@ -1,0 +1,20 @@
+{
+  "date_ist": "2026-12-30",
+  "phase": "closing_call",
+  "headline": "Final Closing Call (4:15 PM Cutoff)",
+  "market_mood": "MIXED / CAREFUL",
+  "open_count": 3,
+  "closing_today": [
+    "Oswal Cables",
+    "Transline Technologies",
+    "Shriram Food Industry"
+  ],
+  "top_ev_name": "Oswal Cables",
+  "bullets": [
+    "Market mood: MIXED / CAREFUL.",
+    "3 active IPO(s): Oswal Cables, Transline Technologies, Shriram Food Industry.",
+    "Closing today (Oswal Cables, Transline Technologies, Shriram Food Industry): broker apply cutoff ~4:15 PM IST; approve UPI mandate by 5:00 PM.",
+    "Top EV pick: Oswal Cables (~₹144 EV/PAN)."
+  ],
+  "generated_at_ist": "30 Dec 2026, 04:37 PM IST"
+}

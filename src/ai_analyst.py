@@ -50,10 +50,13 @@ def _build_prompt(ipos: List[Dict[str, Any]]) -> str:
             "crowd_mood": i.get("crowd_mood"),
         })
     return (
-        "You are an experienced Indian IPO research analyst. Analyze ONLY the verified JSON below. "
-        "Do NOT invent or change any price, lot size, board type, subscription, GMP, or date. "
-        "Respond strictly with valid JSON matching this shape:\n"
+        "You are a 3-person Indian IPO Research Committee (Bull Analyst, Forensic Bear, Execution Judge). "
+        "Analyze ONLY the verified JSON below. Do NOT invent or change any price, lot size, board type, "
+        "subscription, GMP, or date. Respond strictly with valid JSON matching this shape:\n"
         '{"top_pick": "<IPO name or None>", "insights": [{"name": "<exact IPO name>", '
+        '"ai_bull_case": "<1 crisp sentence: strongest catalyst>", '
+        '"ai_bear_case": "<1 crisp sentence: biggest risk/trap>", '
+        '"ai_judge_verdict": "<Apply|Watch till 4 PM|Mandate Only|Skip>", '
         '"ai_summary": "<max 2 crisp sentences comparing risk/reward>", '
         '"ai_risk_flags": ["<short risk>"], '
         '"ai_exit_plan": "<1 short listing-day plan>", '
@@ -174,6 +177,9 @@ def run_ai_analysis(
                 if not isinstance(item, dict) or not item.get("name"):
                     continue
                 insights_map[str(item["name"]).strip().lower()] = {
+                    "ai_bull_case": str(item.get("ai_bull_case") or "").strip(),
+                    "ai_bear_case": str(item.get("ai_bear_case") or "").strip(),
+                    "ai_judge_verdict": str(item.get("ai_judge_verdict") or "").strip(),
                     "ai_summary": str(item.get("ai_summary") or "").strip(),
                     "ai_risk_flags": [str(f) for f in (item.get("ai_risk_flags") or [])][:4],
                     "ai_exit_plan": str(item.get("ai_exit_plan") or "").strip(),

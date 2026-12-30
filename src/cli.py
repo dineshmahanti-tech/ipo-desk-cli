@@ -12,6 +12,7 @@ JSON_FILES = [
     Path("docs/history.json"),
     Path("docs/track_record.json"),
     Path("docs/meta.json"),
+    Path("docs/briefing.json"),
     Path("docs/manifest.json"),
 ]
 
