@@ -599,15 +599,29 @@
       }
     }
 
+    function isBiddingClosed(ipo) {
+      if (['allotment_pending', 'allotment_out', 'listed'].includes(ipo?.lifecycle_stage)) return true;
+      if (ipo?.countdown_target) {
+        const ms = Date.parse(ipo.countdown_target);
+        if (Number.isFinite(ms) && Date.now() >= ms) return true;
+      }
+      return false;
+    }
+
     function renderSummaryStrip() {
       const ipos = dashboardData?.ipos || [];
       const sum = dashboardData?.summary || {};
-      const openCount = sum.open_count ?? ipos.filter(i => i.lifecycle_stage !== 'upcoming').length;
-      const closingCount = sum.closing_today_count ?? ipos.filter(i => i.lifecycle_stage === 'closing_today').length;
+      const openCount = ipos.filter(i => i.lifecycle_stage !== 'upcoming' && !isBiddingClosed(i)).length;
+      const closingCount = ipos.filter(i => {
+        if (isBiddingClosed(i) || i.lifecycle_stage === 'upcoming') return false;
+        const win = getApplyWindowState(i.countdown_target);
+        return i.lifecycle_stage === 'closing_today' || (win && (win.phase === 'closing_today' || win.phase === 'mandate_only'));
+      }).length;
+      const allotCount = ipos.filter(i => isBiddingClosed(i)).length;
       const upcomingCount = sum.upcoming_count ?? ipos.filter(i => i.lifecycle_stage === 'upcoming').length;
       const hitRate = sum.track_record?.hit_rate_pct;
       const hitRateLabel = typeof hitRate === 'number' ? `${hitRate}%` : 'N/A';
-      const topEv = sum.top_ev_name || 'None';
+      const topEv = openCount > 0 ? (sum.top_ev_name || 'None') : `${allotCount} in Allot`;
       const mood = dashboardData?.market_mood || 'NEUTRAL';
 
       document.getElementById('summary-strip').innerHTML = `
@@ -615,7 +629,7 @@
         <div class="bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-xl p-2.5"><div class="text-[10px] text-slate-500">Closing Today</div><div class="text-sm font-black text-amber-600 dark:text-amber-400">${closingCount}</div></div>
         <div class="bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-xl p-2.5"><div class="text-[10px] text-slate-500">Upcoming</div><div class="text-sm font-black text-sky-600 dark:text-sky-400">${upcomingCount}</div></div>
         <div class="bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-xl p-2.5"><div class="text-[10px] text-slate-500">Model Hit Rate</div><div class="text-sm font-black text-emerald-600 dark:text-emerald-400">${escapeHtml(hitRateLabel)}</div></div>
-        <div class="bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-xl p-2.5"><div class="text-[10px] text-slate-500">Top EV</div><div class="text-xs font-black truncate">${escapeHtml(topEv)}</div></div>
+        <div class="bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-xl p-2.5"><div class="text-[10px] text-slate-500">${openCount > 0 ? 'Top EV' : 'Allotment Queue'}</div><div class="text-xs font-black truncate">${escapeHtml(topEv)}</div></div>
         <div class="bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-xl p-2.5"><div class="text-[10px] text-slate-500">Market Mood</div><div class="text-xs font-black truncate">${escapeHtml(mood)}</div></div>
       `;
     }
@@ -643,7 +657,8 @@
 
     function renderIPOs() {
       const grid = document.getElementById('ipo-grid');
-      const all = (dashboardData?.ipos || []).filter(i => i.lifecycle_stage !== 'upcoming');
+      const all = (dashboardData?.ipos || []).filter(i => i.lifecycle_stage !== 'upcoming' && !isBiddingClosed(i));
+      const closedCount = (dashboardData?.ipos || []).filter(i => isBiddingClosed(i)).length;
       const q = (document.getElementById('search-input').value || '').toLowerCase();
       const sort = document.getElementById('sort-select').value;
 
@@ -669,7 +684,17 @@
       });
 
       if (!list.length) {
-        grid.innerHTML = `<div class="col-span-full py-12 text-center text-slate-500 text-sm">No active IPOs match your filters.</div>`;
+        if (!all.length && closedCount > 0) {
+          grid.innerHTML = `
+            <div class="col-span-full glass-card rounded-2xl p-8 text-center space-y-3">
+              <div class="text-base font-extrabold text-slate-900 dark:text-white">No IPOs Currently Open for Bidding</div>
+              <p class="text-xs text-slate-500">${closedCount} recently closed IPO(s) have automatically moved to <strong>AllotHub</strong> for allotment &amp; refund tracking.</p>
+              <button type="button" onclick="switchTab('allothub')" class="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs cursor-pointer">Open AllotHub →</button>
+            </div>
+          `;
+        } else {
+          grid.innerHTML = `<div class="col-span-full py-12 text-center text-slate-500 text-sm">No active IPOs match your filters.</div>`;
+        }
         return;
       }
 
