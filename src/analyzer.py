@@ -1,5 +1,3 @@
-**`src/analyzer.py`**
-```python
 from dataclasses import dataclass
 
 
