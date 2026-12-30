@@ -1,0 +1,65 @@
+{
+  "last_updated_ist": "2026-12-30 10:15 AM IST",
+  "market_mood": "NEUTRAL-TO-HOT",
+  "recent_listings": [
+    { "name": "Anjali Labtech", "date": "2026-12-28", "gain_pct": "+49.8%" },
+    { "name": "Ujin Pharma", "date": "2026-12-24", "gain_pct": "+8.5%" },
+    { "name": "APPL Containers", "date": "2026-12-24", "gain_pct": "+3.8%" }
+  ],
+  "ipos": [
+    {
+      "name": "Oswal Cables",
+      "verdict": "WATCH",
+      "badge_color": "amber",
+      "issue_size": "₹435 Cr",
+      "structure": "₹300 Cr Fresh + ₹135 Cr OFS",
+      "price_band": "₹100 – ₹106",
+      "lot_cost": "₹14,946",
+      "shares": 141,
+      "circuit": "20%",
+      "close_date": "Dec 30, 2026",
+      "listing_date": "Jan 4, 2027",
+      "qib": "0.29x",
+      "nii": "1.14x",
+      "retail": "1.33x",
+      "gmp": "Pending Day 3",
+      "note": "Strong 6M FY27 jump & mutual fund anchors. Watch Day 3 QIB surge before 4:15 PM."
+    },
+    {
+      "name": "Transline Technologies",
+      "verdict": "SKIP",
+      "badge_color": "red",
+      "issue_size": "₹429.07 Cr",
+      "structure": "100% OFS",
+      "price_band": "₹252 – ₹265",
+      "lot_cost": "₹14,840",
+      "shares": 56,
+      "circuit": "20%",
+      "close_date": "Dec 30, 2026",
+      "listing_date": "Jan 4, 2027",
+      "qib": "0.67x",
+      "nii": "7.43x",
+      "retail": "1.71x",
+      "gmp": "₹4 (+1.5%)",
+      "note": "100% OFS + Q1 FY27 loss (-₹2.27 Cr) + falling GMP. Needs huge QIB reversal."
+    },
+    {
+      "name": "Shriram Food Industry",
+      "verdict": "WATCH",
+      "badge_color": "amber",
+      "issue_size": "₹150.43 Cr",
+      "structure": "₹120.79 Cr Fresh + ₹29.64 Cr OFS",
+      "price_band": "₹52 – ₹57",
+      "lot_cost": "₹14,820",
+      "shares": 260,
+      "circuit": "5% Cap",
+      "close_date": "Dec 30, 2026",
+      "listing_date": "Jan 4, 2027",
+      "qib": "15.27x (small bucket)",
+      "nii": "11.14x",
+      "retail": "1.37x",
+      "gmp": "Check Day 3",
+      "note": "Under ₹250 Cr means 5% Day-1 circuit limit (~₹700 net max). No anchor book."
+    }
+  ]
+}
