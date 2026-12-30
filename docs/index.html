@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Live IPO Desk — Simple & Visual</title>
+  <title>IPO Desk — Live Mainboard Dashboard</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     @keyframes pulseDot { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
     .live-dot { animation: pulseDot 1.6s infinite; }
@@ -13,36 +14,47 @@
 <body class="bg-slate-950 text-slate-100 min-h-screen font-sans antialiased">
   <div class="max-w-6xl mx-auto px-4 py-6 sm:py-8">
 
+    <!-- Stale Data Banner (shown automatically if status === "stale") -->
+    <div id="stale-banner" class="hidden mb-4 bg-amber-500/15 border border-amber-500/40 text-amber-200 rounded-xl px-4 py-2.5 text-xs font-medium">
+      Live refresh hit a snag — showing last-known-good snapshot. Values will update automatically on the next successful cycle.
+    </div>
+
     <!-- Top Header -->
-    <header class="bg-gradient-to-r from-slate-900 to-slate-900/60 border border-slate-800 rounded-2xl p-5 mb-6 shadow-xl">
-      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+    <header class="bg-slate-900 border border-slate-800 rounded-2xl p-5 mb-6 shadow-xl">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
           <div class="flex items-center gap-2 mb-1">
             <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 live-dot"></span>
             <span class="text-xs font-semibold tracking-wider uppercase text-emerald-400">Live Mainboard IPO Desk</span>
           </div>
           <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">Should I Apply Today?</h1>
-          <p class="text-slate-400 text-sm mt-1">Simple English guide · Updates every <strong class="text-slate-200">5 minutes</strong></p>
+          <p class="text-slate-400 text-sm mt-1">Auto-reloads every <strong class="text-slate-200">5 minutes</strong> · Market data only</p>
         </div>
 
-        <div class="flex flex-wrap items-center gap-3">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <!-- Beginner / Pro Toggle -->
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-1 flex text-xs font-bold">
+            <button onclick="setMode('beginner')" id="mode-beginner" class="px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 transition cursor-pointer">Beginner</button>
+            <button onclick="setMode('pro')" id="mode-pro" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white transition cursor-pointer">Pro</button>
+          </div>
+
           <div class="bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs">
             <div class="text-slate-400">Last updated</div>
             <div id="updated-at" class="font-semibold text-slate-200">Loading...</div>
           </div>
           <div class="bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs">
-            <div class="text-slate-400">Next refresh in</div>
+            <div class="text-slate-400">Next refresh</div>
             <div id="countdown" class="font-mono font-bold text-emerald-400">05:00</div>
           </div>
-          <button onclick="loadDashboard(true)" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs px-4 py-2.5 rounded-xl transition cursor-pointer">
-            Refresh Now
+          <button onclick="loadDashboard()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs px-4 py-2.5 rounded-xl transition cursor-pointer">
+            Refresh
           </button>
         </div>
       </div>
 
       <!-- Market Mood Strip -->
       <div class="mt-4 pt-4 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div class="flex items-center gap-2.5">
+        <div class="flex items-center gap-2.5 flex-wrap">
           <span id="mood-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">Market: --</span>
           <span id="mood-plain" class="text-xs text-slate-300"></span>
         </div>
@@ -50,52 +62,90 @@
       </div>
     </header>
 
-    <!-- Filter Pills -->
-    <div class="flex items-center justify-between flex-wrap gap-3 mb-5">
-      <div class="flex gap-2">
-        <button onclick="setFilter('all')" id="btn-all" class="filter-btn px-4 py-1.5 rounded-full text-xs font-bold bg-white text-slate-950">All IPOs</button>
-        <button onclick="setFilter('amber')" id="btn-amber" class="filter-btn px-4 py-1.5 rounded-full text-xs font-bold bg-slate-900 text-amber-300 border border-slate-700 hover:border-amber-400">Watch / Wait</button>
-        <button onclick="setFilter('red')" id="btn-red" class="filter-btn px-4 py-1.5 rounded-full text-xs font-bold bg-slate-900 text-rose-300 border border-slate-700 hover:border-rose-400">Skip</button>
+    <!-- Budget & EV Calculator Bar -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div>
+        <h2 class="text-sm font-bold text-white">Your Capital & Slot Planner</h2>
+        <p class="text-xs text-slate-400">Stored locally in your browser only — never sent anywhere.</p>
       </div>
-      <div class="text-xs text-slate-400">Tip: Tap any card's <strong class="text-slate-200">"Pros & Red Flags"</strong> to open full details.</div>
-    </div>
-
-    <!-- IPO Cards Grid -->
-    <section id="ipo-grid" class="grid grid-cols-1 lg:grid-cols-3 gap-5"></section>
-
-    <!-- Simple English Dictionary -->
-    <section class="mt-8 bg-slate-900 border border-slate-800 rounded-2xl p-5">
-      <h2 class="text-base font-bold text-white mb-3">Quick Simple-English Dictionary (In Case You Forget)</h2>
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-        <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
-          <div class="font-bold text-emerald-400 mb-1">Big Funds (QIB)</div>
-          <p class="text-slate-300">Banks & mutual funds. If they buy heavily (10x+), the IPO is usually safer.</p>
-        </div>
-        <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
-          <div class="font-bold text-amber-400 mb-1">Extra Profit (GMP)</div>
-          <p class="text-slate-300">Unofficial street guess of how much extra money 1 share might open at. Not guaranteed.</p>
-        </div>
-        <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
-          <div class="font-bold text-rose-400 mb-1">Owner Cash-Out (OFS)</div>
-          <p class="text-slate-300">Old owners selling their shares. 100% OFS means ₹0 goes to grow the company.</p>
-        </div>
-        <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
-          <div class="font-bold text-sky-400 mb-1">1 Lot / Cut-Off</div>
-          <p class="text-slate-300">The smallest pack of shares you can buy (~₹14k–₹15k). Cut-off means top price band.</p>
+      <div class="flex flex-wrap items-center gap-3">
+        <label class="text-xs text-slate-300 flex items-center gap-2">
+          Budget (₹)
+          <input id="budget-input" type="number" min="0" step="5000" class="w-28 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm font-bold text-white focus:outline-none focus:border-emerald-400" />
+        </label>
+        <div id="slot-summary" class="text-xs bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-emerald-300 font-semibold">
+          -- slots available
         </div>
       </div>
     </section>
 
-    <footer class="mt-8 text-center text-xs text-slate-500">
-      Informational only — GMP is unofficial and can change fast. Always confirm final bids on Zerodha / NSE / BSE before the 5:00 PM UPI cutoff.
+    <!-- Filter Pills -->
+    <div class="flex items-center justify-between flex-wrap gap-3 mb-5">
+      <div class="flex gap-2">
+        <button onclick="setFilter('all')" id="btn-all" class="filter-btn px-4 py-1.5 rounded-full text-xs font-bold bg-white text-slate-950 cursor-pointer">All IPOs</button>
+        <button onclick="setFilter('amber')" id="btn-amber" class="filter-btn px-4 py-1.5 rounded-full text-xs font-bold bg-slate-900 text-amber-300 border border-slate-700 cursor-pointer">Watch / Wait</button>
+        <button onclick="setFilter('green')" id="btn-green" class="filter-btn px-4 py-1.5 rounded-full text-xs font-bold bg-slate-900 text-emerald-300 border border-slate-700 cursor-pointer">Strong Apply</button>
+        <button onclick="setFilter('red')" id="btn-red" class="filter-btn px-4 py-1.5 rounded-full text-xs font-bold bg-slate-900 text-rose-300 border border-slate-700 cursor-pointer">Skip</button>
+      </div>
+    </div>
+
+    <!-- IPO Cards Grid -->
+    <section id="ipo-grid" class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-8"></section>
+
+    <!-- Interactive History Trend Chart -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 mb-8">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-base font-bold text-white">Live Momentum Tracker</h2>
+          <p class="text-xs text-slate-400">Tracks snapshots recorded in <code>docs/history.json</code> every 5 minutes.</p>
+        </div>
+        <div class="flex gap-2 text-xs">
+          <button onclick="setChartMetric('qib')" id="metric-qib" class="metric-btn px-3 py-1 rounded-lg bg-emerald-500 text-slate-950 font-bold cursor-pointer">QIB (x)</button>
+          <button onclick="setChartMetric('gmp_pct')" id="metric-gmp_pct" class="metric-btn px-3 py-1 rounded-lg bg-slate-950 text-slate-300 border border-slate-700 font-bold cursor-pointer">GMP (%)</button>
+        </div>
+      </div>
+      <div class="h-64 relative">
+        <canvas id="trendChart"></canvas>
+      </div>
+      <p id="chart-note" class="text-[11px] text-slate-500 mt-2"></p>
+    </section>
+
+    <footer class="text-center text-xs text-slate-500">
+      Informational only — unofficial GMP figures can shift quickly. Always verify bids on Zerodha Kite / NSE / BSE before the 5:00 PM UPI cutoff.
     </footer>
   </div>
 
   <script>
-    const REFRESH_SECONDS = 300; // 5 minutes
+    const REFRESH_SECONDS = 300;
+    const EST_CHARGES = 40;
     let secondsLeft = REFRESH_SECONDS;
     let allIpos = [];
+    let historyData = [];
     let currentFilter = "all";
+    let viewMode = localStorage.getItem("ipo_mode") || "beginner";
+    let chartMetric = "qib";
+    let chartInstance = null;
+
+    const LABELS = {
+      beginner: {
+        qib: "Big Funds (QIB)",
+        nii: "Rich Buyers (NII)",
+        retail: "Normal People (Retail)",
+        fresh: "Fresh Growth",
+        ofs: "Owner Cash-Out",
+        gmp: "Est. Extra Profit (GMP)",
+        ev: "Avg. Expected Gain"
+      },
+      pro: {
+        qib: "QIB (ex-anchor)",
+        nii: "NII (bNII + sNII)",
+        retail: "Retail (RII)",
+        fresh: "Fresh Issue",
+        ofs: "OFS",
+        gmp: "GMP (Unofficial)",
+        ev: "Expected Value (EV)"
+      }
+    };
 
     const badgeStyle = {
       green: "bg-emerald-500/20 text-emerald-300 border-emerald-500/50",
@@ -103,14 +153,31 @@
       red: "bg-rose-500/20 text-rose-300 border-rose-500/50"
     };
 
-    const borderGlow = {
-      green: "hover:border-emerald-500/60",
-      amber: "hover:border-amber-500/60",
-      red: "hover:border-rose-500/60"
-    };
-
     function capPct(val, max = 10) {
       return Math.min(100, Math.max(4, Math.round((Number(val || 0) / max) * 100)));
+    }
+
+    function getBudget() {
+      const saved = Number(localStorage.getItem("ipo_budget") || 30000);
+      return Number.isFinite(saved) && saved >= 0 ? saved : 30000;
+    }
+
+    function updateSlotSummary() {
+      const budget = getBudget();
+      const slots = Math.floor(budget / 15000);
+      document.getElementById("slot-summary").textContent = `${slots} Mainboard lot slot${slots === 1 ? "" : "s"} (~₹15k/lot)`;
+    }
+
+    function setMode(m) {
+      viewMode = m;
+      localStorage.setItem("ipo_mode", m);
+      document.getElementById("mode-beginner").className = m === "beginner"
+        ? "px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 transition cursor-pointer"
+        : "px-3 py-1.5 rounded-lg text-slate-300 hover:text-white transition cursor-pointer";
+      document.getElementById("mode-pro").className = m === "pro"
+        ? "px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 transition cursor-pointer"
+        : "px-3 py-1.5 rounded-lg text-slate-300 hover:text-white transition cursor-pointer";
+      renderCards();
     }
 
     function setFilter(f) {
@@ -125,17 +192,43 @@
       renderCards();
     }
 
+    function setChartMetric(metric) {
+      chartMetric = metric;
+      document.querySelectorAll(".metric-btn").forEach(b => {
+        b.className = "metric-btn px-3 py-1 rounded-lg bg-slate-950 text-slate-300 border border-slate-700 font-bold cursor-pointer";
+      });
+      document.getElementById("metric-" + metric).className = "metric-btn px-3 py-1 rounded-lg bg-emerald-500 text-slate-950 font-bold cursor-pointer";
+      renderChart();
+    }
+
     function renderCards() {
+      const L = LABELS[viewMode];
+      const budget = getBudget();
       const grid = document.getElementById("ipo-grid");
       const list = currentFilter === "all" ? allIpos : allIpos.filter(i => i.badge_color === currentFilter);
 
-      grid.innerHTML = list.map((ipo, idx) => `
-        <article class="bg-slate-900 border border-slate-800 ${borderGlow[ipo.badge_color] || ''} transition rounded-2xl p-5 flex flex-col justify-between shadow-xl">
+      if (!list.length) {
+        grid.innerHTML = `<div class="col-span-full text-center text-sm text-slate-400 py-10 bg-slate-900 border border-slate-800 rounded-2xl">No IPOs match this filter right now.</div>`;
+        return;
+      }
+
+      grid.innerHTML = list.map(ipo => {
+        const lotCost = Number(ipo.lot_cost_num || 15000);
+        const gmpPct = Number(ipo.gmp_pct || 0);
+        const retailSub = Math.max(1, Number(ipo.sub_retail || 1));
+        const odds = Math.min(1, 1 / retailSub);
+        const netBase = Math.round(lotCost * (gmpPct / 100) - EST_CHARGES);
+        const netBear = Math.round(lotCost * -0.05 - EST_CHARGES);
+        const netBull = Math.round(lotCost * 0.15 - EST_CHARGES);
+        const ev = Math.round(odds * netBase);
+        const affordable = budget >= lotCost;
+
+        return `
+        <article class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between shadow-xl">
           <div>
-            <!-- Header -->
             <div class="flex items-start justify-between gap-2 mb-2">
               <div>
-                <span class="text-[11px] uppercase tracking-wider text-slate-400">${ipo.sector || 'Mainboard'}</span>
+                <span class="text-[11px] uppercase tracking-wider text-slate-400">${ipo.sector || "Mainboard"}</span>
                 <h3 class="text-xl font-extrabold text-white leading-tight">${ipo.name}</h3>
               </div>
               <span class="shrink-0 px-2.5 py-1 text-[11px] font-extrabold rounded-full border ${badgeStyle[ipo.badge_color] || badgeStyle.amber}">
@@ -143,118 +236,32 @@
               </span>
             </div>
 
-            <!-- Plain-English Reason Box -->
             <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 text-xs text-slate-200 leading-relaxed mb-4">
-              <strong class="text-white">Simple view:</strong> ${ipo.plain_reason}
+              ${ipo.plain_reason}
             </div>
 
-            <!-- Key Money Tiles -->
-            <div class="grid grid-cols-2 gap-2.5 mb-4 text-xs">
+            <div class="grid grid-cols-2 gap-2.5 mb-3 text-xs">
               <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-2.5">
                 <div class="text-slate-400">1 Lot Cost</div>
                 <div class="font-bold text-white text-sm">${ipo.lot_cost}</div>
-                <div class="text-[11px] text-slate-400">${ipo.shares} sh @ ${ipo.cutoff_price}</div>
+                <div class="text-[11px] ${affordable ? "text-emerald-400" : "text-rose-400"}">${affordable ? "Fits your budget" : "Exceeds budget"}</div>
               </div>
               <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-2.5">
-                <div class="text-slate-400">Est. Extra Profit (GMP)</div>
+                <div class="text-slate-400">${L.gmp}</div>
                 <div class="font-bold text-emerald-300 text-sm">${ipo.gmp_text}</div>
-                <div class="text-[11px] text-slate-400">${ipo.gmp_profit}</div>
+                <div class="text-[11px] text-slate-400">${L.ev}: <strong class="${ev >= 0 ? "text-emerald-300" : "text-rose-300"}">₹${ev}</strong></div>
               </div>
             </div>
 
-            <!-- Fresh vs Cash-Out Bar -->
-            <div class="mb-4">
-              <div class="flex justify-between text-[11px] mb-1">
-                <span class="text-emerald-300 font-semibold">Fresh Growth: ${ipo.fresh_pct}%</span>
-                <span class="text-rose-300 font-semibold">Owner Cash-Out: ${ipo.ofs_pct}%</span>
+            <!-- Bear / Base / Bull Net Profit Strip -->
+            <div class="grid grid-cols-3 gap-1.5 mb-4 text-[11px] text-center">
+              <div class="bg-rose-500/10 border border-rose-500/20 rounded-lg py-1.5">
+                <div class="text-slate-400">Bear (-5%)</div>
+                <div class="font-bold text-rose-300">₹${netBear}</div>
               </div>
-              <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden flex">
-                <div style="width: ${ipo.fresh_pct}%" class="bg-emerald-500 h-full"></div>
-                <div style="width: ${ipo.ofs_pct}%" class="bg-rose-500 h-full"></div>
+              <div class="bg-slate-950 border border-slate-800 rounded-lg py-1.5">
+                <div class="text-slate-400">Base (GMP)</div>
+                <div class="font-bold ${netBase >= 0 ? "text-emerald-300" : "text-rose-300"}">₹${netBase}</div>
               </div>
-            </div>
-
-            <!-- Who Is Buying Bars -->
-            <div class="space-y-2 mb-4 bg-slate-950/40 p-3 rounded-xl border border-slate-800/80 text-[11px]">
-              <div class="font-semibold text-slate-300 mb-1">Who Is Buying Right Now? (Total: ${ipo.sub_total})</div>
-              <div>
-                <div class="flex justify-between mb-0.5"><span class="text-slate-400">Big Funds (QIB)</span><span class="font-bold text-white">${ipo.sub_qib}x</span></div>
-                <div class="w-full h-1.5 bg-slate-800 rounded-full"><div style="width:${capPct(ipo.sub_qib, 10)}%" class="h-1.5 rounded-full bg-emerald-400"></div></div>
-              </div>
-              <div>
-                <div class="flex justify-between mb-0.5"><span class="text-slate-400">Rich Buyers (NII)</span><span class="font-bold text-white">${ipo.sub_nii}x</span></div>
-                <div class="w-full h-1.5 bg-slate-800 rounded-full"><div style="width:${capPct(ipo.sub_nii, 15)}%" class="h-1.5 rounded-full bg-sky-400"></div></div>
-              </div>
-              <div>
-                <div class="flex justify-between mb-0.5"><span class="text-slate-400">Normal People (Retail)</span><span class="font-bold text-white">${ipo.sub_retail}x</span></div>
-                <div class="w-full h-1.5 bg-slate-800 rounded-full"><div style="width:${capPct(ipo.sub_retail, 5)}%" class="h-1.5 rounded-full bg-amber-400"></div></div>
-              </div>
-              <div class="pt-1 text-slate-400">Chance to get 1 lot: <strong class="text-slate-200">${ipo.retail_odds}</strong></div>
-            </div>
-
-            <!-- Expandable Pros & Red Flags -->
-            <details class="group bg-slate-950/50 border border-slate-800 rounded-xl mb-3">
-              <summary class="cursor-pointer px-3 py-2 text-xs font-bold text-slate-200 flex justify-between items-center list-none">
-                <span>Pros & Red Flags + Crowd Mood</span>
-                <span class="text-slate-400 group-open:rotate-180 transition">▼</span>
-              </summary>
-              <div class="px-3 pb-3 pt-1 text-xs space-y-2 border-t border-slate-800">
-                <div>
-                  <div class="text-emerald-400 font-bold mb-0.5">Good points:</div>
-                  <ul class="list-disc pl-4 text-slate-300 space-y-0.5">${(ipo.pros || []).map(p => `<li>${p}</li>`).join("")}</ul>
-                </div>
-                <div>
-                  <div class="text-rose-400 font-bold mb-0.5">Be careful about:</div>
-                  <ul class="list-disc pl-4 text-slate-300 space-y-0.5">${(ipo.cons || []).map(c => `<li>${c}</li>`).join("")}</ul>
-                </div>
-                <div class="pt-1 text-amber-300"><strong>What crowd says:</strong> ${ipo.crowd_mood}</div>
-              </div>
-            </details>
-          </div>
-
-          <!-- Dates Footer -->
-          <div class="pt-3 border-t border-slate-800 flex flex-wrap justify-between gap-2 text-[11px] text-slate-400">
-            <span>Close: <strong class="text-slate-200">${ipo.close_date}</strong></span>
-            <span>List: <strong class="text-slate-200">${ipo.listing_date}</strong></span>
-            <span class="text-sky-300 font-semibold">${ipo.max_day1_move}</span>
-          </div>
-        </article>
-      `).join("");
-    }
-
-    async function loadDashboard(manual = false) {
-      try {
-        const res = await fetch("data.json?t=" + Date.now());
-        const data = await res.json();
-        allIpos = data.ipos || [];
-        document.getElementById("updated-at").textContent = data.last_updated_ist || "--";
-        document.getElementById("mood-badge").textContent = "Market: " + (data.market_mood || "--");
-        document.getElementById("mood-plain").textContent = data.market_mood_plain || "";
-
-        document.getElementById("recent-listings").innerHTML = (data.recent_listings || []).map(r => `
-          <span class="px-2.5 py-1 rounded-lg text-[11px] border ${r.good ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300' : 'bg-slate-950 border-slate-800 text-slate-300'}">
-            ${r.name}: <strong>${r.gain}</strong>
-          </span>
-        `).join("");
-
-        renderCards();
-        secondsLeft = REFRESH_SECONDS;
-      } catch (e) {
-        document.getElementById("updated-at").textContent = "Error loading data.json";
-      }
-    }
-
-    setInterval(() => {
-      secondsLeft--;
-      if (secondsLeft <= 0) {
-        loadDashboard();
-      }
-      const m = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
-      const s = String(secondsLeft % 60).padStart(2, "0");
-      document.getElementById("countdown").textContent = `${m}:${s}`;
-    }, 1000);
-
-    loadDashboard();
-  </script>
-</body>
-</html>
+              <div class="bg-emerald-500/10 border border-emerald-500/20 rounded-lg py-1.5">
+                <div class="text-slate-400">Bull (+1
