@@ -15,8 +15,8 @@ def is_playwright_available() -> bool:
 
 def fetch_rendered_html(
     url: str,
-    timeout_ms: int = 18000,
-    wait_ms: int = 2500,
+    timeout_ms: int = 10000,
+    wait_ms: int = 1500,
 ) -> Tuple[Optional[str], Optional[str]]:
     """
     Render a JavaScript-heavy page using headless Chromium via Playwright.

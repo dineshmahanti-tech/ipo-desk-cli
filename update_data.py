@@ -369,7 +369,7 @@ def main() -> int:
     now_ist = now_dt.strftime("%d %b %Y, %I:%M %p IST")
     rules = load_rules()
     meta = load_meta()
-    telemetry = fetch_multi_source_bundle()
+    telemetry = fetch_multi_source_bundle(timeout=5, retries=0)
     charges_rs = float(rules.get("scoring", {}).get("dp_and_statutory_charges_rs", 40.0))
 
     history_cache: List[Dict[str, Any]] = []

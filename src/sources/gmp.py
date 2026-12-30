@@ -151,10 +151,10 @@ def fetch_live_gmp(timeout: int = 8, retries: int = 1, use_browser_fallback: boo
     all_quotes: List[Dict[str, Any]] = []
     source_results: List[Dict[str, Any]] = []
 
-    for src in GMP_SOURCES:
+    for idx, src in enumerate(GMP_SOURCES):
         html, err = fetch_url_text(src, timeout=timeout, retries=retries)
         parsed = parse_gmp_html(html, source_url=src) if html else []
-        if not parsed and use_browser_fallback:
+        if not parsed and use_browser_fallback and idx < 2:
             rendered, b_err = fetch_rendered_html(src)
             if rendered:
                 parsed = parse_gmp_html(rendered, source_url=src)

@@ -104,10 +104,10 @@ def fetch_live_subscriptions(timeout: int = 8, retries: int = 1, use_browser_fal
     Falls back to headless Playwright rendering if plain HTTP returns 0 parseable rows.
     """
     source_results: List[Dict[str, Any]] = []
-    for src in SUBSCRIPTION_SOURCES:
+    for idx, src in enumerate(SUBSCRIPTION_SOURCES):
         html, err = fetch_url_text(src, timeout=timeout, retries=retries)
         parsed = parse_subscription_html(html, source_url=src) if html else []
-        if not parsed and use_browser_fallback:
+        if not parsed and use_browser_fallback and idx < 2:
             rendered, b_err = fetch_rendered_html(src)
             if rendered:
                 parsed = parse_subscription_html(rendered, source_url=src)
