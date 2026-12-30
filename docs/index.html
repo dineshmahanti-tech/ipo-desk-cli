@@ -157,7 +157,7 @@
     <section id="tab-allothub" class="tab-panel hidden space-y-4">
       <div class="glass-card rounded-2xl p-5">
         <h2 class="text-base font-bold mb-1">AllotHub &amp; Capital Rotation Calendar</h2>
-        <p class="text-xs text-slate-500 mb-4">Explicit allotment status (`Live / Pending / Unavailable`), registrar links, refund &amp; listing dates (IST).</p>
+        <p class="text-xs text-slate-500 mb-4">Explicit allotment status (Live / Pending / Unavailable), registrar links, refund &amp; listing dates (IST).</p>
         <div id="allothub-list" class="space-y-3"></div>
       </div>
       <div class="glass-card rounded-2xl p-5">
@@ -238,6 +238,7 @@
   <script>
     let dashboardData = null;
     let metaData = null;
+    let trackRecordData = [];
     let historyData = [];
     let activeTab = 'live';
     let activeFilter = 'all';
@@ -796,6 +797,8 @@
         const trendArr = Array.isArray(r.trend) ? r.trend : [];
         const gmpPt = trendArr.length >= 2 ? `${trendArr[1] >= 0 ? '+' : ''}${trendArr[1]}%` : '--';
         const tag = verdictTagInfo(r.previous_verdict);
+        const trMatch = trackRecordData.find(t => (t.name || '').toLowerCase() === (r.name || '').toLowerCase());
+        const lesson = r.lesson || trMatch?.lesson || '';
         return `
           <div class="bg-white dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 rounded-xl p-3 flex flex-col justify-between">
             <div class="flex justify-between gap-2 mb-1"><span class="font-extrabold text-xs truncate">${escapeHtml(r.name)}</span><span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-bold">${escapeHtml(r.date)}</span></div>
@@ -805,6 +808,7 @@
               <div>CMP<br><strong class="text-slate-900 dark:text-white">${escapeHtml(r.current_price)}</strong></div>
             </div>
             <div class="text-[10px] text-slate-500 bg-slate-50 dark:bg-slate-900 rounded-lg px-2 py-1 my-1">GMP ${escapeHtml(gmpPt)} → ${escapeHtml(r.gain)} → ${escapeHtml(r.current_gain)}</div>
+            ${lesson ? `<div class="text-[10px] text-indigo-700 dark:text-indigo-300 bg-indigo-500/10 rounded-lg px-2 py-1 my-1 leading-snug">💡 ${escapeHtml(lesson)}</div>` : ''}
             <div class="flex justify-between pt-1.5 border-t border-slate-200 dark:border-slate-800 text-[10px]">
               <span class="px-2 py-0.5 rounded-full border font-bold ${tag.cls}">${escapeHtml(tag.label)}</span>
               <span class="font-black ${vsList !== null && parseFloat(vsList) >= 0 ? 'text-emerald-500' : 'text-rose-500'}">${vsList !== null ? `${parseFloat(vsList) >= 0 ? '+' : ''}${vsList}% vs list` : 'N/A'}</span>
@@ -1064,17 +1068,19 @@
 
     async function loadDashboard() {
       try {
-        const [dataRes, histRes, metaRes, briefRes] = await Promise.all([
+        const [dataRes, histRes, metaRes, briefRes, trRes] = await Promise.all([
           fetch('data.json?t=' + Date.now(), { cache: 'no-store' }),
           fetch('history.json?t=' + Date.now(), { cache: 'no-store' }).catch(() => null),
           fetch('meta.json?t=' + Date.now(), { cache: 'no-store' }).catch(() => null),
           fetch('briefing.json?t=' + Date.now(), { cache: 'no-store' }).catch(() => null),
+          fetch('track_record.json?t=' + Date.now(), { cache: 'no-store' }).catch(() => null),
         ]);
         const swHeader = dataRes.headers.get('X-SW-Cache') || '';
         dashboardData = await dataRes.json();
         if (histRes && histRes.ok) historyData = await histRes.json();
         if (metaRes && metaRes.ok) metaData = await metaRes.json();
         if (briefRes && briefRes.ok) renderBriefing(await briefRes.json());
+        if (trRes && trRes.ok) trackRecordData = await trRes.json();
 
         document.getElementById('updated-at').textContent = dashboardData.last_updated_ist || 'Unknown';
         updateSyncBanner(dashboardData, swHeader);

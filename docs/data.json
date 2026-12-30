@@ -182,7 +182,16 @@
       "ai_updated_at_ist": null,
       "fetched_at_ist": "30 Dec 2026, 04:07 PM IST",
       "source_url": "https://www.chittorgarh.com/report/ipo-subscription-status-live/21/",
-      "fetch_status": "partial"
+      "fetch_status": "partial",
+      "rhp_digest": {
+        "business_summary": "Oswal Cables is a Mainboard issuer operating in Power Cables & Wires.",
+        "proceeds_use": "Mixed structure: 69% fresh capital for the business and 31% OFS shareholder exit.",
+        "key_risks": [
+          "Grey market extra profit (GMP) is very small right now (only ₹2)",
+          "Big banks/funds (QIB) are still slow at 0.46x"
+        ],
+        "updated_at_ist": "30 Dec 2026, 04:47 PM IST"
+      }
     },
     {
       "name": "Transline Technologies",
@@ -274,7 +283,17 @@
       "ai_updated_at_ist": null,
       "fetched_at_ist": "30 Dec 2026, 04:07 PM IST",
       "source_url": "https://www.chittorgarh.com/report/ipo-subscription-status-live/21/",
-      "fetch_status": "partial"
+      "fetch_status": "partial",
+      "rhp_digest": {
+        "business_summary": "Transline Technologies is a Mainboard issuer operating in Tech & Surveillance.",
+        "proceeds_use": "Offer for sale (100% OFS): proceeds go to existing shareholders, not into company balance sheet.",
+        "key_risks": [
+          "High OFS exit (100%) reduces fresh growth capital.",
+          "Zero money goes into the company (100% OFS)",
+          "Latest quarter (Apr–Jun 2026) had a -₹2.27 Cr loss"
+        ],
+        "updated_at_ist": "30 Dec 2026, 04:47 PM IST"
+      }
     },
     {
       "name": "Shriram Food Industry",
@@ -362,7 +381,17 @@
       "ai_updated_at_ist": null,
       "fetched_at_ist": "30 Dec 2026, 04:07 PM IST",
       "source_url": "https://www.chittorgarh.com/report/ipo-subscription-status-live/21/",
-      "fetch_status": "partial"
+      "fetch_status": "partial",
+      "rhp_digest": {
+        "business_summary": "Shriram Food Industry is a Mainboard issuer operating in FMCG & Agri-Products.",
+        "proceeds_use": "Primary fresh issue (100% fresh): capital goes toward company growth/operations rather than promoter exit.",
+        "key_risks": [
+          "Small Mainboard size (₹150.43 Cr < ₹250 Cr) triggers a 5% Day-1 circuit cap.",
+          "Issue size ₹150.43 Cr (< ₹250 Cr) triggers 5% Day-1 circuit cap",
+          "Flat grey market premium (~₹0) implies limited listing pop"
+        ],
+        "updated_at_ist": "30 Dec 2026, 04:47 PM IST"
+      }
     }
   ]
 }
