@@ -594,5 +594,218 @@
         "verdict": "WAIT / SKIP"
       }
     ]
+  },
+  {
+    "timestamp_ist": "30 Dec 2026, 05:39 PM IST",
+    "fetch_status": "ok",
+    "ipos": [
+      {
+        "name": "Oswal Cables",
+        "qib": 1.46,
+        "nii": 13.99,
+        "retail": 5.09,
+        "gmp_pct": 1.9,
+        "score_num": 2.3,
+        "verdict": "WAIT / SKIP"
+      },
+      {
+        "name": "Transline Technologies",
+        "qib": 1.64,
+        "nii": 24.11,
+        "retail": 7.85,
+        "gmp_pct": 1.5,
+        "score_num": 2.4,
+        "verdict": "SKIP FOR NOW"
+      },
+      {
+        "name": "Shriram Food Industry",
+        "qib": 23.03,
+        "nii": 14.1,
+        "retail": 7.34,
+        "gmp_pct": 0.0,
+        "score_num": 3.2,
+        "verdict": "SKIP / SMALL CAP"
+      },
+      {
+        "name": "Conceptia Technologies",
+        "qib": 239.27,
+        "nii": 1085.05,
+        "retail": 1076.6,
+        "gmp_pct": 0.0,
+        "score_num": 2.9,
+        "verdict": "WAIT / SKIP"
+      },
+      {
+        "name": "Maharaja Polyfab",
+        "qib": 0.0,
+        "nii": 0.0,
+        "retail": 1.83,
+        "gmp_pct": 0.0,
+        "score_num": 0.9,
+        "verdict": "WAIT / SKIP"
+      },
+      {
+        "name": "NDR InvIT Trust InvIT Details",
+        "qib": 1.7,
+        "nii": 0.0,
+        "retail": 0.0,
+        "gmp_pct": 0.0,
+        "score_num": 0.6,
+        "verdict": "WAIT / SKIP"
+      },
+      {
+        "name": "Sagar Defence Engineering",
+        "qib": 1.47,
+        "nii": 2.63,
+        "retail": 2.97,
+        "gmp_pct": 0.0,
+        "score_num": 1.6,
+        "verdict": "WAIT / SKIP"
+      },
+      {
+        "name": "Supreet Chemicals",
+        "qib": 29.01,
+        "nii": 76.97,
+        "retail": 20.07,
+        "gmp_pct": 0.0,
+        "score_num": 3.3,
+        "verdict": "WAIT / SKIP"
+      },
+      {
+        "name": "Krishna Buildspace",
+        "qib": 1.9,
+        "nii": 14.2,
+        "retail": 7.65,
+        "gmp_pct": 0.0,
+        "score_num": 2.4,
+        "verdict": "WAIT / SKIP"
+      },
+      {
+        "name": "Neptune Holidays",
+        "qib": 2.46,
+        "nii": 0.36,
+        "retail": 0.24,
+        "gmp_pct": 0.0,
+        "score_num": 0.9,
+        "verdict": "WAIT / SKIP"
+      },
+      {
+        "name": "Ecofuel Systems India",
+        "qib": 4.35,
+        "nii": 3.2,
+        "retail": 4.46,
+        "gmp_pct": 0.0,
+        "score_num": 1.8,
+        "verdict": "WAIT / SKIP"
+      },
+      {
+        "name": "Apar Advertisers",
+        "qib": 4.93,
+        "nii": 12.33,
+        "retail": 10.62,
+        "gmp_pct": 0.0,
+        "score_num": 2.5,
+        "verdict": "WAIT / SKIP"
+      },
+      {
+        "name": "Anjali Labtech",
+        "qib": 238.53,
+        "nii": 114.26,
+        "retail": 26.53,
+        "gmp_pct": 0.0,
+        "score_num": 3.2,
+        "verdict": "WAIT / SKIP"
+      },
+      {
+        "name": "Harit Industries",
+        "qib": 61.44,
+        "nii": 1.63,
+        "retail": 0.7,
+        "gmp_pct": 0.0,
+        "score_num": 1.9,
+        "verdict": "WAIT / SKIP"
+      },
+      {
+        "name": "Ujin Pharma",
+        "qib": 14.38,
+        "nii": 15.22,
+        "retail": 4.15,
+        "gmp_pct": 0.0,
+        "score_num": 3.4,
+        "verdict": "WAIT / SKIP"
+      },
+      {
+        "name": "Hotel Polo Towers",
+        "qib": 2.14,
+        "nii": 0.22,
+        "retail": 0.36,
+        "gmp_pct": 0.0,
+        "score_num": 0.8,
+        "verdict": "WAIT / SKIP"
+      },
+      {
+        "name": "Appl Containers",
+        "qib": 12.43,
+        "nii": 11.23,
+        "retail": 4.91,
+        "gmp_pct": 0.0,
+        "score_num": 3.2,
+        "verdict": "WAIT / SKIP"
+      },
+      {
+        "name": "Carlsberg India",
+        "qib": 178.0,
+        "nii": 32.31,
+        "retail": 7.85,
+        "gmp_pct": 0.0,
+        "score_num": 3.5,
+        "verdict": "WAIT / SKIP"
+      },
+      {
+        "name": "Sillverton Industries",
+        "qib": 3.23,
+        "nii": 13.92,
+        "retail": 6.3,
+        "gmp_pct": 0.0,
+        "score_num": 2.8,
+        "verdict": "WAIT / SKIP"
+      },
+      {
+        "name": "Svatantra Microfin",
+        "qib": 5.36,
+        "nii": 1.83,
+        "retail": 1.13,
+        "gmp_pct": 0.0,
+        "score_num": 1.7,
+        "verdict": "WAIT / SKIP"
+      },
+      {
+        "name": "Paptech Corp",
+        "qib": 1.06,
+        "nii": 0.27,
+        "retail": 0.33,
+        "gmp_pct": 0.0,
+        "score_num": 0.8,
+        "verdict": "WAIT / SKIP"
+      },
+      {
+        "name": "Dasra Healthcare",
+        "qib": 3.76,
+        "nii": 2.44,
+        "retail": 2.1,
+        "gmp_pct": 0.0,
+        "score_num": 1.5,
+        "verdict": "WAIT / SKIP"
+      },
+      {
+        "name": "Meta Tech Ventures",
+        "qib": 0.0,
+        "nii": 0.0,
+        "retail": 70.44,
+        "gmp_pct": 0.0,
+        "score_num": 0.9,
+        "verdict": "WAIT / SKIP"
+      }
+    ]
   }
 ]
