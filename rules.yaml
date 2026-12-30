@@ -3,6 +3,9 @@ scoring:
   min_qib_watch: 3.0
   min_gmp_pct_apply: 15.0
   min_gmp_pct_watch: 5.0
+  sme_min_gmp_pct_apply: 40.0
+  sme_min_gmp_pct_watch: 25.0
+  sme_min_qib_strong_apply: 20.0
   small_cap_circuit_cr: 250.0
   max_ofs_pct_for_clean: 50.0
   dp_and_statutory_charges_rs: 40

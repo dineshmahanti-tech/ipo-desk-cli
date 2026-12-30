@@ -35,11 +35,15 @@ jobs:
       - name: Run update pipeline
         run: python update_data.py
       - name: Run unit tests
-        run: pytest -v
+        run: PYTHONPATH=. pytest -v
       - name: Commit and push changes if any
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add docs/data.json docs/history.json docs/track_record.json
-          git diff --staged --quiet || git commit -m "chore: live IPO update and telemetry sync [skip ci]"
-          git push || echo "No changes to push or push skipped."
+          if git diff --staged --quiet; then
+            echo "No data changes to commit."
+          else
+            git commit -m "chore: live IPO update and telemetry sync [skip ci]"
+            git push
+          fi

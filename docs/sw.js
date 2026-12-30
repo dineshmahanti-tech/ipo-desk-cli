@@ -1,13 +1,11 @@
-const CACHE_NAME = "ipo-desk-v3";
+const CACHE_NAME = "ipo-desk-v4";
 const CORE_ASSETS = [
   "./",
   "./index.html",
-  "./manifest.json",
-  "./data.json",
-  "./track_record.json"
+  "./manifest.json"
 ];
 
-// Install: Cache core shell
+// Install: Cache app shell only (never pre-cache stale JSON payloads)
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS))
@@ -15,7 +13,7 @@ self.addEventListener("install", (event) => {
   self.skipWaiting();
 });
 
-// Activate: Cleanup old caches
+// Activate: Clean up old caches immediately
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
@@ -25,48 +23,90 @@ self.addEventListener("activate", (event) => {
   self.clients.claim();
 });
 
-// Fetch Strategy: Network-First for JSON data, Cache-First/Stale-While-Revalidate for static assets
-self.addEventListener("fetch", (event) => {
-  const url = new URL(event.request.url);
-  
-  if (event.request.method !== "GET") return;
+// Allow client to trigger immediate activation
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") {
+    self.skipWaiting();
+  }
+});
 
-  // Network-first for JSON files (data.json, track_record.json, history.json) to prevent 2:07 freezes
-  if (url.pathname.endsWith(".json") || url.pathname.endsWith("/data") || url.pathname.endsWith("api")) {
+// Helper: clone cached response and flag it with X-SW-Cache: stale
+function withStaleHeader(response) {
+  const headers = new Headers(response.headers);
+  headers.set("X-SW-Cache", "stale");
+  return response.blob().then((body) =>
+    new Response(body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers
+    })
+  );
+}
+
+self.addEventListener("fetch", (event) => {
+  if (event.request.method !== "GET") return;
+  const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin) return;
+
+  // Network-first for JSON telemetry files
+  if (url.pathname.endsWith(".json")) {
     event.respondWith(
-      fetch(event.request)
+      fetch(event.request, { cache: "no-store" })
         .then((networkResponse) => {
           if (networkResponse && networkResponse.status === 200) {
-            const responseClone = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseClone));
+            const clone = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(url.pathname, clone));
           }
           return networkResponse;
         })
-        .catch(() => {
-          return caches.match(event.request).then((cachedResponse) => {
-            if (cachedResponse) return cachedResponse;
-            return new Response(JSON.stringify({ error: "offline", message: "Network unavailable and no cache found." }), {
-              headers: { "Content-Type": "application/json" }
-            });
-          });
-        })
+        .catch(() =>
+          caches.match(url.pathname).then((cached) => {
+            if (cached) return withStaleHeader(cached);
+            return new Response(
+              JSON.stringify({
+                status: "stale",
+                fetch_status: "failed",
+                error_message: "Network unavailable and no cached data found."
+              }),
+              {
+                status: 503,
+                headers: { "Content-Type": "application/json", "X-SW-Cache": "offline" }
+              }
+            );
+          })
+        )
     );
     return;
   }
 
-  // Stale-while-revalidate for HTML/JS/CSS assets
-  event.respondWith(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.match(event.request).then((cachedResponse) => {
-        const fetchedResponse = fetch(event.request).then((networkResponse) => {
+  // Network-first for HTML navigations so UI updates show on first reload
+  if (event.request.mode === "navigate" || url.pathname.endsWith(".html") || url.pathname.endsWith("/")) {
+    event.respondWith(
+      fetch(event.request)
+        .then((networkResponse) => {
           if (networkResponse && networkResponse.status === 200) {
-            cache.put(event.request, networkResponse.clone());
+            const clone = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
           }
           return networkResponse;
-        }).catch(() => null);
+        })
+        .catch(() => caches.match(event.request).then((cached) => cached || caches.match("./index.html")))
+    );
+    return;
+  }
 
-        return cachedResponse || fetchedResponse;
-      });
-    })
+  // Stale-while-revalidate for other static assets
+  event.respondWith(
+    caches.open(CACHE_NAME).then((cache) =>
+      cache.match(event.request).then((cached) => {
+        const networkFetch = fetch(event.request)
+          .then((resp) => {
+            if (resp && resp.status === 200) cache.put(event.request, resp.clone());
+            return resp;
+          })
+          .catch(() => null);
+        return cached || networkFetch;
+      })
+    )
   );
 });

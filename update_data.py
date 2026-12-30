@@ -1,15 +1,23 @@
 import json
 import logging
+import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import List, Optional, Dict, Any
+from typing import Any, Dict, List, Optional
 
 import yaml
 from pydantic import BaseModel, Field
-from src.utils import parse_cr_number, parse_gmp_pct, parse_inr_number
-from src.sentiment import fetch_ipo_sentiment
+
+from src.analyzer import IPOMetrics, evaluate_ipo
 from src.ingest import fetch_live_ipo_telemetry, validate_dashboard_schema
-from src.analyzer import evaluate_ipo, IPOMetrics
+from src.sentiment import fetch_ipo_sentiment
+from src.utils import (
+    normalize_ipo_name,
+    parse_cr_number,
+    parse_gmp_amount,
+    parse_gmp_pct,
+    parse_inr_number,
+)
 
 # Configure logging
 logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
@@ -17,6 +25,7 @@ logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
 IST = timezone(timedelta(hours=5, minutes=30))
 DATA_PATH = Path("docs/data.json")
 HISTORY_PATH = Path("docs/history.json")
+TRACK_RECORD_PATH = Path("docs/track_record.json")
 RULES_PATH = Path("rules.yaml")
 
 
@@ -39,25 +48,34 @@ class IpoEntry(BaseModel):
     shares: int = 1
     max_day1_move: str
     close_date: str
+    countdown_target: Optional[str] = None
     allotment_date: str = "TBD"
     refund_date: str = "TBD"
     listing_date: str
+    upi_deadline: Optional[str] = None
+    upi_status: Optional[str] = None
     sub_total: str
     sub_qib: float = 0.0
     sub_nii: float = 0.0
     sub_retail: float = 0.0
     retail_odds: str = "TBD"
+    registrar: Optional[str] = None
+    allotment_status: Optional[str] = None
     allotment_url: Optional[str] = None
+    rhp_url: Optional[str] = None
     gmp_text: str = "₹0 (0%)"
+    gmp_amount: float = 0.0
     gmp_pct: float = 0.0
     gmp_profit: str = "₹0 / lot"
     gmp_warning: str = ""
-    pros: List[str] = []
-    cons: List[str] = []
+    pros: List[str] = Field(default_factory=list)
+    cons: List[str] = Field(default_factory=list)
     crowd_mood: str = "Neutral"
     sentiment_data: Dict[str, Any] = Field(default_factory=dict)
-    score_out_of_5: str = "3/5"
+    score_out_of_5: str = "0.0/5"
+    score_num: float = 0.0
     breakdown: Dict[str, float] = Field(default_factory=dict)
+    exit_guidance: str = ""
     fetched_at_ist: str = ""
     source_url: str = ""
     fetch_status: str = "ok"
@@ -71,7 +89,7 @@ class DashboardPayload(BaseModel):
     error_message: Optional[str] = None
     market_mood: str
     market_mood_plain: str
-    recent_listings: List[dict] = []
+    recent_listings: List[Dict[str, Any]] = Field(default_factory=list)
     ipos: List[IpoEntry]
 
 
@@ -87,12 +105,12 @@ def compute_verdict(ipo: dict, rules: dict) -> tuple[str, str]:
     gmp_pct = float(ipo.get("gmp_pct", 0.0))
     ofs_pct = int(ipo.get("ofs_pct", 0))
     size_cr = float(ipo.get("issue_size_cr", 999.0))
-    is_sme = ipo.get("is_sme", False)
+    is_sme = bool(ipo.get("is_sme", False))
 
     if is_sme:
-        if gmp_pct < 25.0:
+        if gmp_pct < s.get("sme_min_gmp_pct_watch", 25.0):
             return "SKIP / SME RISK", "red"
-        if qib >= 20.0 and gmp_pct >= 40.0:
+        if qib >= s.get("sme_min_qib_strong_apply", 20.0) and gmp_pct >= s.get("sme_min_gmp_pct_apply", 40.0):
             return "STRONG APPLY (SME)", "green"
         return "WATCH SME", "amber"
 
@@ -107,11 +125,68 @@ def compute_verdict(ipo: dict, rules: dict) -> tuple[str, str]:
     return "WAIT / SKIP", "amber"
 
 
-def append_history(payload: DashboardPayload) -> None:
-    history = []
-    if HISTORY_PATH.exists():
+def merge_live_ipos(existing_ipos: List[Dict[str, Any]], live_ipos: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Merge live-parsed subscription telemetry into existing IPO entries by normalized name."""
+    if not live_ipos:
+        return existing_ipos
+
+    by_key: Dict[str, Dict[str, Any]] = {}
+    for item in existing_ipos:
+        by_key[normalize_ipo_name(item.get("name", ""))] = item
+
+    for live in live_ipos:
+        key = normalize_ipo_name(live.get("name", ""))
+        if not key:
+            continue
+        if key in by_key:
+            target = by_key[key]
+            for field in ("sub_qib", "sub_nii", "sub_retail", "sub_total"):
+                if live.get(field) not in (None, "", 0, 0.0, "0.00x"):
+                    target[field] = live[field]
+            if live.get("issue_size_cr", 0.0) > 0 and not target.get("issue_size_cr"):
+                target["issue_size_cr"] = live["issue_size_cr"]
+                target["issue_size"] = f"₹{live['issue_size_cr']:.0f} Cr"
+            if live.get("close_date") and not target.get("close_date"):
+                target["close_date"] = live["close_date"]
+        else:
+            existing_ipos.append({
+                "name": live["name"],
+                "sector": "SME" if live.get("is_sme") else "Mainboard",
+                "is_sme": bool(live.get("is_sme", False)),
+                "verdict": "WAIT / SKIP",
+                "badge_color": "amber",
+                "verdict_locked": False,
+                "plain_reason": "Newly discovered from live subscription feed — review RHP before applying.",
+                "issue_size": f"₹{live.get('issue_size_cr', 0):.0f} Cr" if live.get("issue_size_cr") else "TBD",
+                "issue_size_cr": float(live.get("issue_size_cr", 0.0)),
+                "fresh_pct": 100,
+                "ofs_pct": 0,
+                "price_band": "TBD",
+                "cutoff_price": "₹0",
+                "lot_cost": "TBD",
+                "lot_cost_num": 0,
+                "shares": 1,
+                "max_day1_move": "5% Circuit" if live.get("is_sme") else "20% Max Move",
+                "close_date": live.get("close_date") or "TBD",
+                "listing_date": "TBD",
+                "sub_total": live.get("sub_total", "0.00x"),
+                "sub_qib": float(live.get("sub_qib", 0.0)),
+                "sub_nii": float(live.get("sub_nii", 0.0)),
+                "sub_retail": float(live.get("sub_retail", 0.0)),
+                "allotment_status": "Pending",
+            })
+            by_key[key] = existing_ipos[-1]
+
+    return existing_ipos
+
+
+def append_history(payload: DashboardPayload, history_path: Path = HISTORY_PATH) -> None:
+    history: List[Dict[str, Any]] = []
+    if history_path.exists():
         try:
-            history = json.loads(HISTORY_PATH.read_text(encoding="utf-8"))
+            history = json.loads(history_path.read_text(encoding="utf-8"))
+            if not isinstance(history, list):
+                history = []
         except json.JSONDecodeError:
             history = []
 
@@ -125,102 +200,177 @@ def append_history(payload: DashboardPayload) -> None:
                 "nii": i.sub_nii,
                 "retail": i.sub_retail,
                 "gmp_pct": i.gmp_pct,
+                "score_num": i.score_num,
                 "verdict": i.verdict,
             }
             for i in payload.ipos
         ],
     }
-    history.append(snapshot)
+
+    # Deduplicate consecutive identical timestamp or identical IPO telemetry snapshots
+    if history:
+        last = history[-1]
+        if last.get("timestamp_ist") == snapshot["timestamp_ist"]:
+            history[-1] = snapshot
+        else:
+            history.append(snapshot)
+    else:
+        history.append(snapshot)
+
     history = history[-500:]
-    HISTORY_PATH.parent.mkdir(parents=True, exist_ok=True)
-    HISTORY_PATH.write_text(json.dumps(history, indent=2, ensure_ascii=False), encoding="utf-8")
+    history_path.parent.mkdir(parents=True, exist_ok=True)
+    history_path.write_text(json.dumps(history, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
-def main() -> None:
+def sync_track_record(
+    recent_listings: List[Dict[str, Any]],
+    track_path: Path = TRACK_RECORD_PATH,
+) -> List[Dict[str, Any]]:
+    """Keep docs/track_record.json synchronized with docs/data.json recent_listings."""
+    if not recent_listings:
+        if track_path.exists():
+            try:
+                return json.loads(track_path.read_text(encoding="utf-8"))
+            except json.JSONDecodeError:
+                return []
+        return []
+
+    records: List[Dict[str, Any]] = []
+    for r in recent_listings:
+        issue_p = float(parse_inr_number(str(r.get("issue_price", ""))))
+        list_p = float(parse_inr_number(str(r.get("listing_price", ""))))
+        curr_raw = str(r.get("current_price", "")).replace(",", "").replace("₹", "").strip()
+        try:
+            curr_p = float(curr_raw) if curr_raw else list_p
+        except ValueError:
+            curr_p = list_p
+        list_pct = round(((list_p - issue_p) / issue_p) * 100.0, 1) if issue_p > 0 else 0.0
+        curr_pct = round(((curr_p - issue_p) / issue_p) * 100.0, 1) if issue_p > 0 else 0.0
+        records.append({
+            "name": r.get("name", ""),
+            "list_date": r.get("date", r.get("list_date", "")),
+            "issue_price": issue_p,
+            "listing_price": list_p,
+            "current_price": curr_p,
+            "verdict": r.get("previous_verdict", r.get("verdict", "WATCH")),
+            "gmp_day3_pct": float(r["trend"][1]) if isinstance(r.get("trend"), list) and len(r["trend"]) >= 2 else list_pct,
+            "actual_listing_pct": list_pct,
+            "current_gain_pct": curr_pct,
+            "trend": r.get("trend", [list_pct, list_pct, curr_pct]),
+            "hit": bool(r.get("good", list_pct > 0)),
+        })
+
+    track_path.parent.mkdir(parents=True, exist_ok=True)
+    track_path.write_text(json.dumps(records, indent=2, ensure_ascii=False), encoding="utf-8")
+    return records
+
+
+def main() -> int:
     now_ist = datetime.now(IST).strftime("%d %b %Y, %I:%M %p IST")
     rules = load_rules()
     telemetry = fetch_live_ipo_telemetry()
 
     try:
-        existing = {}
+        existing: Dict[str, Any] = {}
         if DATA_PATH.exists():
             try:
                 existing = json.loads(DATA_PATH.read_text(encoding="utf-8"))
-            except json.JSONDecodeError:
+            except json.JSONDecodeError as exc:
+                logging.error(f"Corrupt JSON in {DATA_PATH}: {exc}")
                 existing = {}
 
         if not existing or not validate_dashboard_schema(existing):
             logging.warning("Existing data.json missing or invalid schema. Initializing base structure.")
             existing = {
                 "last_updated_ist": now_ist,
-                "status": "live",
+                "status": telemetry.get("status", "live"),
                 "fetch_status": telemetry["fetch_status"],
                 "source_url": telemetry["source_url"],
                 "error_message": telemetry.get("error_message"),
                 "market_mood": "NEUTRAL",
                 "market_mood_plain": "Awaiting active market telemetry.",
                 "recent_listings": [],
-                "ipos": []
+                "ipos": [],
             }
 
         existing["last_updated_ist"] = now_ist
-        existing["status"] = "live"
+        existing["status"] = telemetry.get("status", "live")
         existing["fetch_status"] = telemetry["fetch_status"]
         existing["source_url"] = telemetry["source_url"]
         existing["error_message"] = telemetry.get("error_message")
+
+        existing["ipos"] = merge_live_ipos(existing.get("ipos", []), telemetry.get("ipos", []))
 
         for ipo in existing.get("ipos", []):
             if not ipo.get("lot_cost_num"):
                 ipo["lot_cost_num"] = parse_inr_number(ipo.get("lot_cost", ""))
             if not ipo.get("issue_size_cr"):
                 ipo["issue_size_cr"] = parse_cr_number(ipo.get("issue_size", ""))
-            
-            current_gmp = ipo.get("gmp_pct", 0.0)
-            if current_gmp == 0.0:
-                ipo["gmp_pct"] = parse_gmp_pct(ipo.get("gmp_text", ""))
 
-            # Fetch live sentiment & dynamic scoring
+            # Always re-parse GMP text when percentage is present so stale values do not freeze
+            parsed_gmp_pct = parse_gmp_pct(ipo.get("gmp_text", ""))
+            if parsed_gmp_pct != 0.0 or ipo.get("gmp_pct") is None:
+                ipo["gmp_pct"] = parsed_gmp_pct
+            ipo["gmp_amount"] = parse_gmp_amount(ipo.get("gmp_text", ""))
+
+            cutoff_price = float(parse_inr_number(ipo.get("cutoff_price", "")))
+            issue_price = cutoff_price if cutoff_price > 0 else float(
+                ipo.get("lot_cost_num", 0) / max(1, int(ipo.get("shares", 1)))
+            )
+
+            mood = "Neutral"
             try:
                 sent = fetch_ipo_sentiment(ipo.get("name", ""))
                 ipo["sentiment_data"] = sent
                 mood = sent.get("mood", "Neutral")
-                if sent.get("mentions", 0) > 0:
-                    ipo["crowd_mood"] = f"{mood} ({sent['mentions']} mentions)"
-                
-                # Evaluate via dynamic analyzer
+                ipo["crowd_mood"] = f"{mood} ({sent.get('mentions', 0)} mentions)"
+            except Exception as exc:
+                logging.warning(f"Sentiment fetch failed for {ipo.get('name')}: {exc}")
+
+            try:
                 metrics = IPOMetrics(
                     name=ipo.get("name", ""),
                     board="sme" if ipo.get("is_sme") else "mainboard",
-                    issue_price=float(ipo.get("lot_cost_num", 15000) / max(1, ipo.get("shares", 1))),
-                    gmp_pct=ipo["gmp_pct"],
+                    issue_price=issue_price,
+                    gmp=float(ipo.get("gmp_amount", 0.0)),
+                    gmp_pct=float(ipo.get("gmp_pct", 0.0)),
                     qib_subscription=float(ipo.get("sub_qib", 0.0)),
                     nii_subscription=float(ipo.get("sub_nii", 0.0)),
                     retail_subscription=float(ipo.get("sub_retail", 0.0)),
-                    lot_size=ipo.get("shares", 1),
-                    ofs_pct=ipo.get("ofs_pct", 0),
-                    issue_size_cr=ipo.get("issue_size_cr", 100.0),
-                    sentiment_mood=mood
+                    lot_size=max(1, int(ipo.get("shares", 1))),
+                    ofs_pct=int(ipo.get("ofs_pct", 0)),
+                    issue_size_cr=float(ipo.get("issue_size_cr", 0.0)),
+                    sentiment_mood=mood,
                 )
-                eval_res = evaluate_ipo(metrics)
+                eval_res = evaluate_ipo(metrics, rules=rules)
                 ipo["score_out_of_5"] = eval_res["score"]
+                ipo["score_num"] = eval_res["score_num"]
                 ipo["breakdown"] = eval_res["breakdown"]
-            except Exception as e:
-                logging.debug(f"Dynamic evaluation failed for {ipo.get('name')}: {e}")
+                ipo["exit_guidance"] = eval_res["exit_guidance"]
+                if not ipo.get("verdict_locked", False):
+                    ipo["verdict"] = eval_res["verdict"]
+                    ipo["badge_color"] = eval_res["badge_color"]
+            except Exception as exc:
+                logging.warning(f"Scoring failed for {ipo.get('name')}: {exc}")
+                if not ipo.get("verdict_locked", False):
+                    verdict, color = compute_verdict(ipo, rules)
+                    ipo["verdict"] = verdict
+                    ipo["badge_color"] = color
 
             ipo["fetched_at_ist"] = now_ist
             ipo["source_url"] = telemetry["source_url"]
             ipo["fetch_status"] = telemetry["fetch_status"]
 
-            if not ipo.get("verdict_locked", False):
-                verdict, color = compute_verdict(ipo, rules)
-                ipo["verdict"] = verdict
-                ipo["badge_color"] = color
-
         validated = DashboardPayload(**existing)
         DATA_PATH.parent.mkdir(parents=True, exist_ok=True)
         DATA_PATH.write_text(validated.model_dump_json(indent=2), encoding="utf-8")
         append_history(validated)
-        logging.info(f"Updated {DATA_PATH} and {HISTORY_PATH} at {now_ist} [fetch_status: {telemetry['fetch_status']}]")
+        sync_track_record(validated.recent_listings)
+        logging.info(
+            f"Updated {DATA_PATH}, {HISTORY_PATH}, and {TRACK_RECORD_PATH} "
+            f"at {now_ist} [fetch_status: {telemetry['fetch_status']}]"
+        )
+        return 0
     except Exception as exc:
         logging.error(f"Update failed ({exc}); safeguarding last-known-good {DATA_PATH}")
         if DATA_PATH.exists():
@@ -230,9 +380,10 @@ def main() -> None:
                 fallback["fetch_status"] = "failed"
                 fallback["error_message"] = str(exc)
                 DATA_PATH.write_text(json.dumps(fallback, indent=2, ensure_ascii=False), encoding="utf-8")
-            except:
-                pass
+            except (OSError, json.JSONDecodeError) as write_exc:
+                logging.error(f"Could not mark fallback stale: {write_exc}")
+        return 1
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
