@@ -1,5 +1,5 @@
 {
-  "last_updated_ist": "30 Dec 2026, 11:11 AM IST",
+  "last_updated_ist": "30 Dec 2026, 11:57 AM IST",
   "status": "live",
   "market_mood": "MIXED / CAREFUL",
   "market_mood_plain": "Good companies are going up on listing day, while weak or overpriced ones are opening almost flat.",
@@ -27,6 +27,7 @@
     {
       "name": "Oswal Cables",
       "sector": "Power Cables & Wires",
+      "is_sme": false,
       "verdict": "WAIT / SKIP",
       "badge_color": "amber",
       "verdict_locked": false,
@@ -50,8 +51,9 @@
       "sub_nii": 1.76,
       "sub_retail": 1.68,
       "retail_odds": "About 6 out of 10 get it (if retail stays ~1.7x)",
+      "allotment_url": null,
       "gmp_text": "₹2 (+1.9%)",
-      "gmp_pct": 0.0,
+      "gmp_pct": 1.9,
       "gmp_profit": "~₹282 profit / lot",
       "gmp_warning": "Very low extra profit right now. Wait for big buyers today.",
       "pros": [
@@ -69,6 +71,7 @@
     {
       "name": "Transline Technologies",
       "sector": "Tech & Surveillance",
+      "is_sme": false,
       "verdict": "SKIP FOR NOW",
       "badge_color": "red",
       "verdict_locked": false,
@@ -92,8 +95,9 @@
       "sub_nii": 9.12,
       "sub_retail": 2.24,
       "retail_odds": "About 4–5 out of 10 get it (at Day 2 levels)",
+      "allotment_url": null,
       "gmp_text": "₹4 (+1.5%)",
-      "gmp_pct": 0.0,
+      "gmp_pct": 1.5,
       "gmp_profit": "~₹224 profit / lot",
       "gmp_warning": "Falling from ₹18 down to ₹4 — risk is higher than reward.",
       "pros": [
@@ -110,6 +114,7 @@
     {
       "name": "Shriram Food Industry",
       "sector": "Rice & Food Products",
+      "is_sme": false,
       "verdict": "SKIP / SMALL CAP",
       "badge_color": "amber",
       "verdict_locked": false,
@@ -133,8 +138,9 @@
       "sub_nii": 11.14,
       "sub_retail": 1.37,
       "retail_odds": "High chance (~7 out of 10 so far)",
+      "allotment_url": null,
       "gmp_text": "₹3 (+5.3%)",
-      "gmp_pct": 0.0,
+      "gmp_pct": 5.3,
       "gmp_profit": "~₹780 profit / lot",
       "gmp_warning": "5% rule caps upside even if GMP stays strong.",
       "pros": [

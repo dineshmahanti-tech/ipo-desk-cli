@@ -1,11 +1,15 @@
 import json
-import re
+import logging
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import List, Optional
 
 import yaml
 from pydantic import BaseModel, Field
+from src.utils import parse_cr_number, parse_gmp_pct, parse_inr_number
+
+# Configure logging
+logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
 
 IST = timezone(timedelta(hours=5, minutes=30))
 DATA_PATH = Path("docs/data.json")
@@ -16,6 +20,7 @@ RULES_PATH = Path("rules.yaml")
 class IpoEntry(BaseModel):
     name: str
     sector: str = "Mainboard"
+    is_sme: bool = False
     verdict: str
     badge_color: str
     verdict_locked: bool = False
@@ -39,6 +44,7 @@ class IpoEntry(BaseModel):
     sub_nii: float = 0.0
     sub_retail: float = 0.0
     retail_odds: str = "TBD"
+    allotment_url: Optional[str] = None
     gmp_text: str = "₹0 (0%)"
     gmp_pct: float = 0.0
     gmp_profit: str = "₹0 / lot"
@@ -57,21 +63,6 @@ class DashboardPayload(BaseModel):
     ipos: List[IpoEntry]
 
 
-def parse_inr_number(text: str) -> int:
-    digits = re.sub(r"[^\d]", "", text or "")
-    return int(digits) if digits else 0
-
-
-def parse_cr_number(text: str) -> float:
-    match = re.search(r"(\d+(?:\.\d+)?)", text or "")
-    return float(match.group(1)) if match else 0.0
-
-
-def parse_gmp_pct(gmp_text: str) -> float:
-    match = re.search(r"\(([+-]?\d+(?:\.\d+)?)%\)", gmp_text or "")
-    return float(match.group(1)) if match else 0.0
-
-
 def load_rules() -> dict:
     if RULES_PATH.exists():
         return yaml.safe_load(RULES_PATH.read_text(encoding="utf-8")) or {}
@@ -84,6 +75,15 @@ def compute_verdict(ipo: dict, rules: dict) -> tuple[str, str]:
     gmp_pct = float(ipo.get("gmp_pct", 0.0))
     ofs_pct = int(ipo.get("ofs_pct", 0))
     size_cr = float(ipo.get("issue_size_cr", 999.0))
+    is_sme = ipo.get("is_sme", False)
+
+    # SME specific logic: High risk, higher thresholds
+    if is_sme:
+        if gmp_pct < 25.0:
+            return "SKIP / SME RISK", "red"
+        if qib >= 20.0 and gmp_pct >= 40.0:
+            return "STRONG APPLY (SME)", "green"
+        return "WATCH SME", "amber"
 
     if size_cr < s.get("small_cap_circuit_cr", 250.0) and gmp_pct < s.get("min_gmp_pct_apply", 15.0):
         return "SKIP / SMALL CAP", "amber"
@@ -129,6 +129,10 @@ def main() -> None:
     rules = load_rules()
 
     try:
+        if not DATA_PATH.exists():
+            logging.warning(f"{DATA_PATH} not found. Creating a minimal one.")
+            DATA_PATH.write_text(json.dumps({"last_updated_ist": now_ist, "status": "stale", "market_mood": "NEUTRAL", "market_mood_plain": "", "ipos": []}), encoding="utf-8")
+
         existing = json.loads(DATA_PATH.read_text(encoding="utf-8"))
         existing["last_updated_ist"] = now_ist
         existing["status"] = "live"
@@ -138,7 +142,10 @@ def main() -> None:
                 ipo["lot_cost_num"] = parse_inr_number(ipo.get("lot_cost", ""))
             if not ipo.get("issue_size_cr"):
                 ipo["issue_size_cr"] = parse_cr_number(ipo.get("issue_size", ""))
-            if ipo.get("gmp_pct") is None:
+            
+            # FIX: Only use existing gmp_pct if it's non-zero. Otherwise, re-parse from text.
+            current_gmp = ipo.get("gmp_pct", 0.0)
+            if current_gmp == 0.0:
                 ipo["gmp_pct"] = parse_gmp_pct(ipo.get("gmp_text", ""))
 
             if not ipo.get("verdict_locked", False):
@@ -149,13 +156,16 @@ def main() -> None:
         validated = DashboardPayload(**existing)
         DATA_PATH.write_text(validated.model_dump_json(indent=2), encoding="utf-8")
         append_history(validated)
-        print(f"OK: Updated {DATA_PATH} and {HISTORY_PATH} at {now_ist}")
+        logging.info(f"Updated {DATA_PATH} and {HISTORY_PATH} at {now_ist}")
     except Exception as exc:
-        print(f"WARN: Update failed ({exc}); preserving last-known-good {DATA_PATH}")
+        logging.error(f"Update failed ({exc}); preserving last-known-good {DATA_PATH}")
         if DATA_PATH.exists():
-            fallback = json.loads(DATA_PATH.read_text(encoding="utf-8"))
-            fallback["status"] = "stale"
-            DATA_PATH.write_text(json.dumps(fallback, indent=2, ensure_ascii=False), encoding="utf-8")
+            try:
+                fallback = json.loads(DATA_PATH.read_text(encoding="utf-8"))
+                fallback["status"] = "stale"
+                DATA_PATH.write_text(json.dumps(fallback, indent=2, ensure_ascii=False), encoding="utf-8")
+            except:
+                pass
 
 
 if __name__ == "__main__":
