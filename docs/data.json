@@ -1,6 +1,9 @@
 {
-  "last_updated_ist": "30 Dec 2026, 02:46 PM IST",
+  "last_updated_ist": "30 Dec 2026, 03:15 PM IST",
   "status": "live",
+  "fetch_status": "ok",
+  "source_url": "https://www.chittorgarh.com/report/ipo-subscription-status-live/21/",
+  "error_message": null,
   "market_mood": "MIXED / CAREFUL",
   "market_mood_plain": "Good companies are going up on listing day, while weak or overpriced ones are opening almost flat.",
   "recent_listings": [
@@ -122,16 +125,27 @@
             "url": "https://news.google.com/rss/articles/CBMi4wFBVV95cUxNYzd4TXZQUFhLVFh6M0tKQlZiU19RcnRFTjN2Q0x6WWVGRlF0anU3aWFpNlNNa3ZhUXhtb3hadUR6R0l1Sl9mRGdJdG1TVjQtZjNacmRfSVBVZW1QSlpPSGR4TjNOQU5lMHo3RXhQb05vY2c2WFJZQXhNVTRlcWhrNGdxeUxwWTZza2dlOGZCeW9DeXRSN0NMWnJySmNNU3lVc21sWlBsbEFheUJoNmFseWdGZWJWcG90QUtNdEFrcHlva3F4SWlORlNXcGgxcWVvanhQQXJETG04NkZOZ19iLVRFaw?oc=5"
           },
           {
-            "title": "Monomark Engineering (India) Ltd. IPO - The Economic Times",
-            "url": "https://news.google.com/rss/articles/CBMimgFBVV95cUxPQ2tQeHpieXcwX0tOdjJ1eWVNZHhpUFFDTXo0SFRfekthc2E5WDJVOHd2ZGVKa2p0RDRDaVNaTGNNQWlrLUk5akhPSEJCNW1QZjc5czQxYmlYcTc4cHpfN2hFZFZBcjQ2U183dU9iT1dEeGZTLXR6QUpsMTlxTV9wTUVpNDBxbkJQM2pMdXNhS09VVXB0dVZYbDBn?oc=5"
-          },
-          {
             "title": "Indian Initial Public Offerings: GMP Favors Mainboard IPOs - Multibagg AI",
             "url": "https://news.google.com/rss/articles/CBMipwFBVV95cUxPOU9YanpnV1Q4VzNNVk5aQXl4NDJOdUlIZkMwcnJjUTRiQzAyMjUyejY5TkhDR0hTbVhpcS1kanlZcGwwV1RkRDVQZzZLdndkN0VCMzg0MXJDb1YxbG1ZSnpuYzdlREtWMmtUMFRZWWk3RGxzTDBXY1dJaGNpNkZrNVFDdncyNjk3U3l4cnptenhVaEVNeG5lU2U5YW95VG5uT3BhLUlaQQ?oc=5"
+          },
+          {
+            "title": "Susan Electricals India IPO Review GMP Price Band Dates and Analysis - IndiaIPO",
+            "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE1GXzlNVEZ2ZlY4elBtSHJjMHllY2MyNnZfaUE4R1ltWlZYQndNcWFUanlqM1dBTlhYNE04WEVPbFY3bTlvSEZkeXNmczEyclZjeS0xTHpUT0xWV2t0U0VDV1BNNUxld2lVSXEwQmd3?oc=5"
           }
         ],
         "summary": "Opinions are divided; investors are weighing growth potential against pricing risks."
-      }
+      },
+      "score_out_of_5": "2/5",
+      "breakdown": {
+        "gmp": 0.0,
+        "qib": 0.0,
+        "nii": 0.0,
+        "retail": 1.0,
+        "sentiment": 0.5
+      },
+      "fetched_at_ist": "30 Dec 2026, 03:15 PM IST",
+      "source_url": "https://www.chittorgarh.com/report/ipo-subscription-status-live/21/",
+      "fetch_status": "ok"
     },
     {
       "name": "Transline Technologies",
@@ -188,12 +202,23 @@
             "url": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxPQmUtb2p3Qjg3NmdQNnI5enMtUFhhY0xlWUIzTldXdnE0R1BwQTF2MF9jeEc2ZzdFWWRLZFFqNmVIdG5wdGtmRlZxaFZtTGRuaEFCVWpPQ2otU0NHM09oNGIzVWJOWU4ybDZzSHUzbnhraFNQYTFtX1JzTXk5RDF3c3QzbmFnbndMRXNXTG9kTW1OUWY2T1ViYklVNjg5ZjQ0Q0V5Y09YVFVQZw?oc=5"
           },
           {
-            "title": "Dove Soft IPO Date, Price Band, GMP, Subscription & Allotment - IndiaIPO",
-            "url": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE8zOEtyUzN6dWxtX3F4QmYwUmE3VE14Vm1HdGIzTEtWZVlwakwtVThLeFJRUnR5ZmV4emJFaDFWYmppSzJyYTVMMnJZa2R0bllRRHhremFiTWdncVk?oc=5"
+            "title": "Exato Technologies IPO Subscription Status: Subscribed 947.21x - IPO Watch",
+            "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE16TkZvSE5GY3pXWDU3NG1MSHRfR2RfWW9DUms2M3pDaVotbVo0enlrRU1OVVZBNUlYQ09Ma3o1ZGk0bUQzcXRlUFlQVmRib3dJeklhRWw0Z2FxbUJzbW8zTVk4QzRJMW52Sy0wSUtSLTc?oc=5"
           }
         ],
         "summary": "Opinions are divided; investors are weighing growth potential against pricing risks."
-      }
+      },
+      "score_out_of_5": "2/5",
+      "breakdown": {
+        "gmp": 0.0,
+        "qib": 0.0,
+        "nii": 0.5,
+        "retail": 1.0,
+        "sentiment": 0.0
+      },
+      "fetched_at_ist": "30 Dec 2026, 03:15 PM IST",
+      "source_url": "https://www.chittorgarh.com/report/ipo-subscription-status-live/21/",
+      "fetch_status": "ok"
     },
     {
       "name": "Shriram Food Industry",
@@ -235,13 +260,37 @@
         "High minimum lot commitment (₹1.6L)",
         "Low GMP for SME category"
       ],
-      "crowd_mood": "Neutral (0 mentions)",
+      "crowd_mood": "Mixed (5 mentions)",
       "sentiment_data": {
-        "mood": "Neutral",
-        "mentions": 0,
-        "sources": [],
-        "summary": "No recent chatter found — awaiting broader market discussion."
-      }
+        "mood": "Mixed",
+        "mentions": 5,
+        "sources": [
+          {
+            "title": "Sillverton Industries Ltd. IPO – Date, Price, Review, Details and RHP - Multibagg AI",
+            "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE5LeGl6UThRbFBoYjZ4QXY4czdva0lZTjFnejBoNE5HR0lkLW9Wc1J6a2dtZlhhZllKbnl4SDZNZmFmUEhHVWxCdjJSdDE3QUQyeHVjQkl3TzJ0NDJUM0MyQzluRTZPenZVdXoyMlRSSXM?oc=5"
+          },
+          {
+            "title": "Farm Peace IPO GMP Today, Expected Listing Gain & Price Band - IndiaIPO",
+            "url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE1WRmFFOUk4bWZDUWxnRUNQV0ZVd1dlMXFoMWpheDctSkNLbzVraUhTVGJabk02M0s4WVFWLURLUHVxTXJTemxYc3N2YnBSWWY3UzNwR19IT3hZdW5XVW5nR2ZUajZkQWJ6?oc=5"
+          },
+          {
+            "title": "Sunsky Logistics IPO Date, Review, Price, Allotment Details - IPO Watch",
+            "url": "https://news.google.com/rss/articles/CBMiXkFVX3lxTE1TdXNPRzdRWmdwNWR5U0NKRVY4ZnpxQ1h4eWhuT2QyZXRmeEZnQ2N2ZzZVaThkSFVkQk9NUnc5N3l5dmNOR2JMQWxFWHVUYWtXdWxMdXVsR1R6NC1LZEE?oc=5"
+          }
+        ],
+        "summary": "Opinions are divided; investors are weighing growth potential against pricing risks."
+      },
+      "score_out_of_5": "4/5",
+      "breakdown": {
+        "gmp": 0.0,
+        "qib": 1.0,
+        "nii": 1.0,
+        "retail": 1.0,
+        "sentiment": 0.5
+      },
+      "fetched_at_ist": "30 Dec 2026, 03:15 PM IST",
+      "source_url": "https://www.chittorgarh.com/report/ipo-subscription-status-live/21/",
+      "fetch_status": "ok"
     }
   ]
 }
