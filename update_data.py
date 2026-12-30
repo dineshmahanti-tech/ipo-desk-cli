@@ -1,6 +1,6 @@
 import json
-import os
-from datetime import datetime, timezone, timedelta
+import re
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import List, Optional
 
@@ -18,6 +18,7 @@ class IpoEntry(BaseModel):
     sector: str = "Mainboard"
     verdict: str
     badge_color: str
+    verdict_locked: bool = False
     plain_reason: str
     issue_size: str
     issue_size_cr: float = 0.0
@@ -26,7 +27,7 @@ class IpoEntry(BaseModel):
     price_band: str
     cutoff_price: str
     lot_cost: str
-    lot_cost_num: int = 15000
+    lot_cost_num: int = 0
     shares: int = 1
     max_day1_move: str
     close_date: str
@@ -56,11 +57,6 @@ class DashboardPayload(BaseModel):
     ipos: List[IpoEntry]
 
 
-def load_rules() -> dict:
-    if RULES_PATH.exists():
-        return yaml.safe_load(RULES_PATH.read_text(encoding="utf-8")) or {}
-    return {"scoring": {}}
-
 def parse_inr_number(text: str) -> int:
     digits = re.sub(r"[^\d]", "", text or "")
     return int(digits) if digits else 0
@@ -74,6 +70,12 @@ def parse_cr_number(text: str) -> float:
 def parse_gmp_pct(gmp_text: str) -> float:
     match = re.search(r"\(([+-]?\d+(?:\.\d+)?)%\)", gmp_text or "")
     return float(match.group(1)) if match else 0.0
+
+
+def load_rules() -> dict:
+    if RULES_PATH.exists():
+        return yaml.safe_load(RULES_PATH.read_text(encoding="utf-8")) or {}
+    return {"scoring": {}}
 
 
 def compute_verdict(ipo: dict, rules: dict) -> tuple[str, str]:
@@ -117,7 +119,6 @@ def append_history(payload: DashboardPayload) -> None:
         ],
     }
     history.append(snapshot)
-    # Keep the last ~500 snapshots so the repo stays lightweight
     history = history[-500:]
     HISTORY_PATH.parent.mkdir(parents=True, exist_ok=True)
     HISTORY_PATH.write_text(json.dumps(history, indent=2, ensure_ascii=False), encoding="utf-8")
@@ -128,19 +129,22 @@ def main() -> None:
     rules = load_rules()
 
     try:
-        # Read existing data.json as baseline (safe fallback until live adapters are wired)
         existing = json.loads(DATA_PATH.read_text(encoding="utf-8"))
         existing["last_updated_ist"] = now_ist
         existing["status"] = "live"
 
-        # Normalize & score each IPO deterministically
         for ipo in existing.get("ipos", []):
-            ipo.setdefault("issue_size_cr", 435.0 if "435" in ipo.get("issue_size", "") else (150.0 if "150" in ipo.get("issue_size", "") else 429.0))
-            ipo.setdefault("lot_cost_num", 14946 if "14,946" in ipo.get("lot_cost", "") else 14840)
-            verdict, color = compute_verdict(ipo, rules)
-            # Only override if verdict wasn't manually locked
-            ipo["verdict"] = verdict
-            ipo["badge_color"] = color
+            if not ipo.get("lot_cost_num"):
+                ipo["lot_cost_num"] = parse_inr_number(ipo.get("lot_cost", ""))
+            if not ipo.get("issue_size_cr"):
+                ipo["issue_size_cr"] = parse_cr_number(ipo.get("issue_size", ""))
+            if ipo.get("gmp_pct") is None:
+                ipo["gmp_pct"] = parse_gmp_pct(ipo.get("gmp_text", ""))
+
+            if not ipo.get("verdict_locked", False):
+                verdict, color = compute_verdict(ipo, rules)
+                ipo["verdict"] = verdict
+                ipo["badge_color"] = color
 
         validated = DashboardPayload(**existing)
         DATA_PATH.write_text(validated.model_dump_json(indent=2), encoding="utf-8")
