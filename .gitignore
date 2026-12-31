@@ -49,6 +49,7 @@ coverage.xml
 *.py.cover
 *.lcov
 .hypothesis/
+.wrangler/
 .pytest_cache/
 cover/
 
