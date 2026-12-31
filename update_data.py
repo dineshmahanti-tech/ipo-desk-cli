@@ -165,6 +165,7 @@ class DashboardPayload(BaseModel):
     market_mood_plain: str
     summary: Dict[str, Any] = Field(default_factory=dict)
     recent_listings: List[Dict[str, Any]] = Field(default_factory=list)
+    agent_meta: Dict[str, Any] = Field(default_factory=dict)
     ipos: List[IpoEntry]
 
 
@@ -690,6 +691,28 @@ def main() -> int:
         alerts_sent = dispatch_alerts(existing["ipos"], meta=meta, now_ist=now_dt)
         meta["last_alerts_count"] = len(alerts_sent)
         meta["nifty_5d_pct"] = nifty_5d
+
+        # Stateful autonomous IPO agent (change-gated, max 4 LLM calls/run, deterministic fallback)
+        from src.ipo_agent import run_ipo_agent
+        agent_state_path = DATA_PATH.parent / "last_agent_state.json"
+        prev_agent_state = None
+        if agent_state_path.exists():
+            try:
+                prev_agent_state = json.loads(agent_state_path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                prev_agent_state = None
+        agent_meta, next_agent_state = run_ipo_agent(
+            existing["ipos"],
+            meta=meta,
+            track_records=track_records,
+            prev_state=prev_agent_state,
+            now_ist=now_dt,
+            max_calls=4,
+        )
+        meta["agent_meta"] = agent_meta
+        existing["agent_meta"] = agent_meta
+        atomic_write_json(agent_state_path, next_agent_state)
+
         validated = DashboardPayload(**existing)
         save_backup(DATA_PATH)
         save_backup(META_PATH)

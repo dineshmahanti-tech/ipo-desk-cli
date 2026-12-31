@@ -1338,6 +1338,14 @@
           <div><strong>Active Model:</strong> ${escapeHtml(m.model_used || 'Fallback (deterministic rules)')}</div>
           <div><strong>Last Attempt (IST):</strong> ${escapeHtml(lastAttempt)}</div>
           <div><strong>Last Success (IST):</strong> ${escapeHtml(lastSuccess)}</div>
+          ${(() => {
+            const am = dashboardData?.agent_meta || m.agent_meta || {};
+            if (!am.last_run_ist) return '';
+            return `<div class="pt-1 border-t border-indigo-500/20 mt-1 space-y-0.5 text-[11px]">
+              <div><strong>Agent Gate:</strong> ${am.changed ? 'Triggered' : '0-token skip (unchanged)'} · Calls: ${Number(am.calls_used || 0)}/${Number(am.budget_cap || 4)} · Saved Runs: ${Number(am.tokens_saved_runs || 0)}</div>
+              ${am.health_diagnosis ? `<div class="text-amber-700 dark:text-amber-300"><strong>Doctor:</strong> ${escapeHtml(am.health_diagnosis)}</div>` : ''}
+            </div>`;
+          })()}
           ${m.ai_last_reason ? `<div class="text-[11px] opacity-80 break-all">${escapeHtml(m.ai_last_reason)}</div>` : ''}
         </div>
         <div class="p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 text-[10px] text-slate-500 dark:text-slate-400">
