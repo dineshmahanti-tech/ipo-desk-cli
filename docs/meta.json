@@ -1,11 +1,11 @@
 {
-  "last_run_ist": "31 Dec 2026, 09:42 PM IST",
+  "last_run_ist": "31 Dec 2026, 10:12 PM IST",
   "fetch_status": "ok",
   "source_url": "https://ipoji.com/ipo-subscription-status",
   "error_message": null,
   "invariant_warnings_count": 0,
-  "ai_status": "ok",
-  "ai_last_reason": "",
+  "ai_status": "skipped",
+  "ai_last_reason": "cooldown_active",
   "ai_last_run_ist": "31 Dec 2026, 09:42 PM IST",
   "ai_provider": "gemini:gemini-3.1-flash-lite",
   "ai_top_pick": "None",
@@ -97,7 +97,7 @@
   "ai_last_fingerprint": "11864b885037c677",
   "model_used": "gemini-3.1-flash-lite",
   "last_alerted_state": {
-    "ai_status": "ok",
+    "ai_status": "skipped",
     "gmp_zero": false,
     "ipos": {
       "oswal cables": {
@@ -126,7 +126,7 @@
       }
     }
   },
-  "last_alerted_state_hash": "6e5ac5fcea6f0840",
+  "last_alerted_state_hash": "e1dc212812100447",
   "community_cache": {
     "oswal cables": {
       "bullish": [],
@@ -162,13 +162,13 @@
     }
   },
   "agent_meta": {
-    "last_run_ist": "31 Dec 2026, 09:42 PM IST",
+    "last_run_ist": "31 Dec 2026, 10:12 PM IST",
     "state_hash": "8dea1193b326c978",
     "changed": false,
     "change_reasons": [],
     "budget_cap": 4,
     "calls_used": 0,
-    "tokens_saved_runs": 13,
+    "tokens_saved_runs": 14,
     "provider_used": "gemini:gemini-3.1-flash-lite",
     "model_used": "gemini-3.1-flash-lite",
     "ai_status": "skipped_unchanged",
