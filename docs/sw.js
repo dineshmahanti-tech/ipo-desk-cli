@@ -1,4 +1,4 @@
-const CACHE_NAME = "ipo-desk-v4";
+const CACHE_NAME = "ipo-desk-v5";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -60,7 +60,7 @@ self.addEventListener("fetch", (event) => {
           return networkResponse;
         })
         .catch(() =>
-          caches.match(url.pathname).then((cached) => {
+          caches.match(url.pathname, { ignoreSearch: true }).then((cached) => {
             if (cached) return withStaleHeader(cached);
             return new Response(
               JSON.stringify({
@@ -79,10 +79,10 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Network-first for HTML navigations so UI updates show on first reload
+  // Network-first (no-store) for HTML navigations so UI updates show on first reload
   if (event.request.mode === "navigate" || url.pathname.endsWith(".html") || url.pathname.endsWith("/")) {
     event.respondWith(
-      fetch(event.request)
+      fetch(event.request, { cache: "no-store" })
         .then((networkResponse) => {
           if (networkResponse && networkResponse.status === 200) {
             const clone = networkResponse.clone();
