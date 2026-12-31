@@ -12,29 +12,65 @@
   <meta name="twitter:card" content="summary" />
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#10b981" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script>
     tailwind.config = {
       darkMode: 'class',
-      theme: { extend: { fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] } } }
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace']
+          }
+        }
+      }
     }
   </script>
   <style>
-    @keyframes pulseDot { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
-    .live-dot { animation: pulseDot 1.6s infinite; }
-    .glass { background: rgba(255, 255, 255, 0.94); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
-    .dark .glass { background: rgba(15, 23, 42, 0.9); }
-    .glass-card { background: rgba(255, 255, 255, 0.97); border: 1px solid rgba(15, 23, 42, 0.08); }
-    .dark .glass-card { background: rgba(30, 41, 59, 0.78); border: 1px solid rgba(255, 255, 255, 0.08); }
+    :root { --bg-light: #f4f6f9; --card-light: rgba(255,255,255,0.92); --line-light: rgba(15,23,42,0.08); }
+    html.dark body {
+      background:
+        radial-gradient(900px 420px at 50% -120px, rgba(16, 185, 129, 0.14), transparent 70%),
+        radial-gradient(650px 300px at 90% 10%, rgba(99, 102, 241, 0.08), transparent 65%),
+        #07090d;
+    }
+    html:not(.dark) body {
+      background:
+        radial-gradient(900px 380px at 50% -140px, rgba(16, 185, 129, 0.12), transparent 70%),
+        var(--bg-light);
+    }
+    @keyframes pulseDot { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(0.85); } }
+    .live-dot { animation: pulseDot 1.8s ease-in-out infinite; }
+    .glass { background: rgba(255, 255, 255, 0.86); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
+    .dark .glass { background: rgba(11, 14, 20, 0.78); }
+    .glass-card {
+      background: var(--card-light);
+      border: 1px solid var(--line-light);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .dark .glass-card {
+      background: rgba(16, 20, 28, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.065);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 8px 30px -18px rgba(0, 0, 0, 0.8);
+    }
+    .glass-card:hover { border-color: rgba(16, 185, 129, 0.38); }
+    .ipo-card:hover { transform: translateY(-2px); box-shadow: 0 14px 34px -18px rgba(16, 185, 129, 0.25); }
     #toast { transition: opacity 0.2s ease, transform 0.2s ease; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    .term-help { border-bottom: 1px dotted rgba(148, 163, 184, 0.7); cursor: help; }
+    .term-help { border-bottom: 1px dotted rgba(148, 163, 184, 0.65); cursor: help; }
     #term-tooltip { transition: opacity 0.14s ease; }
-    .tabular-nums { font-variant-numeric: tabular-nums; }
-    @keyframes skelPulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 0.9; } }
+    .tabular-nums { font-variant-numeric: tabular-nums; font-family: "JetBrains Mono", ui-monospace, monospace; }
+    .score-ring-arc { transition: stroke-dashoffset 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes skelPulse { 0%, 100% { opacity: 0.4; } 50% { opacity: 0.85; } }
     .skel-card { animation: skelPulse 1.4s ease-in-out infinite; }
+    @keyframes sheetUp { from { opacity: 0; transform: translateY(18px) scale(0.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    .modal-sheet { animation: sheetUp 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
     html, body { overflow-x: hidden; max-width: 100vw; }
   </style>
 </head>
@@ -45,34 +81,35 @@
     <!-- Sync Health Banner -->
     <div id="sync-banner" class="hidden mb-4 rounded-2xl px-4 py-3 text-xs font-semibold border flex items-center justify-between gap-3"></div>
 
-    <!-- Header -->
-    <header class="glass rounded-2xl p-5 mb-5 shadow-xl border border-slate-200 dark:border-slate-800">
-      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-        <div>
-          <div class="flex items-center gap-2 mb-1">
-            <span id="sync-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 live-dot"></span>
-            <button type="button" onclick="openHealthModal()" id="sync-label" class="text-xs font-semibold tracking-wider uppercase text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer">Mainboard &amp; SME IPO Terminal</button>
+    <!-- Slim Sticky Command Header -->
+    <header class="sticky top-2 z-30 glass rounded-2xl px-4 py-3 mb-4 border border-slate-200/80 dark:border-white/[0.07] shadow-lg">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-slate-950 font-black text-sm shrink-0 shadow-sm">₹</div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white truncate">IPO Desk</h1>
+              <span id="sync-dot" class="w-2 h-2 rounded-full bg-emerald-400 live-dot shrink-0"></span>
+              <button type="button" onclick="openHealthModal()" id="sync-label" class="hidden sm:inline text-[10px] font-bold tracking-wider uppercase text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer">Live</button>
+            </div>
+            <p class="text-[10px] text-slate-500 dark:text-slate-400 truncate">Mainboard &amp; SME · EV/PAN · AllotHub · Grounded AI</p>
           </div>
-          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">IPO Desk Terminal</h1>
-          <p class="text-slate-500 dark:text-slate-400 text-xs sm:text-sm mt-1">Multi-factor scoring · EV/PAN · AllotHub · Grounded AI Agent</p>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2.5">
-          <button type="button" onclick="openAlertsModal()" class="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2 text-xs font-bold hover:border-emerald-400 transition cursor-pointer">
-            🔔 Alerts
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button type="button" onclick="openHealthModal()" class="hidden md:flex flex-col items-end bg-slate-100/80 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.07] rounded-xl px-3 py-1.5 text-[10px] hover:border-emerald-400/50 transition cursor-pointer">
+            <span id="freshness-pill" class="font-bold text-emerald-500 tabular-nums"></span>
+            <span id="updated-at" class="font-semibold text-slate-700 dark:text-slate-300">Loading...</span>
           </button>
-          <button type="button" onclick="toggleTheme()" class="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2 text-xs font-bold hover:border-emerald-400 transition cursor-pointer">
-            <span id="theme-icon">🌙</span> <span id="theme-text">Dark</span>
-          </button>
-          <button type="button" onclick="openHealthModal()" class="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2 text-xs text-left hover:border-emerald-400 transition cursor-pointer">
-            <div class="text-[10px] text-slate-500 flex items-center justify-between gap-2"><span>Last Sync (IST)</span><span id="freshness-pill" class="font-bold"></span></div>
-            <div id="updated-at" class="font-bold text-slate-800 dark:text-slate-200">Loading...</div>
+          <button type="button" onclick="openAlertsModal()" title="Alerts" class="w-9 h-9 rounded-xl bg-slate-100/80 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.07] flex items-center justify-center text-sm hover:border-emerald-400/50 transition cursor-pointer">🔔</button>
+          <button type="button" onclick="toggleTheme()" title="Toggle Theme" class="h-9 px-2.5 rounded-xl bg-slate-100/80 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.07] flex items-center gap-1 text-xs font-bold hover:border-emerald-400/50 transition cursor-pointer">
+            <span id="theme-icon">🌙</span><span id="theme-text" class="hidden sm:inline">Dark</span>
           </button>
         </div>
       </div>
 
-      <!-- Executive Summary Strip -->
-      <div id="summary-strip" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 mt-4 pt-4 border-t border-slate-200 dark:border-slate-800 text-xs"></div>
+      <!-- Compact Executive KPI Strip -->
+      <div id="summary-strip" class="grid grid-cols-3 lg:grid-cols-6 gap-2 mt-3 pt-3 border-t border-slate-200/70 dark:border-white/[0.06] text-xs"></div>
     </header>
 
     <!-- Desktop Tab Navigation -->
@@ -283,10 +320,11 @@
     <button type="button" data-tab-btn="apps" class="tab-btn flex flex-col items-center gap-0.5 text-slate-500"><span>💼</span>Apps</button>
   </nav>
 
-  <!-- IPO Detail Modal -->
-  <div id="ipo-modal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md hidden flex items-center justify-center p-4" onclick="if (event.target === this) closeModal()">
-    <div class="glass border border-slate-300 dark:border-slate-700 rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl relative">
-      <button type="button" onclick="closeModal()" class="absolute top-5 right-5 w-8 h-8 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-900 dark:text-white flex items-center justify-center hover:bg-rose-500 hover:text-white transition cursor-pointer font-bold">✕</button>
+  <!-- IPO Detail Modal / Mobile Bottom Sheet -->
+  <div id="ipo-modal" class="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-md hidden flex items-end sm:items-center justify-center sm:p-4" onclick="if (event.target === this) closeModal()">
+    <div class="modal-sheet glass border border-slate-200 dark:border-white/10 rounded-t-3xl sm:rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl relative">
+      <div class="w-10 h-1 rounded-full bg-slate-400/40 mx-auto mb-3 sm:hidden"></div>
+      <button type="button" onclick="closeModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-200/80 dark:bg-white/10 text-slate-900 dark:text-white flex items-center justify-center hover:bg-rose-500 hover:text-white transition cursor-pointer font-bold">✕</button>
       <div id="modal-content"></div>
     </div>
   </div>
@@ -803,11 +841,23 @@
         ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/25">${escapeHtml(ipo.smart_money_signal)}</span>`
         : '';
 
+      const scoreVal = Math.max(0, Math.min(5, getScoreNum(ipo)));
+      const ringCircum = 94.25;
+      const ringOffset = (ringCircum * (1 - scoreVal / 5)).toFixed(1);
+      const ringStroke = ipo.badge_color === 'green' ? '#10b981' : (ipo.badge_color === 'red' ? '#f43f5e' : '#f59e0b');
+      const scoreRingSvg = `<div class="relative w-10 h-10 shrink-0 flex items-center justify-center" title="Score ${scoreVal.toFixed(1)}/5">
+        <svg class="w-10 h-10 -rotate-90" viewBox="0 0 36 36">
+          <circle cx="18" cy="18" r="15" fill="none" stroke="currentColor" class="text-slate-200 dark:text-white/10" stroke-width="3" />
+          <circle cx="18" cy="18" r="15" fill="none" stroke="${ringStroke}" stroke-width="3" stroke-linecap="round" stroke-dasharray="${ringCircum}" stroke-dashoffset="${ringOffset}" class="score-ring-arc" />
+        </svg>
+        <span class="absolute tabular-nums text-[10px] font-extrabold">${scoreVal.toFixed(1)}</span>
+      </div>`;
+
       return `
-        <div data-ipo-card="${escapeHtml(ipo.name)}" class="glass-card rounded-2xl p-5 flex flex-col justify-between hover:border-emerald-500/50 transition cursor-pointer shadow-lg relative ${isClosed ? 'opacity-95' : ''}">
-          <button type="button" data-track-ipo="${escapeHtml(ipo.name)}" class="absolute top-4 right-4 text-lg cursor-pointer ${isTracked ? 'text-amber-400' : 'text-slate-400 hover:text-amber-400'}">${isTracked ? '★' : '☆'}</button>
+        <div data-ipo-card="${escapeHtml(ipo.name)}" class="ipo-card glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between cursor-pointer relative ${isClosed ? 'opacity-95' : ''}">
+          <button type="button" data-track-ipo="${escapeHtml(ipo.name)}" class="absolute top-3.5 right-3.5 text-base cursor-pointer ${isTracked ? 'text-amber-400' : 'text-slate-400 hover:text-amber-400'}">${isTracked ? '★' : '☆'}</button>
           <div>
-            <div class="flex items-center gap-1.5 flex-wrap mb-1.5 pr-6">
+            <div class="flex items-center gap-1.5 flex-wrap mb-2 pr-6">
               ${boardBadge}
               ${(() => {
                 const sec = String(ipo.sector || '').trim();
@@ -819,13 +869,12 @@
               ${ipo.is_late_surge ? `<span class="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">⚡ Late QIB Surge</span>` : ''}
               ${isClosed ? `<span class="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-slate-500/15 text-slate-600 dark:text-slate-300 border border-slate-500/30">Closed</span>` : ''}
             </div>
-            <div class="flex items-center justify-between gap-2 mb-2">
-              <h3 class="text-base font-extrabold text-slate-900 dark:text-white truncate">${escapeHtml(ipo.name)}</h3>
-              ${miniSparklineSvg(ipo.name, 'qib')}
-            </div>
             <div class="flex items-center justify-between gap-2 mb-3">
-              <span class="px-2.5 py-1 rounded-full text-[11px] font-black uppercase border ${badgeBg}">${escapeHtml(ipo.verdict)}</span>
-              <span class="tabular-nums text-xs font-black text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-lg">${escapeHtml(ipo.score_out_of_5 || `${getScoreNum(ipo).toFixed(1)}/5`)}</span>
+              <div class="min-w-0">
+                <h3 class="text-[15px] font-extrabold tracking-tight text-slate-900 dark:text-white truncate">${escapeHtml(ipo.name)}</h3>
+                <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-black uppercase border ${badgeBg}">${escapeHtml(ipo.verdict)}</span>
+              </div>
+              ${scoreRingSvg}
             </div>
             <!-- 3-Metric Hero Row -->
             <div class="grid grid-cols-3 gap-2 bg-slate-50 dark:bg-slate-950/50 rounded-xl p-2.5 mb-2.5 border border-slate-200 dark:border-slate-800 text-center">
@@ -1223,6 +1272,37 @@
               return (cp > 0 && sh > 0) ? `₹${(cp + 40 / sh).toFixed(2)}` : 'N/A';
             })()}</strong></div>
           </div>
+          ${(() => {
+            const lc = Number(ipo.lot_cost_num || parseNum(ipo.lot_cost) || 0);
+            if (lc <= 0) return '';
+            const initPct = Math.max(-20, Math.min(100, Math.round(Number(ipo.gmp_pct || 0))));
+            return `<div class="bg-slate-50 dark:bg-white/[0.03] rounded-2xl p-4 border border-slate-200 dark:border-white/[0.07] space-y-2.5 text-xs">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <span class="font-bold">🎚️ What-If Listing Simulator</span>
+                <div class="flex gap-1 text-[10px]">
+                  <button type="button" onclick="updateProfitSim(${lc}, -5)" class="px-2 py-0.5 rounded bg-rose-500/15 text-rose-500 font-bold cursor-pointer">Bear -5%</button>
+                  <button type="button" onclick="updateProfitSim(${lc}, ${initPct})" class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-500 font-bold cursor-pointer">GMP ${initPct}%</button>
+                  <button type="button" onclick="updateProfitSim(${lc}, 40)" class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-500 font-bold cursor-pointer">Bull +40%</button>
+                </div>
+              </div>
+              <input id="profit-sim-slider" type="range" min="-20" max="100" step="1" value="${initPct}" oninput="updateProfitSim(${lc}, this.value)" class="w-full accent-emerald-500 cursor-pointer" />
+              <div class="flex items-center justify-between tabular-nums text-[11px]">
+                <span>Listing Move: <strong id="sim-pct-label">${initPct >= 0 ? '+' : ''}${initPct}%</strong></span>
+                <span>After ₹40 + 20% STCG: <strong id="sim-net-label" class="text-emerald-500"></strong></span>
+              </div>
+            </div>`;
+          })()}
+          <div class="bg-slate-50 dark:bg-white/[0.03] rounded-2xl p-3.5 border border-slate-200 dark:border-white/[0.07] text-xs space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-[10px] uppercase text-slate-500">Quick Summary</span>
+              <div class="flex gap-1 text-[10px]">
+                <button type="button" onclick="setModalLang('en')" class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-bold cursor-pointer">EN</button>
+                <button type="button" onclick="setModalLang('te')" class="px-2 py-0.5 rounded bg-slate-200 dark:bg-white/10 font-bold cursor-pointer">తెలుగు</button>
+                <button type="button" onclick="setModalLang('hi')" class="px-2 py-0.5 rounded bg-slate-200 dark:bg-white/10 font-bold cursor-pointer">हिन्दी</button>
+              </div>
+            </div>
+            <p id="modal-lang-summary" data-en="${escapeHtml(ipo.plain_reason || '')}" data-te="${escapeHtml(`${ipo.name}: నిర్ణయం ${ipo.verdict} (${ipo.score_out_of_5}). GMP: ${ipo.gmp_text} · మొత్తం సబ్‌స్క్రిప్షన్: ${ipo.sub_total}.`)}" data-hi="${escapeHtml(`${ipo.name}: निर्णय ${ipo.verdict} (${ipo.score_out_of_5})। GMP: ${ipo.gmp_text} · कुल सब्सक्रिप्शन: ${ipo.sub_total}।`)}" class="text-slate-700 dark:text-slate-200 leading-relaxed">${escapeHtml(ipo.plain_reason || '')}</p>
+          </div>
           <div class="bg-slate-50 dark:bg-slate-950/40 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 space-y-2">
             <div class="flex justify-between text-xs font-bold"><span class="text-emerald-600 dark:text-emerald-400">Fresh: ${ipo.fresh_pct}%</span><span class="text-rose-600 dark:text-rose-400">OFS: ${ipo.ofs_pct}%</span></div>
             <div class="h-2 rounded-full overflow-hidden flex bg-slate-200 dark:bg-slate-800"><div class="bg-emerald-500 h-full" style="width:${ipo.fresh_pct}%"></div><div class="bg-rose-500 h-full" style="width:${ipo.ofs_pct}%"></div></div>
@@ -1295,9 +1375,35 @@
         navigator.clipboard?.writeText(prompt).then(() => showToast('Copied AI Deep-Dive prompt — paste in Gemini/ChatGPT!'));
       };
       document.getElementById('modal-copy-name').onclick = () => navigator.clipboard?.writeText(ipo.name).then(() => showToast(`Copied "${ipo.name}"`));
+      const simLot = Number(ipo.lot_cost_num || parseNum(ipo.lot_cost) || 0);
+      if (simLot > 0) updateProfitSim(simLot, Math.max(-20, Math.min(100, Math.round(Number(ipo.gmp_pct || 0)))));
       document.getElementById('ipo-modal').classList.remove('hidden');
     }
     function closeModal() { document.getElementById('ipo-modal').classList.add('hidden'); }
+
+    function updateProfitSim(lotCost, pctVal) {
+      const pct = Number(pctVal || 0);
+      const slider = document.getElementById('profit-sim-slider');
+      if (slider) slider.value = String(pct);
+      const gross = (lotCost * pct) / 100;
+      const beforeTax = gross - 40;
+      const tax = beforeTax > 0 ? beforeTax * 0.20 : 0;
+      const net = Math.round(beforeTax - tax);
+      const pctEl = document.getElementById('sim-pct-label');
+      const netEl = document.getElementById('sim-net-label');
+      if (pctEl) pctEl.textContent = `${pct >= 0 ? '+' : ''}${pct}%`;
+      if (netEl) {
+        netEl.textContent = `${net >= 0 ? '+' : ''}₹${net.toLocaleString('en-IN')}`;
+        netEl.className = net >= 0 ? 'text-emerald-500' : 'text-rose-500';
+      }
+    }
+
+    function setModalLang(lang) {
+      const el = document.getElementById('modal-lang-summary');
+      if (!el) return;
+      const txt = el.getAttribute(`data-${lang}`) || el.getAttribute('data-en') || '';
+      el.textContent = txt;
+    }
 
     function openHealthModal() {
       const m = metaData || {};

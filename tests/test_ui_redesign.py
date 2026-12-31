@@ -11,5 +11,11 @@ def test_ui_redesign_contract():
     assert "Tap for Deep Dive →" in html
     assert "Break-Even" in html
     assert "Lot/Price: <strong>Unavailable</strong>" in html
+    assert "Plus Jakarta Sans" in html
+    assert "JetBrains Mono" in html
+    assert "score-ring-arc" in html
+    assert "profit-sim-slider" in html
+    assert "setModalLang" in html
+    assert "modal-sheet" in html
     card_fn = html.split("function buildIpoCardHtml")[1].split("function renderIPOs")[0]
     assert "Oswal Cables" not in card_fn
