@@ -32,13 +32,13 @@ def parse_gmp_html(html: str, source_url: str = "") -> List[Dict[str, Any]]:
     Parse live IPO GMP tables from InvestorGain / IPOWatch HTML.
     Returns normalized list of dicts: name, gmp_amount, gmp_pct, price_high, source_url.
     """
-    if not html or "<table" not in html.lower():
+    if not html:
         return []
 
-    soup = BeautifulSoup(html, "html.parser")
     results: List[Dict[str, Any]] = []
+    soup = BeautifulSoup(html, "html.parser") if "<table" in html.lower() else None
 
-    for table in soup.find_all("table"):
+    for table in (soup.find_all("table") if soup else []):
         headers = [th.get_text(" ", strip=True).lower() for th in table.find_all("th")]
         if not headers:
             first_tr = table.find("tr")
@@ -97,6 +97,23 @@ def parse_gmp_html(html: str, source_url: str = "") -> List[Dict[str, Any]]:
 
         if results:
             break
+
+    # Fallback: extract inline JSON/JS GMP fields (e.g. InvestorGain embedded data)
+    if not results:
+        for m in re.finditer(
+            r'"(?:company_name|name|ipo_name)"\s*:\s*"([^"]{3,80})"[^}]{0,300}?"gmp"\s*:\s*"?([+-]?\d+(?:\.\d+)?)"?',
+            html,
+            flags=re.IGNORECASE,
+        ):
+            nm = m.group(1).strip()
+            amt = float(m.group(2))
+            results.append({
+                "name": nm,
+                "gmp_amount": round(amt, 2),
+                "gmp_pct": 0.0,
+                "price_high": 0.0,
+                "source_url": source_url,
+            })
 
     return results
 

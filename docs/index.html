@@ -75,6 +75,9 @@
 
     <!-- TAB: LIVE / OPEN -->
     <section id="tab-live" class="tab-panel space-y-5">
+      <!-- Listing Day Live Banner (auto-shows on listing morning) -->
+      <div id="listing-day-banner" class="hidden glass-card rounded-2xl p-4 border-l-4 border-l-amber-500 shadow"></div>
+
       <!-- Daily Briefing Card -->
       <div id="briefing-card" class="hidden glass-card rounded-2xl p-4 border-l-4 border-l-emerald-500 shadow"></div>
 
@@ -1045,6 +1048,7 @@
               <a href="https://kite.zerodha.com/bids/ipo" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-bold">Zerodha ↗</a>
               ${rhpUrl ? `<a href="${escapeHtml(rhpUrl)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-bold">RHP ↗</a>` : ''}
               <button type="button" id="modal-log-app" class="px-3 py-1.5 rounded-xl bg-sky-500/20 border border-sky-500/30 text-sky-700 dark:text-sky-300 font-bold cursor-pointer">💼 Log Application</button>
+              <button type="button" id="modal-share-card" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 font-bold cursor-pointer">📲 Share Card</button>
               <button type="button" id="modal-ask-ai" class="px-3 py-1.5 rounded-xl bg-indigo-500/20 border border-indigo-500/30 text-indigo-700 dark:text-indigo-300 font-bold cursor-pointer">🤖 Ask AI Prompt</button>
               <button type="button" id="modal-copy-name" class="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-bold cursor-pointer">📋 Copy Name</button>
             </div>
@@ -1052,6 +1056,21 @@
         </div>
       `;
       document.getElementById('modal-log-app').onclick = () => addApplication(ipo);
+      document.getElementById('modal-share-card').onclick = () => {
+        const cardText = [
+          `📊 *${ipo.name}* (${ipo.is_sme ? 'SME' : 'Mainboard'})`,
+          `• Verdict: *${ipo.verdict}* (${ipo.score_out_of_5 || ''})`,
+          `• Price: ${ipo.price_band} | Lot: ${ipo.lot_cost} | ${ipo.max_day1_move}`,
+          `• Subs: Total ${ipo.sub_total} | QIB ${ipo.sub_qib}x | NII ${ipo.sub_nii}x | Retail ${ipo.sub_retail}x`,
+          `• GMP: ${ipo.gmp_text} (${ipo.gmp_profit}) | EV/PAN: ₹${ipo.ev_per_pan || 0}`,
+          `• Dates: Allot ${ipo.allotment_date} | List ${ipo.listing_date}`,
+          (ipo.red_flags || []).length ? `• Risks: ${ipo.red_flags.join(', ')}` : '',
+          `• Note: ${ipo.plain_reason}`,
+          ``,
+          `Live: https://dineshmahanti-tech.github.io/ipo-desk-cli/`
+        ].filter(Boolean).join('\n');
+        navigator.clipboard?.writeText(cardText).then(() => showToast('Share card copied — paste in WhatsApp/Telegram!'));
+      };
       document.getElementById('modal-ask-ai').onclick = () => {
         const prompt = `Analyze this Indian IPO objectively for listing-day & short-term risk/reward using ONLY these verified facts:\n\nName: ${ipo.name}\nBoard: ${ipo.is_sme ? 'SME' : 'Mainboard'}\nSector: ${ipo.sector}\nIssue Size: ${ipo.issue_size} (Fresh ${ipo.fresh_pct}% / OFS ${ipo.ofs_pct}%)\nPrice Band: ${ipo.price_band} | Lot: ${ipo.lot_cost} (${ipo.shares} shares) | Circuit: ${ipo.max_day1_move}\nSubscription: Total ${ipo.sub_total} | QIB ${ipo.sub_qib}x | NII ${ipo.sub_nii}x | Retail ${ipo.sub_retail}x\nGMP: ${ipo.gmp_text} (${ipo.gmp_profit})\nScore: ${ipo.score_out_of_5} | Verdict: ${ipo.verdict} | EV/PAN: ₹${ipo.ev_per_pan || 0}\nFlags: ${(ipo.red_flags || []).join(', ') || 'None'}\n\nGive: (1) Bull case, (2) Biggest red flag, (3) Apply/Wait/Skip, (4) Listing-day exit plan.`;
         navigator.clipboard?.writeText(prompt).then(() => showToast('Copied AI Deep-Dive prompt — paste in Gemini/ChatGPT!'));
@@ -1136,6 +1155,23 @@
       });
     }
 
+    function renderListingDayBanner() {
+      const el = document.getElementById('listing-day-banner');
+      if (!el) return;
+      const listingToday = (dashboardData?.ipos || []).filter(i => i.is_listing_today);
+      if (!listingToday.length) {
+        el.classList.add('hidden');
+        return;
+      }
+      el.classList.remove('hidden');
+      el.innerHTML = `
+        <div class="text-xs font-black uppercase tracking-wider text-amber-600 dark:text-amber-400 mb-1.5">🔔 Listing Day Live (${listingToday.length})</div>
+        <div class="space-y-1.5 text-xs">
+          ${listingToday.map(i => `<div><strong>${escapeHtml(i.name)}</strong> (${escapeHtml(i.max_day1_move)}) — ${escapeHtml(i.listing_playbook || i.exit_guidance || 'Monitor 9:45 AM pre-open & VWAP.')}</div>`).join('')}
+        </div>
+      `;
+    }
+
     function renderBriefing(briefing) {
       const card = document.getElementById('briefing-card');
       if (!briefing || !briefing.headline || !(briefing.bullets || []).length) {
@@ -1170,6 +1206,7 @@
 
         document.getElementById('updated-at').textContent = dashboardData.last_updated_ist || 'Unknown';
         updateSyncBanner(dashboardData, swHeader);
+        renderListingDayBanner();
         renderSummaryStrip();
         renderIPOs();
         renderOptimizerHint();

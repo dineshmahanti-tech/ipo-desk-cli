@@ -26,6 +26,7 @@ from src.investor_intel import (
     compute_smart_money_signal,
 )
 from src.lifecycle import graduate_listed_ipos, parse_ist_date
+from src.listing_day import compute_listing_day_playbook
 from src.reconcile import reconcile_ipo_fields
 from src.rollback import (
     atomic_write_json,
@@ -142,6 +143,8 @@ class IpoEntry(BaseModel):
     anchor_lockin_30d: Optional[str] = None
     anchor_lockin_90d: Optional[str] = None
     category_strategy: Dict[str, Any] = Field(default_factory=dict)
+    is_listing_today: bool = False
+    listing_playbook: str = ""
     rhp_digest: Dict[str, Any] = Field(default_factory=dict)
     fetched_at_ist: str = ""
     source_url: str = ""
@@ -569,6 +572,9 @@ def main() -> int:
             ipo["smart_money_signal"] = compute_smart_money_signal(ipo)
             ipo.update(compute_anchor_lockin_dates(str(ipo.get("allotment_date") or ""), now_dt=now_dt))
             ipo["category_strategy"] = compute_category_strategy(ipo, charges_rs=charges_rs)
+            ld_info = compute_listing_day_playbook(ipo, now_ist=now_dt)
+            ipo["is_listing_today"] = ld_info["is_listing_today"]
+            ipo["listing_playbook"] = ld_info["listing_playbook"]
             if needs_rhp_digest(ipo):
                 ipo["rhp_digest"] = build_rhp_digest(ipo, now_ist=now_dt)
 
