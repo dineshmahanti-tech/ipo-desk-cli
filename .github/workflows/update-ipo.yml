@@ -85,11 +85,19 @@ jobs:
           CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
         run: |
+          ok=0
           for attempt in 1 2; do
-            python update_data.py && break
+            if python update_data.py; then
+              ok=1
+              break
+            fi
             echo "update_data.py attempt $attempt failed; retrying in 10s..."
             sleep 10
           done
+          if [ "$ok" -ne 1 ]; then
+            echo "update_data.py failed after 2 attempts."
+            exit 1
+          fi
           python scripts/generate_badge.py
       - name: Run doctor & unit tests
         if: steps.gate.outputs.should_run == 'true'

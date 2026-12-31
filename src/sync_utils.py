@@ -22,7 +22,7 @@ def is_ist_active_sync_window(
         return False
     cur_m = now.hour * 60 + now.minute
     in_market = (8 * 60 + 45) <= cur_m <= (17 * 60 + 45)
-    in_allotment = (19 * 60) <= cur_m <= (22 * 60)
+    in_allotment = (18 * 60) <= cur_m <= (22 * 60 + 30)
     return in_market or in_allotment
 
 
