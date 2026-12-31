@@ -56,6 +56,7 @@ def test_workflow_yaml_valid_and_has_dispatch_and_concurrency():
     assert "workflow_dispatch" in triggers
     assert "force_run" in triggers["workflow_dispatch"]["inputs"]
     assert parsed["concurrency"]["cancel-in-progress"] is False
-    # Off-peak odd-minute backup cron
+    # Single odd-minute hourly backup safety net (primary 10-min cron runs via Cloudflare Worker)
     cron_expr = triggers["schedule"][0]["cron"]
-    assert cron_expr.startswith("7,37")
+    assert cron_expr.startswith("7 ")
+    assert parsed["concurrency"]["group"] == "update-ipo-data"

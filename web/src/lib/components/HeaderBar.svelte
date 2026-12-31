@@ -1,27 +1,19 @@
 <script lang="ts">
-  import { Bell, Moon, RefreshCw, Sun } from 'lucide-svelte';
+  import { Bell, Moon, Sun } from 'lucide-svelte';
 
   let {
     dark,
-    refreshing = false,
-    refreshTooltip = 'Reload latest snapshot',
-    refreshStatusText = '',
     ageLabel,
     ageLevel,
     updatedIst,
-    onRefresh,
     onToggleTheme,
     onOpenAlerts,
     onOpenHealth
   }: {
     dark: boolean;
-    refreshing?: boolean;
-    refreshTooltip?: string;
-    refreshStatusText?: string;
     ageLabel: string;
     ageLevel: 'fresh' | 'warn' | 'stale';
     updatedIst: string;
-    onRefresh: () => void;
     onToggleTheme: () => void;
     onOpenAlerts: () => void;
     onOpenHealth: () => void;
@@ -57,7 +49,7 @@
           </h1>
           <span class="w-2 h-2 rounded-full shrink-0 {dotClass}" aria-label="Live feed status"></span>
           <button type="button" onclick={onOpenHealth} class="md:hidden tabular-mono text-[10px] font-bold {pillColor} cursor-pointer truncate">
-            {refreshStatusText || ageLabel}
+            {ageLabel}
           </button>
         </div>
         <p class="text-[10px] text-slate-600 dark:text-slate-300 truncate">Bid smarter. Skip the hype.</p>
@@ -68,20 +60,12 @@
       <button
         type="button"
         onclick={onOpenHealth}
-        class="hidden md:flex flex-col items-end px-3 py-1.5 rounded-xl bg-slate-100/80 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.07] hover:border-emerald-400/50 pill-ease cursor-pointer"
+        class="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100/80 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.07] hover:border-emerald-400/50 pill-ease cursor-pointer"
+        title="Feed & Analysis Health"
       >
-        <span class="tabular-mono text-[10px] font-bold {pillColor}">{refreshStatusText || ageLabel}</span>
+        <span class="tabular-mono text-[10px] font-bold {pillColor}">{ageLabel}</span>
+        <span class="text-[10px] text-slate-400">·</span>
         <span class="text-[10px] text-slate-600 dark:text-slate-300">{updatedIst || 'Syncing...'}</span>
-      </button>
-
-      <button
-        type="button"
-        onclick={onRefresh}
-        aria-label={refreshTooltip}
-        title={refreshTooltip}
-        class="w-9 h-9 rounded-xl bg-slate-100/80 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.07] hover:border-emerald-400/50 flex items-center justify-center pill-ease cursor-pointer"
-      >
-        <RefreshCw class="w-3.5 h-3.5 {refreshing ? 'animate-spin text-emerald-400' : ''}" />
       </button>
 
       <button

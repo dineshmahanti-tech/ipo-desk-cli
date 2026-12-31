@@ -187,6 +187,35 @@ def detect_alert_events(
             except ValueError:
                 pass
 
+        # 3b. Day-3 2:30 PM – 4:00 PM IST actionable pre-cutoff alert (Strong/Conditional Apply or Watchlist)
+        if cd_iso:
+            try:
+                close_dt = datetime.fromisoformat(str(cd_iso))
+                if close_dt.tzinfo is None:
+                    close_dt = close_dt.replace(tzinfo=IST)
+                now_mins = now.hour * 60 + now.minute
+                in_preclose_window = close_dt.date() == now.date() and (14 * 60 + 30) <= now_mins <= (16 * 60)
+                verdict_low = str(ipo.get("verdict") or "").lower()
+                is_strong_or_cond = any(t in verdict_low for t in ("strong apply", "conditional apply", "apply"))
+                wl_raw = os.getenv("WATCHLIST_IPOS", "")
+                watchlist = {w.strip().lower() for w in wl_raw.split(",") if w.strip()}
+                is_watched = slug in watchlist or name.lower() in watchlist
+                key_preclose = f"{today_tag}:day3_preclose:{slug}"
+                if in_preclose_window and (is_strong_or_cond or is_watched) and key_preclose not in seen:
+                    tag_lbl = "Watchlist" if is_watched and not is_strong_or_cond else str(ipo.get("verdict") or "APPLY")
+                    events.append({
+                        "key": key_preclose,
+                        "type": "day3_preclose",
+                        "title": f"Day-3 Apply Window: {name} [{tag_lbl}]",
+                        "message": (
+                            f"QIB: {qib:.2f}x | Total Sub: {ipo.get('sub_total', '0x')} | "
+                            f"GMP: {ipo.get('gmp_text', 'N/A')} | 1-Lot: {ipo.get('lot_cost', 'N/A')}. "
+                            "Apply before ~4:15–4:30 PM IST broker cutoff."
+                        ),
+                    })
+            except ValueError:
+                pass
+
         # 4. GMP spike or sharp drop
         delta_gmp = ipo.get("delta_gmp_pct")
         if delta_gmp is not None:
@@ -288,6 +317,24 @@ def send_telegram_alert(bot_token: str, chat_id: str, title: str, message: str, 
         return False
 
 
+def send_whatsapp_callmebot_alert(phone: str, apikey: str, title: str, message: str, timeout: int = 8) -> bool:
+    """Send a free personal WhatsApp alert via CallMeBot API (zero frontend exposure)."""
+    clean_phone = (phone or "").strip().replace(" ", "")
+    clean_key = (apikey or "").strip()
+    if not clean_phone or not clean_key:
+        return False
+    import urllib.parse
+    text = urllib.parse.quote(f"*{title}*\n{message}")
+    url = f"https://api.callmebot.com/whatsapp.php?phone={urllib.parse.quote(clean_phone)}&text={text}&apikey={urllib.parse.quote(clean_key)}"
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "iloveipo-alerts/1.0"})
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return 200 <= resp.status < 300
+    except Exception as exc:
+        logger.warning("CallMeBot WhatsApp alert failed for %s: %s", title, exc)
+        return False
+
+
 def send_webhook_alert(webhook_url: str, title: str, message: str, kind: str = "discord", timeout: int = 6) -> bool:
     """Send a notification to a Discord or Slack webhook URL."""
     url = (webhook_url or "").strip()
@@ -323,8 +370,10 @@ def dispatch_alerts(
     tg_chat = os.getenv("TELEGRAM_CHAT_ID", "").strip()
     discord_url = os.getenv("DISCORD_WEBHOOK_URL", "").strip()
     slack_url = os.getenv("SLACK_WEBHOOK_URL", "").strip()
+    cb_phone = os.getenv("CALLMEBOT_PHONE", "").strip()
+    cb_key = os.getenv("CALLMEBOT_APIKEY", "").strip()
 
-    has_channel = bool(ntfy_topic or (tg_token and tg_chat) or discord_url or slack_url)
+    has_channel = bool(ntfy_topic or (tg_token and tg_chat) or discord_url or slack_url or (cb_phone and cb_key))
     cfg = _load_alert_rules()
     quiet_range = os.getenv("ALERT_QUIET_HOURS_IST", "").strip() or str(cfg.get("default_quiet_hours_ist") or "")
     current_state = compute_alert_state_snapshot(ipos, meta=meta)
@@ -360,6 +409,8 @@ def dispatch_alerts(
             tasks.append(lambda e=ev: send_webhook_alert(discord_url, e["title"], e["message"], kind="discord"))
         if slack_url:
             tasks.append(lambda e=ev: send_webhook_alert(slack_url, e["title"], e["message"], kind="slack"))
+        if cb_phone and cb_key:
+            tasks.append(lambda e=ev: send_whatsapp_callmebot_alert(cb_phone, cb_key, e["title"], e["message"]))
         if not tasks:
             continue
         with ThreadPoolExecutor(max_workers=len(tasks)) as pool:

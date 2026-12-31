@@ -9,9 +9,9 @@ GH_WORKFLOW = "update-ipo.yml"
 GH_REF = "main"
 
 [triggers]
-# Every 15 minutes during IST market hours (Mon-Fri 08:45-17:45 IST = 03:15-12:15 UTC)
-# Uses odd minutes (3,18,33,48) to avoid congestion at :00/:30.
+# Every 10 minutes during IST market hours (Mon-Fri 08:30-17:50 IST = 03:00-12:20 UTC)
+# plus allotment evening checks (18:30-22:30 IST = 13:00-17:00 UTC).
 crons = [
-  "3,18,33,48 3-12 * * 1-5",
+  "*/10 3-12 * * 1-5",
   "12,42 13-16 * * 1-5"
 ]

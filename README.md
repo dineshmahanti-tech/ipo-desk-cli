@@ -66,9 +66,19 @@ All end-user UI screens stay free of developer jargon. For self-hosting or runni
 - **AI Analyst (optional; deterministic fallback works with none set):**
   `GEMINI_API_KEY` (primary), `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `CF_ACCOUNT_ID` + `CF_API_TOKEN`
 - **Push Alerts (optional):**
-  `NTFY_TOPIC` (e.g., `iloveipo-alerts`), `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID`, `DISCORD_WEBHOOK_URL` / `SLACK_WEBHOOK_URL`, `ALERT_QUIET_HOURS_IST`
+  `NTFY_TOPIC` (e.g., `iloveipo-alerts`), `CALLMEBOT_PHONE` + `CALLMEBOT_APIKEY` (free personal WhatsApp via CallMeBot), `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID`, `DISCORD_WEBHOOK_URL` / `SLACK_WEBHOOK_URL`, `ALERT_QUIET_HOURS_IST`
+- **Watchlist Variable (optional GitHub Actions Variable):**
+  `WATCHLIST_IPOS` — comma-separated IPO names to force Day-3 2:30–4:00 PM IST pre-cutoff alerts alongside `Strong Apply` / `Conditional Apply` picks
 - **Edge Cron Deployment (optional):**
   `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID`
+
+### 3-Step 10-Minute Cloudflare Cron Setup (`infra/cloudflare-worker-cron/`)
+GitHub's native `schedule` cron can lag 30–60 min. Deploy the zero-cost Cloudflare Worker cron for reliable 10-minute Mon–Fri IST updates:
+```bash
+cd infra/cloudflare-worker-cron
+npx wrangler secret put GITHUB_TOKEN   # Fine-grained PAT: Actions Read & Write on ipo-desk-cli only
+npx wrangler deploy                    # Activates */10 IST market-hours cron trigger
+```
 
 ### Cloudflare Worker Secrets (`wrangler secret put <NAME>`)
 - `GITHUB_TOKEN` (or `GH_PAT`) — fine-grained PAT with **Actions: Read & Write** only (powers scheduled dispatch & `POST /trigger-refresh`)

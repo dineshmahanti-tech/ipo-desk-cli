@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import { Activity, BarChart3, Bookmark, Calendar, Copy, ExternalLink, Flame, GitCompareArrows, Info, X } from 'lucide-svelte';
   import { formatAgeIst, isEveningAllotmentIst, loadDeskBundle, validateSchemaVersion } from './lib/api';
-  import { NTFY_TOPIC, NTFY_URL, getRefreshWorkerUrl } from './lib/config';
+  import { NTFY_TOPIC, NTFY_URL } from './lib/config';
   import type { AnalyticsPayload, DashboardPayload, HistorySnapshot, IpoEntry, MetaPayload } from './lib/types';
   import { REGISTRARS } from './lib/types';
   import HeaderBar from './lib/components/HeaderBar.svelte';
@@ -11,8 +11,6 @@
   import VelocityChart from './lib/components/VelocityChart.svelte';
 
   type Tab = 'live' | 'upcoming' | 'allot' | 'track' | 'compare' | 'apps';
-
-  const REFRESH_WORKER_URL = getRefreshWorkerUrl();
 
   const KPI_TIPS: Record<string, string> = {
     open: 'Number of Mainboard & SME IPOs currently accepting bids today.',
@@ -35,7 +33,6 @@
   let history = $state<HistorySnapshot[]>([]);
   let analytics = $state<AnalyticsPayload | null>(null);
   let refreshWarn = $state('');
-  let refreshStatusText = $state('');
   let nowMs = $state(Date.now());
   let activeTip = $state<string | null>(null);
   let copiedTopic = $state(false);
@@ -50,9 +47,6 @@
   const ageInfo = $derived(formatAgeIst(data?.last_updated_ist, nowMs));
   const schemaWarn = $derived(data ? validateSchemaVersion(data) : null);
   const eveningBoost = $derived(isEveningAllotmentIst());
-  const refreshTooltip = $derived(
-    REFRESH_WORKER_URL ? 'Run live scraper (~45s)' : 'Reload latest snapshot'
-  );
 
   const openIpos = $derived(
     (data?.ipos || [])
@@ -142,45 +136,6 @@
     }
   }
 
-  async function triggerLiveRefresh() {
-    if (!REFRESH_WORKER_URL) {
-      await refresh();
-      return;
-    }
-    const prevStamp = data?.last_updated_ist || '';
-    loading = true;
-    refreshStatusText = 'Running live fetch (~45s)...';
-    try {
-      const resp = await fetch(`${REFRESH_WORKER_URL}/trigger-refresh`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' }
-      });
-      if (resp.status === 429) {
-        refreshWarn = 'A live refresh ran recently — reloaded latest snapshot.';
-        await refresh();
-        return;
-      }
-      if (!resp.ok) {
-        await refresh();
-        return;
-      }
-      // Poll for up to ~75s until live JSON timestamp advances
-      for (let i = 0; i < 6; i++) {
-        await new Promise((r) => setTimeout(r, 12000));
-        await refresh();
-        if (data?.last_updated_ist && data.last_updated_ist !== prevStamp) {
-          refreshWarn = '';
-          break;
-        }
-      }
-    } catch {
-      await refresh();
-    } finally {
-      refreshStatusText = '';
-      loading = false;
-    }
-  }
-
   onMount(() => {
     const savedTheme = localStorage.getItem('iloveipo_theme');
     dark = savedTheme !== 'light';
@@ -231,13 +186,9 @@
 <div class="w-full max-w-6xl mx-auto px-3 sm:px-4 py-3 sm:py-5 pb-24 lg:pb-10 min-w-0">
   <HeaderBar
     {dark}
-    refreshing={loading}
-    {refreshTooltip}
-    {refreshStatusText}
     ageLabel={ageInfo.label}
     ageLevel={ageInfo.level}
     updatedIst={data?.last_updated_ist || ''}
-    onRefresh={triggerLiveRefresh}
     onToggleTheme={toggleTheme}
     onOpenAlerts={() => (alertsOpen = true)}
     onOpenHealth={() => (healthOpen = true)}

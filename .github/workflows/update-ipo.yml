@@ -9,15 +9,14 @@ on:
         type: boolean
         default: true
   schedule:
-    # Off-peak odd minutes avoid GitHub's :00/:30 congestion (Mon-Fri IST market + allotment windows)
-    - cron: "7,37 3-12 * * 1-5"
-    - cron: "12,42 13-16 * * 1-5"
+    # Single low-frequency hourly backup safety net; primary 10-min cadence runs via Cloudflare Worker cron
+    - cron: "7 4-11 * * 1-5"
 
 permissions:
   contents: write
 
 concurrency:
-  group: ipo-update-${{ github.ref }}
+  group: update-ipo-data
   cancel-in-progress: false
 
 jobs:
@@ -79,6 +78,9 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          CALLMEBOT_PHONE: ${{ secrets.CALLMEBOT_PHONE }}
+          CALLMEBOT_APIKEY: ${{ secrets.CALLMEBOT_APIKEY }}
+          WATCHLIST_IPOS: ${{ vars.WATCHLIST_IPOS }}
           ALERT_QUIET_HOURS_IST: ${{ secrets.ALERT_QUIET_HOURS_IST }}
           CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
