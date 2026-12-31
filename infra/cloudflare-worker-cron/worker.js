@@ -13,6 +13,11 @@
  *   wrangler secret put TRIGGER_SECRET          (random token guarding POST /trigger)
  *   wrangler secret put TELEGRAM_BOT_TOKEN      (optional)
  *   wrangler secret put TELEGRAM_WEBHOOK_SECRET (optional; verifies Telegram header)
+ *   wrangler secret put WHATSAPP_CLOUD_TOKEN    (optional; Meta WhatsApp Cloud API)
+ *   wrangler secret put WHATSAPP_PHONE_NUMBER_ID (optional; Meta WhatsApp Business phone ID)
+ *
+ * Optional KV binding for website WhatsApp opt-in:
+ *   SUBSCRIBERS (never stores phone numbers in GitHub or public JSON)
  */
 
 const DEFAULT_ORIGIN = "https://iloveipo.pages.dev";
@@ -111,6 +116,15 @@ export default {
     }
     if (request.method === "POST" && url.pathname === "/why") {
       return handleWhyDebate(request, env);
+    }
+    if (request.method === "POST" && url.pathname === "/subscribe-whatsapp") {
+      return handleWhatsappSubscribe(request, env, true);
+    }
+    if (request.method === "POST" && url.pathname === "/unsubscribe-whatsapp") {
+      return handleWhatsappSubscribe(request, env, false);
+    }
+    if (request.method === "POST" && url.pathname === "/notify-whatsapp") {
+      return handleWhatsappBroadcast(request, env);
     }
     if (request.method === "GET" && url.pathname === "/status") {
       return jsonResponse({ ok: true, adaptive_poll_minutes: getAdaptivePollMinutes() }, 200, request);
@@ -273,4 +287,81 @@ async function handleWhyDebate(request, env) {
     generated_at_ist: data?.last_updated_ist || ""
   };
   return jsonResponse({ name: ipo.name, cognitive_analysis: memo }, 200, request);
+}
+
+const E164_RE = /^\+[1-9]\d{7,14}$/;
+
+async function handleWhatsappSubscribe(request, env, subscribe) {
+  if (!env.SUBSCRIBERS) {
+    return jsonResponse(
+      { ok: false, error: "WhatsApp subscription storage is not configured yet." },
+      503,
+      request
+    );
+  }
+  const body = await request.json().catch(() => ({}));
+  const phone = String(body?.phone || "").replace(/[\s\-()]/g, "");
+  if (!E164_RE.test(phone)) {
+    return jsonResponse(
+      { ok: false, error: "Enter a valid mobile number with country code (e.g., +919876543210)." },
+      400,
+      request
+    );
+  }
+  const key = `wa:${phone}`;
+  if (subscribe) {
+    await env.SUBSCRIBERS.put(
+      key,
+      JSON.stringify({ active: true, subscribed_at: new Date().toISOString() })
+    );
+    return jsonResponse({ ok: true, status: "subscribed" }, 200, request);
+  }
+  await env.SUBSCRIBERS.delete(key);
+  return jsonResponse({ ok: true, status: "unsubscribed" }, 200, request);
+}
+
+async function handleWhatsappBroadcast(request, env) {
+  if (!env.TRIGGER_SECRET) {
+    return jsonResponse({ ok: false, error: "TRIGGER_SECRET not configured" }, 503, request);
+  }
+  const auth = request.headers.get("Authorization") || "";
+  const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+  if (!timingSafeEqual(token, env.TRIGGER_SECRET)) {
+    return jsonResponse({ ok: false, error: "Unauthorized" }, 401, request);
+  }
+  if (!env.SUBSCRIBERS || !env.WHATSAPP_CLOUD_TOKEN || !env.WHATSAPP_PHONE_NUMBER_ID) {
+    return jsonResponse({ ok: false, error: "Meta WhatsApp Cloud API or KV not configured" }, 503, request);
+  }
+  const body = await request.json().catch(() => ({}));
+  const text = String(body?.message || "").trim().slice(0, 1000);
+  if (!text) {
+    return jsonResponse({ ok: false, error: "Missing message" }, 400, request);
+  }
+  const listed = await env.SUBSCRIBERS.list({ prefix: "wa:" });
+  const endpoint = `https://graph.facebook.com/v21.0/${env.WHATSAPP_PHONE_NUMBER_ID}/messages`;
+  let sent = 0;
+  let failed = 0;
+  for (const item of listed.keys || []) {
+    const to = item.name.slice(3).replace(/^\+/, "");
+    try {
+      const resp = await fetchWithTimeout(endpoint, {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${env.WHATSAPP_CLOUD_TOKEN}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          messaging_product: "whatsapp",
+          to,
+          type: "text",
+          text: { body: text }
+        })
+      }, 8000);
+      if (resp.ok) sent++;
+      else failed++;
+    } catch {
+      failed++;
+    }
+  }
+  return jsonResponse({ ok: true, sent, failed }, 200, request);
 }

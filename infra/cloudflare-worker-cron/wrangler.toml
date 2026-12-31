@@ -15,3 +15,10 @@ crons = [
   "*/10 3-12 * * 1-5",
   "12,42 13-16 * * 1-5"
 ]
+
+# Optional KV namespace for website WhatsApp opt-in subscribers (create once with:
+#   npx wrangler kv namespace create SUBSCRIBERS
+# then uncomment and paste the generated id below):
+# [[kv_namespaces]]
+# binding = "SUBSCRIBERS"
+# id = "<your-kv-namespace-id>"

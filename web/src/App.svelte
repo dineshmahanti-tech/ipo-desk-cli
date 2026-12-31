@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import { Activity, BarChart3, Bookmark, Calendar, Copy, ExternalLink, Flame, GitCompareArrows, Info, X } from 'lucide-svelte';
   import { formatAgeIst, isEveningAllotmentIst, loadDeskBundle, validateSchemaVersion } from './lib/api';
-  import { NTFY_TOPIC, NTFY_URL } from './lib/config';
+  import { NTFY_TOPIC, NTFY_URL, getRefreshWorkerUrl } from './lib/config';
   import type { AnalyticsPayload, DashboardPayload, HealthPayload, HistorySnapshot, IpoEntry, MetaPayload } from './lib/types';
   import { REGISTRARS } from './lib/types';
   import HeaderBar from './lib/components/HeaderBar.svelte';
@@ -37,6 +37,10 @@
   let nowMs = $state(Date.now());
   let activeTip = $state<string | null>(null);
   let copiedTopic = $state(false);
+  let waCode = $state('+91');
+  let waPhone = $state('');
+  let waBusy = $state(false);
+  let waStatus = $state<{ ok: boolean; text: string } | null>(null);
 
   let selectedIpo = $state<IpoEntry | null>(null);
   let alertsOpen = $state(false);
@@ -114,6 +118,41 @@
       copiedTopic = true;
       setTimeout(() => (copiedTopic = false), 1800);
     });
+  }
+
+  async function submitWhatsapp(subscribe: boolean) {
+    const digits = waPhone.replace(/\D/g, '');
+    if (digits.length < 7 || digits.length > 14) {
+      waStatus = { ok: false, text: 'Please enter a valid mobile number.' };
+      return;
+    }
+    const phone = `${waCode}${digits}`;
+    waBusy = true;
+    waStatus = null;
+    try {
+      const endpoint = subscribe ? '/subscribe-whatsapp' : '/unsubscribe-whatsapp';
+      const resp = await fetch(`${getRefreshWorkerUrl()}${endpoint}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone })
+      });
+      const res = (await resp.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      if (resp.ok && res.ok) {
+        waStatus = {
+          ok: true,
+          text: subscribe
+            ? 'Subscribed! You will receive Day-3 & allotment WhatsApp alerts.'
+            : 'Unsubscribed successfully.'
+        };
+        if (!subscribe) waPhone = '';
+      } else {
+        waStatus = { ok: false, text: res.error || 'Could not update subscription right now.' };
+      }
+    } catch {
+      waStatus = { ok: false, text: 'Network error — please try again shortly.' };
+    } finally {
+      waBusy = false;
+    }
   }
 
   async function refresh() {
@@ -496,7 +535,52 @@
       <h3 class="text-base font-extrabold">Mobile Push Alerts</h3>
       <p class="text-slate-300">Get instant pings for <strong>Day-3 spikes, closing reminders, allotment &amp; listing-day alerts</strong>.</p>
       <div class="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 space-y-2.5">
-        <div class="font-bold text-emerald-300">2-Step Free Setup (ntfy App)</div>
+        <div class="font-bold text-emerald-300">WhatsApp Alerts (Opt-In)</div>
+        <div class="flex gap-1.5">
+          <select
+            bind:value={waCode}
+            aria-label="Country code"
+            class="px-2 py-2 rounded-xl bg-black/30 border border-white/15 font-mono text-xs cursor-pointer"
+          >
+            <option value="+91">+91</option>
+            <option value="+1">+1</option>
+            <option value="+44">+44</option>
+            <option value="+971">+971</option>
+            <option value="+65">+65</option>
+          </select>
+          <input
+            type="tel"
+            bind:value={waPhone}
+            aria-label="WhatsApp mobile number"
+            placeholder="9876543210"
+            class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-black/30 border border-white/15 font-mono text-xs outline-none focus:border-emerald-400"
+          />
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button
+            type="button"
+            disabled={waBusy}
+            onclick={() => submitWhatsapp(true)}
+            class="px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 font-bold cursor-pointer disabled:opacity-50"
+          >
+            {waBusy ? 'Saving...' : 'Subscribe'}
+          </button>
+          <button
+            type="button"
+            disabled={waBusy}
+            onclick={() => submitWhatsapp(false)}
+            class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 font-bold cursor-pointer disabled:opacity-50"
+          >
+            Unsubscribe
+          </button>
+        </div>
+        {#if waStatus}
+          <p class="text-[11px] {waStatus.ok ? 'text-emerald-300' : 'text-rose-300'}">{waStatus.text}</p>
+        {/if}
+      </div>
+
+      <div class="p-3.5 rounded-2xl bg-white/[0.04] border border-white/10 space-y-2.5">
+        <div class="font-bold text-slate-200">2-Step Free Push (ntfy App)</div>
         <p>1. Install the free <strong>ntfy</strong> app on Android or iOS.</p>
         <p>2. Subscribe to topic <code class="px-1.5 py-0.5 rounded bg-black/30 font-mono text-emerald-300">{NTFY_TOPIC}</code>:</p>
         <div class="flex flex-wrap gap-2 pt-1">

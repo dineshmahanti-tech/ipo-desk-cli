@@ -9,6 +9,7 @@ export const PAGES_FALLBACK_BASE = 'https://dineshmahanti-tech.github.io/ipo-des
 
 export const NTFY_TOPIC = 'iloveipo-alerts';
 export const NTFY_URL = `https://ntfy.sh/${NTFY_TOPIC}`;
+export const DEFAULT_WORKER_URL = 'https://ipo-desk-cron-dispatcher.dineshmahantiworks.workers.dev';
 
 export const SUPPORTED_SCHEMA_MAJOR = '2';
 
@@ -20,7 +21,7 @@ export function getCustomDataBaseUrl(): string {
 }
 
 export function getRefreshWorkerUrl(): string {
-  return String(import.meta.env.VITE_REFRESH_WORKER_URL || '').replace(/\/+$/, '');
+  return String(import.meta.env.VITE_REFRESH_WORKER_URL || DEFAULT_WORKER_URL).replace(/\/+$/, '');
 }
 
 export const REGISTRARS = [
