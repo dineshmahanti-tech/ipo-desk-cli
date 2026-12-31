@@ -14,9 +14,9 @@
   <meta name="theme-color" content="#10b981" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" /></noscript>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -73,6 +73,7 @@
     .modal-sheet { animation: sheetUp 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
     html, body { overflow-x: clip; max-width: 100%; width: 100%; }
     *, *::before, *::after { box-sizing: border-box; }
+    .dark .text-slate-500 { color: #94a3b8; }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen font-sans antialiased transition-colors duration-300 pb-24 lg:pb-10 overflow-x-clip">
@@ -112,8 +113,15 @@
         </div>
       </div>
 
-      <!-- Compact Executive KPI Strip -->
-      <div id="summary-strip" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 mt-3 pt-3 border-t border-slate-200/70 dark:border-white/[0.06] text-xs min-w-0"></div>
+      <!-- Compact Executive KPI Strip (pre-reserved height for CLS < 0.05) -->
+      <div id="summary-strip" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 mt-3 pt-3 border-t border-slate-200/70 dark:border-white/[0.06] text-xs min-w-0 min-h-[140px] sm:min-h-[60px]">
+        <div class="bg-slate-100/60 dark:bg-white/[0.03] rounded-xl p-2.5 h-12 skel-card"></div>
+        <div class="bg-slate-100/60 dark:bg-white/[0.03] rounded-xl p-2.5 h-12 skel-card"></div>
+        <div class="bg-slate-100/60 dark:bg-white/[0.03] rounded-xl p-2.5 h-12 skel-card"></div>
+        <div class="bg-slate-100/60 dark:bg-white/[0.03] rounded-xl p-2.5 h-12 skel-card"></div>
+        <div class="bg-slate-100/60 dark:bg-white/[0.03] rounded-xl p-2.5 h-12 skel-card"></div>
+        <div class="bg-slate-100/60 dark:bg-white/[0.03] rounded-xl p-2.5 h-12 skel-card"></div>
+      </div>
     </header>
 
     <!-- Desktop Tab Navigation -->
@@ -127,12 +135,13 @@
     </nav>
 
     <!-- TAB: LIVE / OPEN -->
+    <main id="main-content">
     <section id="tab-live" class="tab-panel space-y-5">
       <!-- Listing Day Live Banner (auto-shows on listing morning) -->
       <div id="listing-day-banner" class="hidden glass-card rounded-2xl p-4 border-l-4 border-l-amber-500 shadow"></div>
 
-      <!-- Daily Briefing Card -->
-      <div id="briefing-card" class="hidden glass-card rounded-2xl p-4 border-l-4 border-l-emerald-500 shadow"></div>
+      <!-- Daily Briefing Card (pre-reserved min-height for CLS) -->
+      <div id="briefing-card" class="glass-card rounded-2xl p-4 border-l-4 border-l-emerald-500 shadow min-h-[44px] text-xs text-slate-400">Loading market briefing...</div>
 
       <!-- Capital & Multi-PAN Optimizer -->
       <div class="glass-card rounded-2xl p-4 flex flex-col gap-3 shadow">
@@ -167,7 +176,7 @@
             <button type="button" onclick="setBoard('mainboard')" id="board-mainboard" class="board-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700 cursor-pointer">Mainboard</button>
             <button type="button" onclick="setBoard('sme')" id="board-sme" class="board-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700 cursor-pointer">SME</button>
           </div>
-          <select id="sort-select" onchange="renderIPOs()" class="w-full lg:w-auto bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold rounded-xl px-3.5 py-2 focus:outline-none focus:border-emerald-400 cursor-pointer">
+          <select id="sort-select" aria-label="Sort IPOs" onchange="renderIPOs()" class="w-full lg:w-auto bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold rounded-xl px-3.5 py-2 focus:outline-none focus:border-emerald-400 cursor-pointer">
             <option value="default">Sort: Default</option>
             <option value="ev">Highest EV / PAN</option>
             <option value="score">Highest Score (/5)</option>
@@ -225,7 +234,7 @@
               <input id="chart-log-scale" type="checkbox" onchange="renderChart()" class="accent-emerald-500" />
               <span>Log</span>
             </label>
-            <select id="chart-board-filter" onchange="renderChart()" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-bold cursor-pointer">
+            <select id="chart-board-filter" aria-label="Filter chart by board" onchange="renderChart()" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-bold cursor-pointer">
               <option value="all">All Boards</option>
               <option value="mainboard">Mainboard</option>
               <option value="sme">SME</option>
@@ -310,6 +319,7 @@
         <div id="apps-list" class="space-y-2.5 text-xs"></div>
       </div>
     </section>
+    </main>
 
     <footer class="mt-8 pt-4 border-t border-slate-200 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
       <span><strong>Disclaimer:</strong> Educational &amp; research tool only — not SEBI-registered investment advice. GMP is unofficial/indicative; verify official NSE/BSE &amp; RHP filings before applying.</span>
@@ -383,7 +393,7 @@
   </div>
 
   <div id="toast" class="fixed bottom-20 lg:bottom-5 right-5 z-[60] bg-slate-900 text-white dark:bg-emerald-500 dark:text-slate-950 text-xs font-bold px-4 py-2.5 rounded-xl shadow-xl opacity-0 pointer-events-none translate-y-2"></div>
-  <div id="term-tooltip" role="tooltip" class="fixed z-[70] max-w-[260px] bg-slate-900 text-slate-100 dark:bg-slate-100 dark:text-slate-900 text-[11px] leading-snug font-medium px-3 py-2 rounded-xl shadow-2xl border border-slate-700 dark:border-slate-300 opacity-0 pointer-events-none"></div>
+  <div id="term-tooltip" role="tooltip" aria-label="Term explanation" class="fixed z-[70] max-w-[260px] bg-slate-900 text-slate-100 dark:bg-slate-100 dark:text-slate-900 text-[11px] leading-snug font-medium px-3 py-2 rounded-xl shadow-2xl border border-slate-700 dark:border-slate-300 opacity-0 pointer-events-none"></div>
 
   <script>
     let dashboardData = null;
@@ -1640,9 +1650,28 @@
       renderChart();
     }
 
+    let chartJsPromise = null;
+    function ensureChartJs() {
+      if (typeof Chart !== 'undefined') return Promise.resolve();
+      if (chartJsPromise) return chartJsPromise;
+      chartJsPromise = new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/chart.js';
+        s.async = true;
+        s.onload = () => resolve();
+        s.onerror = () => reject(new Error('Chart.js load failed'));
+        document.head.appendChild(s);
+      });
+      return chartJsPromise;
+    }
+
     function renderChart() {
       const canvas = document.getElementById('trendChart');
       const emptyEl = document.getElementById('chart-empty');
+      if (typeof Chart === 'undefined') {
+        ensureChartJs().then(() => renderChart()).catch(() => {});
+        return;
+      }
       if (trendChartInstance) trendChartInstance.destroy();
       if (!Array.isArray(historyData) || !historyData.length) {
         canvas.classList.add('hidden'); emptyEl.classList.remove('hidden'); return;
