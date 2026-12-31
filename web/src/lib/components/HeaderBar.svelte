@@ -27,7 +27,7 @@
   );
 </script>
 
-<header class="sticky top-2 z-30 glass-panel rounded-2xl px-3.5 py-2.5 sm:px-4 sm:py-3 mb-4">
+<header class="sticky top-2 z-30 glass-panel chrome-blur rounded-2xl px-3.5 py-2.5 sm:px-4 sm:py-3 mb-4">
   <div class="flex items-center justify-between gap-2.5 min-w-0">
     <div class="flex items-center gap-2.5 min-w-0">
       <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-slate-950 font-black text-sm shrink-0 shadow-sm">

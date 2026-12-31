@@ -43,6 +43,7 @@
 
   let tracked = $state<string[]>([]);
   let compared = $state<string[]>([]);
+  let lastBundleKey = '';
 
   const ageInfo = $derived(formatAgeIst(data?.last_updated_ist, nowMs));
   const schemaWarn = $derived(data ? validateSchemaVersion(data) : null);
@@ -115,16 +116,21 @@
   }
 
   async function refresh() {
-    loading = true;
+    if (!data) loading = true;
     errorMsg = '';
     try {
       const b = await loadDeskBundle();
-      data = b.data;
-      meta = b.meta;
-      history = b.history;
-      analytics = b.analytics;
+      const nextKey = `${b.data.last_updated_ist || ''}|${b.data.ipos.length}|${b.meta?.last_run_ist || ''}|${b.history.length}`;
       nowMs = Date.now();
       refreshWarn = b.swCache === 'stale' ? 'Data refreshing — showing last verified snapshot.' : '';
+      // Skip full-tree re-render when polled JSON is identical to what is already mounted.
+      if (nextKey !== lastBundleKey) {
+        lastBundleKey = nextKey;
+        data = b.data;
+        meta = b.meta;
+        history = b.history;
+        analytics = b.analytics;
+      }
     } catch (e) {
       if (data) {
         refreshWarn = 'Data refreshing — showing last verified snapshot.';
@@ -380,7 +386,7 @@
         </div>
       {/if}
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        {#each data?.recent_listings || [] as r}
+        {#each data?.recent_listings || [] as r (r.name)}
           <div class="glass-panel rounded-2xl p-4 text-xs space-y-1">
             <div class="font-extrabold">{r.name}</div>
             <div class="text-slate-400">{r.date || ''} · Call: <strong class="text-slate-200">{r.previous_verdict || ''}</strong></div>
@@ -399,7 +405,7 @@
           <thead>
             <tr class="border-b border-white/10">
               <th class="text-left p-2 text-slate-400">Metric</th>
-              {#each comparedItems as i}
+              {#each comparedItems as i (i.name)}
                 <th class="text-left p-2 font-black {Number(i.ev_per_pan || 0) === bestCompareEv && bestCompareEv > 0 ? 'text-emerald-400' : ''}">
                   {i.name} {Number(i.ev_per_pan || 0) === bestCompareEv && bestCompareEv > 0 ? '★ Best' : ''}
                 </th>
@@ -433,7 +439,7 @@
       {#if tracked.length === 0}
         <p class="text-slate-400">Star any IPO card to keep an eye on it here.</p>
       {:else}
-        {#each tracked as nm}
+        {#each tracked as nm (nm)}
           <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-white/[0.03] border border-white/[0.06]">
             <span class="font-bold">{nm}</span>
             <button type="button" onclick={() => toggleTrack(nm)} class="text-rose-400 cursor-pointer">Remove</button>
@@ -449,7 +455,7 @@
 </div>
 
 <!-- Mobile Bottom Navigation -->
-<nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 glass-panel border-t border-white/[0.08] flex items-center justify-around py-2 text-[10px] font-bold">
+<nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 glass-panel chrome-blur border-t border-white/[0.08] flex items-center justify-around py-2 text-[10px] font-bold">
   <button type="button" onclick={() => (tab = 'live')} class="flex flex-col items-center gap-0.5 {tab === 'live' ? 'text-emerald-400' : 'text-slate-400'}"><Flame class="w-4 h-4" />Live</button>
   <button type="button" onclick={() => (tab = 'upcoming')} class="flex flex-col items-center gap-0.5 {tab === 'upcoming' ? 'text-emerald-400' : 'text-slate-400'}"><Calendar class="w-4 h-4" />Soon</button>
   <button type="button" onclick={() => (tab = 'allot')} class="flex flex-col items-center gap-0.5 {tab === 'allot' ? 'text-emerald-400' : 'text-slate-400'}"><Activity class="w-4 h-4" />Allot</button>
@@ -463,7 +469,7 @@
 {#if alertsOpen}
   <!-- svelte-ignore a11y_click_events_have_key_events -->
   <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div onclick={() => (alertsOpen = false)} class="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-4">
+  <div onclick={() => (alertsOpen = false)} class="fixed inset-0 z-50 bg-slate-950/80 flex items-center justify-center p-4">
     <div onclick={(e) => e.stopPropagation()} class="sheet-rise glass-panel rounded-3xl max-w-md w-full p-5 space-y-3 text-xs relative">
       <button type="button" onclick={() => (alertsOpen = false)} aria-label="Close alerts dialog" class="absolute top-4 right-4 cursor-pointer"><X class="w-4 h-4" /></button>
       <h3 class="text-base font-extrabold">Mobile Push Alerts</h3>
@@ -497,7 +503,7 @@
 {#if healthOpen}
   <!-- svelte-ignore a11y_click_events_have_key_events -->
   <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div onclick={() => (healthOpen = false)} class="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-4">
+  <div onclick={() => (healthOpen = false)} class="fixed inset-0 z-50 bg-slate-950/80 flex items-center justify-center p-4">
     <div onclick={(e) => e.stopPropagation()} class="sheet-rise glass-panel rounded-3xl max-w-md w-full p-5 space-y-2.5 text-xs relative">
       <button type="button" onclick={() => (healthOpen = false)} aria-label="Close health dialog" class="absolute top-4 right-4 cursor-pointer"><X class="w-4 h-4" /></button>
       <h3 class="text-base font-extrabold">Feed &amp; Analysis Health</h3>

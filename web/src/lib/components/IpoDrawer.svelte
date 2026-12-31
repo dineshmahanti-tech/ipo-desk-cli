@@ -19,6 +19,7 @@
   let lang = $state<'en' | 'te' | 'hi'>('en');
   let copied5 = $state(false);
   let askEdgeState = $state<'idle' | 'copied'>('idle');
+  let showDeepSubtrees = $state(false);
   const eveningHighlight = $derived(
     isEveningAllotmentIst() && (ipo?.lifecycle_stage === 'allotment_pending' || ipo?.lifecycle_stage === 'allotment_out')
   );
@@ -71,6 +72,11 @@
     if (ipo) {
       simPct = Math.max(-20, Math.min(100, Math.round(Number(ipo.gmp_pct || 0))));
       lang = 'en';
+      showDeepSubtrees = false;
+      const raf = requestAnimationFrame(() => {
+        showDeepSubtrees = true;
+      });
+      return () => cancelAnimationFrame(raf);
     }
   });
 
@@ -131,7 +137,7 @@
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div
     onclick={onClose}
-    class="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-md flex items-end sm:items-center justify-center sm:p-4"
+    class="fixed inset-0 z-50 bg-slate-950/80 flex items-end sm:items-center justify-center sm:p-4"
   >
     <div
       onclick={(e) => e.stopPropagation()}
@@ -209,7 +215,7 @@
         </div>
       </div>
 
-      {#if cognitiveMemo}
+      {#if showDeepSubtrees && cognitiveMemo}
         <div class="bg-slate-100/70 dark:bg-indigo-500/[0.06] rounded-2xl p-3.5 border border-indigo-500/25 text-xs space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="font-bold text-indigo-300">AI Analyst Memo</div>
@@ -254,7 +260,7 @@
         </div>
       {/if}
 
-      {#if ipo.community_buzz}
+      {#if showDeepSubtrees && ipo.community_buzz}
         <div class="bg-slate-100/70 dark:bg-white/[0.03] rounded-2xl p-3.5 border border-slate-200/70 dark:border-white/[0.07] text-xs space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="font-bold">Community &amp; Reviews</div>

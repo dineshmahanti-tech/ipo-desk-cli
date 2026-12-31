@@ -48,7 +48,7 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
   onclick={() => onOpen(ipo)}
-  class="glass-panel rounded-2xl p-4 sm:p-5 flex flex-col justify-between cursor-pointer relative transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-400/40 min-w-0"
+  class="glass-panel cv-auto rounded-2xl p-4 sm:p-5 flex flex-col justify-between cursor-pointer relative transition-transform duration-150 hover:-translate-y-0.5 hover:border-emerald-400/40 min-w-0"
 >
   <button
     type="button"

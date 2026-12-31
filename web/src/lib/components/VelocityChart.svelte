@@ -117,13 +117,13 @@
     void showPast;
     void boardFilter;
     void dark;
-    render();
+    const raf = requestAnimationFrame(render);
+    return () => cancelAnimationFrame(raf);
   });
 
   const handleResize = () => chart?.resize();
   onMount(() => {
     window.addEventListener('resize', handleResize);
-    render();
   });
   onDestroy(() => {
     window.removeEventListener('resize', handleResize);
@@ -131,7 +131,7 @@
   });
 </script>
 
-<div class="glass-panel rounded-2xl p-4 sm:p-5">
+<div class="glass-panel cv-auto rounded-2xl p-4 sm:p-5">
   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
     <div>
       <h2 class="text-sm sm:text-base font-extrabold tracking-tight">Velocity Chart · Apache ECharts</h2>
