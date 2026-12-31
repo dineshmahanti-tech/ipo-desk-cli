@@ -2,14 +2,14 @@
   "date_ist": "2026-12-31",
   "phase": "morning",
   "headline": "Morning IPO Briefing",
-  "market_mood": "CAUTIOUS / WEAK",
-  "open_count": 0,
+  "market_mood": "MIXED / CAREFUL",
+  "open_count": 2,
   "closing_today": [],
   "top_ev_name": "Oswal Cables",
   "bullets": [
-    "Market mood: CAUTIOUS / WEAK.",
-    "No active Mainboard/SME IPOs currently open for bidding.",
+    "Market mood: MIXED / CAREFUL.",
+    "2 active IPO(s): Twinkle Papers, Sri Priyanka Geo Commex.",
     "Top EV pick: Oswal Cables (~₹48 EV/PAN)."
   ],
-  "generated_at_ist": "31 Dec 2026, 08:29 AM IST"
+  "generated_at_ist": "31 Dec 2026, 09:21 AM IST"
 }

@@ -1,11 +1,11 @@
 {
-  "last_run_ist": "30 Dec 2026, 06:41 PM IST",
+  "last_run_ist": "31 Dec 2026, 09:21 AM IST",
   "fetch_status": "ok",
   "source_url": "https://ipoji.com/ipo-subscription-status",
   "error_message": null,
   "invariant_warnings_count": 0,
   "ai_status": "error",
-  "ai_last_reason": "gemini-2.0-flash: HTTP Error 404: Not Found | gemini-2.5-flash: HTTP Error 404: Not Found | gemini-2.5-flash-lite: HTTP Error 404: Not Found | gemini-1.5-flash: HTTP Error 404: Not Found",
+  "ai_last_reason": "gemini-2.5-flash: HTTP Error 404: Not Found | gemini-3.5-flash: The read operation timed out | gemini-3.6-flash: The read operation timed out | gemini-3.7-flash: The read operation timed out | gemini-3.8-flash: HTTP Error 503: Service Unavailable | gemini-flash-latest: The read operation timed out",
   "ai_last_run_ist": null,
   "ai_provider": null,
   "ai_top_pick": "",
@@ -46,7 +46,7 @@
           "url": "https://www.ipomaster.net/live-ipo-gmp/",
           "status": "failed",
           "count": 0,
-          "error": "<urlopen error timed out>"
+          "error": "HTTP Error 404: Not Found"
         }
       ]
     },
@@ -72,5 +72,11 @@
   "gmp_matched_count": 0,
   "cmp_updated_count": 0,
   "last_alerts_count": 0,
-  "nifty_5d_pct": -1.75
+  "nifty_5d_pct": -0.71,
+  "allotment_flipped_count": 0,
+  "feed_zero_streak": {
+    "subscriptions": 0,
+    "gmp": 1,
+    "calendar": 0
+  }
 }
