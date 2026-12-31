@@ -1025,20 +1025,44 @@
       grid.innerHTML = list.map(i => `<div class="bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800 rounded-xl p-4"><div class="font-bold">${escapeHtml(i.name)}</div><div class="text-xs text-slate-500 mt-1">${escapeHtml(i.price_band)} · ${escapeHtml(i.issue_size)} · Opens ${escapeHtml(i.open_date || 'TBD')}</div></div>`).join('');
     }
 
+    function isEveningAllotmentIst() {
+      try {
+        const parts = new Intl.DateTimeFormat('en-GB', {
+          timeZone: 'Asia/Kolkata', hour: '2-digit', hour12: false
+        }).formatToParts(new Date());
+        const hr = parseInt((parts.find(p => p.type === 'hour') || {}).value || '0', 10);
+        return hr >= 18;
+      } catch {
+        return false;
+      }
+    }
+
     function renderAllotHub() {
       const el = document.getElementById('allothub-list');
       const ipos = dashboardData?.ipos || [];
+      const eveningBoost = isEveningAllotmentIst();
       el.innerHTML = ipos.map(ipo => {
         const url = safeUrl(ipo.allotment_url);
         const status = ipo.allotment_status || (url ? 'Pending' : 'Unavailable');
-        const cls = status === 'Live' ? 'border-emerald-500/30 bg-emerald-500/5' : status === 'Pending' ? 'border-amber-500/30 bg-amber-500/5' : 'border-slate-300 dark:border-slate-700';
+        const regName = String(ipo.registrar || '').toLowerCase();
+        const highlightReg = eveningBoost && (ipo.lifecycle_stage === 'allotment_pending' || ipo.lifecycle_stage === 'allotment_out');
+        const cls = status === 'Live'
+          ? 'border-emerald-500/40 bg-emerald-500/10'
+          : (highlightReg ? 'border-amber-400/60 bg-amber-500/10 ring-1 ring-amber-400/40' : (status === 'Pending' ? 'border-amber-500/30 bg-amber-500/5' : 'border-slate-300 dark:border-slate-700'));
+        const regLinks = REGISTRAR_FALLBACKS.map(r => {
+          const isMatch = highlightReg && regName && regName.includes(r.label.toLowerCase().split(' ')[0]);
+          const btnCls = isMatch
+            ? 'px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-black no-underline shadow-sm'
+            : 'underline font-bold';
+          return `<a href="${r.url}" target="_blank" rel="noopener noreferrer" class="${btnCls}">${r.label}${isMatch ? ' ★' : ''} ↗</a>`;
+        }).join(' ');
         return `
           <div class="rounded-2xl p-4 border ${cls} flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <div class="font-extrabold text-sm">${escapeHtml(ipo.name)} <span class="text-[10px] px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800 ml-1">${escapeHtml(status)}</span></div>
+              <div class="font-extrabold text-sm">${escapeHtml(ipo.name)} <span class="text-[10px] px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800 ml-1">${escapeHtml(status)}</span>${highlightReg ? `<span class="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-700 dark:text-amber-300 ml-1 font-bold">Evening Window</span>` : ''}</div>
               <div class="text-xs text-slate-500 mt-1">${escapeHtml(ipo.registrar || 'Registrar TBD')} · Close: ${escapeHtml(ipo.close_date)} · Allotment: <strong>${escapeHtml(ipo.allotment_date)}</strong> · Refund: ${escapeHtml(ipo.refund_date)} · Listing: ${escapeHtml(ipo.listing_date)}</div>
             </div>
-            ${url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs shrink-0">Check Allotment ↗</a>` : `<div class="flex gap-2 flex-wrap text-[11px]">${REGISTRAR_FALLBACKS.map(r => `<a href="${r.url}" target="_blank" rel="noopener noreferrer" class="underline font-bold">${r.label} ↗</a>`).join('')}</div>`}
+            ${url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-xl ${highlightReg ? 'bg-amber-400 text-slate-950 ring-2 ring-amber-400/50' : 'bg-emerald-500 text-slate-950'} font-bold text-xs shrink-0">Check Allotment${highlightReg ? ' ★' : ''} ↗</a>` : `<div class="flex gap-2 flex-wrap items-center text-[11px]">${regLinks}</div>`}
           </div>
         `;
       }).join('') || '<div class="text-xs text-slate-500">No active IPOs in allotment cycle.</div>';
@@ -1374,6 +1398,7 @@
               <a href="https://kite.zerodha.com/bids/ipo" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-bold">Zerodha ↗</a>
               ${rhpUrl ? `<a href="${escapeHtml(rhpUrl)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-bold">RHP ↗</a>` : ''}
               <button type="button" id="modal-log-app" class="px-3 py-1.5 rounded-xl bg-sky-500/20 border border-sky-500/30 text-sky-700 dark:text-sky-300 font-bold cursor-pointer">💼 Log Application</button>
+              <button type="button" id="modal-copy-5line" class="px-3 py-1.5 rounded-xl bg-teal-500/20 border border-teal-500/30 text-teal-700 dark:text-teal-300 font-bold cursor-pointer">📝 Copy 5-Line Summary</button>
               <button type="button" id="modal-share-card" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 font-bold cursor-pointer">📲 Share Card</button>
               <button type="button" id="modal-share-png" class="px-3 py-1.5 rounded-xl bg-violet-500/20 border border-violet-500/30 text-violet-700 dark:text-violet-300 font-bold cursor-pointer">🖼️ Save PNG</button>
               <button type="button" id="modal-ics-btn" class="px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-500/30 text-amber-700 dark:text-amber-300 font-bold cursor-pointer">📅 Calendar</button>
@@ -1386,6 +1411,16 @@
       `;
       document.getElementById('modal-log-app').onclick = () => addApplication(ipo);
       document.getElementById('modal-ics-btn').onclick = () => downloadIcsReminder(ipo);
+      document.getElementById('modal-copy-5line').onclick = () => {
+        const fiveLine = [
+          `${ipo.name} (${ipo.is_sme ? 'SME' : 'Mainboard'})`,
+          `Verdict: ${ipo.verdict} (${ipo.score_out_of_5 || ''})`,
+          `Lot: ${ipo.lot_cost || 'N/A'} | GMP: ${ipo.gmp_text || 'N/A'} | Sub: ${ipo.sub_total || '0x'}`,
+          `Odds: ${ipo.retail_odds_label || 'N/A'} | EV/PAN: ₹${Number(ipo.ev_per_pan || 0).toLocaleString('en-IN')}`,
+          `Allot: ${ipo.allotment_date || 'TBD'} | List: ${ipo.listing_date || 'TBD'}`
+        ].join('\n');
+        navigator.clipboard?.writeText(fiveLine).then(() => showToast('Copied 5-line summary!'));
+      };
       document.getElementById('modal-share-png').onclick = () => downloadShareCardPng(ipo);
       document.getElementById('modal-share-card').onclick = () => {
         const cardText = [
@@ -1846,6 +1881,14 @@
         ]);
         const swHeader = dataRes.headers.get('X-SW-Cache') || '';
         dashboardData = await dataRes.json();
+        const sv = String(dashboardData?.schema_version || '');
+        if (!dashboardData || !Array.isArray(dashboardData.ipos)) {
+          throw new Error('Unexpected data.json shape — displaying fallback notice.');
+        }
+        if (sv && !sv.startsWith('2.')) {
+          dashboardData.fetch_status = 'partial';
+          dashboardData.error_message = `Schema version ${sv} differs from supported v2.x; refresh shortly.`;
+        }
         if (histRes && histRes.ok) historyData = await histRes.json();
         if (metaRes && metaRes.ok) metaData = await metaRes.json();
         if (briefRes && briefRes.ok) renderBriefing(await briefRes.json());

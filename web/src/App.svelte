@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { Activity, BarChart3, Bookmark, Calendar, Flame, GitCompareArrows, X } from 'lucide-svelte';
-  import { formatAgeIst, loadDeskBundle } from './lib/api';
+  import { formatAgeIst, isEveningAllotmentIst, loadDeskBundle, validateSchemaVersion } from './lib/api';
   import type { AnalyticsPayload, DashboardPayload, HistorySnapshot, IpoEntry, MetaPayload } from './lib/types';
   import { REGISTRARS } from './lib/types';
   import HeaderBar from './lib/components/HeaderBar.svelte';
@@ -34,6 +34,8 @@
   let compared = $state<string[]>([]);
 
   const ageInfo = $derived(formatAgeIst(data?.last_updated_ist));
+  const schemaWarn = $derived(data ? validateSchemaVersion(data) : null);
+  const eveningBoost = $derived(isEveningAllotmentIst());
 
   const openIpos = $derived(
     (data?.ipos || [])
@@ -146,6 +148,12 @@
     onOpenAlerts={() => (alertsOpen = true)}
     onOpenHealth={() => (healthOpen = true)}
   />
+
+  {#if schemaWarn}
+    <div class="glass-panel rounded-xl px-3.5 py-2 mb-3 text-xs text-amber-300 border border-amber-500/30 bg-amber-500/10">
+      ⚠️ {schemaWarn}
+    </div>
+  {/if}
 
   <!-- KPI Strip -->
   <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 mb-4 text-xs">
@@ -262,7 +270,22 @@
     </div>
   {:else if tab === 'allot'}
     <div class="glass-panel rounded-2xl p-5 space-y-3">
-      <h2 class="text-base font-extrabold">AllotHub — Direct Registrar Directories</h2>
+      <div class="flex items-center justify-between flex-wrap gap-2">
+        <h2 class="text-base font-extrabold">AllotHub — Direct Registrar Directories</h2>
+        {#if eveningBoost}
+          <span class="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">Evening Window (≥ 6 PM IST)</span>
+        {/if}
+      </div>
+      {#if closedIpos.length > 0}
+        <div class="space-y-2 text-xs">
+          {#each closedIpos as ipo (ipo.name)}
+            <div class="rounded-xl p-3 border {eveningBoost ? 'border-amber-400/50 bg-amber-500/10' : 'border-white/10 bg-white/[0.03]'} flex flex-wrap items-center justify-between gap-2">
+              <div><strong>{ipo.name}</strong> · <span class="text-slate-400">{ipo.registrar || 'Registrar TBD'} · Allot {ipo.allotment_date || 'TBD'}</span></div>
+              <button type="button" onclick={() => (selectedIpo = ipo)} class="px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 font-bold cursor-pointer">Open Links</button>
+            </div>
+          {/each}
+        </div>
+      {/if}
       <div class="flex flex-wrap gap-2 text-xs">
         {#each REGISTRARS as r}
           <a href={r.url} target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-white/5 border border-white/10 font-bold hover:border-emerald-400">

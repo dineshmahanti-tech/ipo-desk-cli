@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { Download, ExternalLink, X } from 'lucide-svelte';
-  import { downloadPngCard, parseNum } from '../api';
+  import { Copy, Download, ExternalLink, X } from 'lucide-svelte';
+  import { downloadPngCard, isEveningAllotmentIst, parseNum } from '../api';
   import type { IpoEntry } from '../types';
   import { REGISTRARS } from '../types';
 
@@ -16,6 +16,25 @@
 
   let simPct = $state(0);
   let lang = $state<'en' | 'te' | 'hi'>('en');
+  let copied5 = $state(false);
+  const eveningHighlight = $derived(
+    isEveningAllotmentIst() && (ipo?.lifecycle_stage === 'allotment_pending' || ipo?.lifecycle_stage === 'allotment_out')
+  );
+
+  function copyFiveLine() {
+    if (!ipo) return;
+    const text = [
+      `${ipo.name} (${ipo.is_sme ? 'SME' : 'Mainboard'})`,
+      `Verdict: ${ipo.verdict} (${ipo.score_out_of_5 || ''})`,
+      `Lot: ${ipo.lot_cost || 'N/A'} | GMP: ${ipo.gmp_text || 'N/A'} | Sub: ${ipo.sub_total || '0x'}`,
+      `Odds: ${ipo.retail_odds_label || 'N/A'} | EV/PAN: ₹${Number(ipo.ev_per_pan || 0).toLocaleString('en-IN')}`,
+      `Allot: ${ipo.allotment_date || 'TBD'} | List: ${ipo.listing_date || 'TBD'}`
+    ].join('\n');
+    navigator.clipboard?.writeText(text).then(() => {
+      copied5 = true;
+      setTimeout(() => (copied5 = false), 1800);
+    });
+  }
 
   $effect(() => {
     if (ipo) {
@@ -169,12 +188,16 @@
       {/if}
 
       <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-200/70 dark:border-white/[0.06] text-xs">
+        <button type="button" onclick={copyFiveLine} class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-teal-500/20 text-teal-300 border border-teal-500/30 font-bold cursor-pointer">
+          <Copy class="w-3.5 h-3.5" /> {copied5 ? 'Copied!' : 'Copy 5-Line Summary'}
+        </button>
         <button type="button" onclick={saveCard} class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-violet-500/20 text-violet-300 border border-violet-500/30 font-bold cursor-pointer">
           <Download class="w-3.5 h-3.5" /> Save PNG Card
         </button>
-        {#each REGISTRARS.slice(0, 3) as r}
-          <a href={r.url} target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-white/5 border border-white/10 font-bold hover:border-emerald-400">
-            {r.label} <ExternalLink class="w-3 h-3" />
+        {#each REGISTRARS as r}
+          {@const isMatch = eveningHighlight && String(ipo.registrar || '').toLowerCase().includes(r.label.toLowerCase().split(' ')[0])}
+          <a href={r.url} target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl border font-bold {isMatch ? 'bg-amber-400 text-slate-950 border-amber-400' : 'bg-white/5 border-white/10 hover:border-emerald-400'}">
+            {r.label}{isMatch ? ' ★' : ''} <ExternalLink class="w-3 h-3" />
           </a>
         {/each}
       </div>

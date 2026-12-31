@@ -1,6 +1,32 @@
 import type { AnalyticsPayload, DashboardPayload, DeskBundle, HistorySnapshot, MetaPayload } from './types';
 
 const REMOTE_BASE = 'https://dineshmahanti-tech.github.io/ipo-desk-cli';
+export const SUPPORTED_SCHEMA_MAJOR = '2';
+
+export function isEveningAllotmentIst(now: Date = new Date()): boolean {
+  try {
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Kolkata',
+      hour: '2-digit',
+      hour12: false
+    }).formatToParts(now);
+    const hr = parseInt(parts.find((p) => p.type === 'hour')?.value || '0', 10);
+    return hr >= 18;
+  } catch {
+    return false;
+  }
+}
+
+export function validateSchemaVersion(data: DashboardPayload | null): string | null {
+  if (!data || !Array.isArray(data.ipos)) {
+    return 'Invalid data.json structure — unable to parse IPO list.';
+  }
+  const sv = String(data.schema_version || '');
+  if (sv && !sv.startsWith(`${SUPPORTED_SCHEMA_MAJOR}.`)) {
+    return `Schema version ${sv} differs from supported v${SUPPORTED_SCHEMA_MAJOR}.x.`;
+  }
+  return null;
+}
 
 async function fetchJson<T>(file: string): Promise<T | null> {
   const stamp = Date.now();
@@ -24,8 +50,9 @@ export async function loadDeskBundle(): Promise<DeskBundle> {
     fetchJson<AnalyticsPayload>('analytics.json'),
   ]);
 
-  if (!data) {
-    throw new Error('Unable to load live data.json');
+  const schemaErr = validateSchemaVersion(data);
+  if (!data || !Array.isArray(data.ipos)) {
+    throw new Error(schemaErr || 'Unable to load live data.json');
   }
   return {
     data,
