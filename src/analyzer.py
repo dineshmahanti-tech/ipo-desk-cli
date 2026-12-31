@@ -58,6 +58,7 @@ def evaluate_ipo(
     )
     min_gmp_watch = float(s.get("sme_min_gmp_pct_watch" if is_sme else "min_gmp_pct_watch", 25.0 if is_sme else 5.0))
     small_cap_cr = float(s.get("small_cap_circuit_cr", 250.0))
+    tiny_qib_cr = float(s.get("tiny_qib_bucket_cr", 60.0))
     max_ofs_clean = float(s.get("max_ofs_pct_for_clean", 50.0))
 
     has_any_signal = any([
@@ -97,6 +98,10 @@ def evaluate_ipo(
     gmp_score = _clamp(gmp_pct / gmp_target) if gmp_pct > 0 else 0.0
 
     qib_score = _clamp(max(0.0, float(ipo.qib_subscription)) / max(1.0, min_qib_strong))
+    is_tiny_qib_bucket = 0 < float(ipo.issue_size_cr or 0.0) <= tiny_qib_cr
+    if is_tiny_qib_bucket and ipo.qib_subscription > 0:
+        # Dampen tiny-float QIB multiplier distortion on small issues (<= ₹60 Cr)
+        qib_score = round(qib_score * 0.7, 2)
     nii_target = 25.0 if is_sme else 15.0
     nii_score = _clamp(max(0.0, float(ipo.nii_subscription)) / nii_target)
 
@@ -120,6 +125,8 @@ def evaluate_ipo(
         sentiment_score = max(0.0, sentiment_score - 0.15)
     if not is_sme and 0 < ipo.issue_size_cr < small_cap_cr and gmp_pct < min_gmp_apply:
         sentiment_score = max(0.0, sentiment_score - 0.2)
+    if gmp_pct < 0:
+        sentiment_score = max(0.0, sentiment_score - 0.25)
 
     breakdown = {
         "gmp": round(gmp_score, 2),
@@ -152,6 +159,10 @@ def evaluate_ipo(
 
     if not is_sme and 0 < ipo.issue_size_cr < small_cap_cr:
         reasons.append(f"Small issue (₹{ipo.issue_size_cr:.0f} Cr < ₹{small_cap_cr:.0f} Cr): 5% Day-1 circuit risk")
+    if is_tiny_qib_bucket and ipo.qib_subscription >= 10.0:
+        reasons.append(f"Tiny QIB bucket (₹{ipo.issue_size_cr:.0f} Cr): high multiplier reflects small float, not mega-institution size")
+    if gmp_pct < 0:
+        reasons.append(f"Negative GMP ({gmp_pct:+.1f}%): implies discount listing risk")
 
     # Unified verdict aligned with rules.yaml
     if is_sme:
