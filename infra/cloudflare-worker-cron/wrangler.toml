@@ -19,6 +19,6 @@ crons = [
 # Optional KV namespace for website WhatsApp opt-in subscribers (create once with:
 #   npx wrangler kv namespace create SUBSCRIBERS
 # then uncomment and paste the generated id below):
-# [[kv_namespaces]]
-# binding = "SUBSCRIBERS"
-# id = "<your-kv-namespace-id>"
+[[kv_namespaces]]
+binding = "SUBSCRIBERS"
+id = "0b6d71efdde34faebce78b1715eb4d9e"
