@@ -21,6 +21,12 @@
   const eveningHighlight = $derived(
     isEveningAllotmentIst() && (ipo?.lifecycle_stage === 'allotment_pending' || ipo?.lifecycle_stage === 'allotment_out')
   );
+  const cognitiveMemo = $derived(ipo?.cognitive_analysis ?? null);
+
+  function isRegistrarMatch(label: string): boolean {
+    if (!eveningHighlight || !ipo) return false;
+    return String(ipo.registrar || '').toLowerCase().includes(label.toLowerCase().split(' ')[0]);
+  }
 
   function askEdgeBrain() {
     if (!ipo) return;
@@ -196,21 +202,20 @@
         </div>
       </div>
 
-      {#if ipo.cognitive_analysis}
-        {@const ca = ipo.cognitive_analysis}
+      {#if cognitiveMemo}
         <div class="bg-slate-100/70 dark:bg-indigo-500/[0.06] rounded-2xl p-3.5 border border-indigo-500/25 text-xs space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="font-bold text-indigo-300">AI Analyst Memo</div>
             <span class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wide bg-indigo-500/20 text-indigo-200 border border-indigo-400/30">
-              {ca.decision_judge.conviction_pct}% · {ca.decision_judge.verdict.replace(/_/g, ' ')}
+              {cognitiveMemo.decision_judge.conviction_pct}% · {cognitiveMemo.decision_judge.verdict.replace(/_/g, ' ')}
             </span>
           </div>
-          <p class="leading-relaxed text-slate-200">{ca.decision_judge.reasoning_narrative}</p>
+          <p class="leading-relaxed text-slate-200">{cognitiveMemo.decision_judge.reasoning_narrative}</p>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div class="rounded-xl bg-emerald-500/[0.08] border border-emerald-500/20 p-2.5 space-y-1">
               <div class="text-[10px] font-black uppercase text-emerald-400">Bull Case</div>
               <ul class="list-disc pl-4 space-y-0.5 text-[11px]">
-                {#each ca.bull_thesis as b}
+                {#each cognitiveMemo.bull_thesis as b}
                   <li>{b}</li>
                 {/each}
               </ul>
@@ -218,7 +223,7 @@
             <div class="rounded-xl bg-rose-500/[0.08] border border-rose-500/20 p-2.5 space-y-1">
               <div class="text-[10px] font-black uppercase text-rose-400">Bear Case</div>
               <ul class="list-disc pl-4 space-y-0.5 text-[11px]">
-                {#each ca.bear_thesis as r}
+                {#each cognitiveMemo.bear_thesis as r}
                   <li>{r}</li>
                 {/each}
               </ul>
@@ -226,11 +231,11 @@
           </div>
           <div class="flex flex-wrap items-center gap-2 text-[11px]">
             <span class="px-2 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/25">
-              <strong>Flip Trigger:</strong> {ca.decision_judge.what_would_change_my_mind}
+              <strong>Flip Trigger:</strong> {cognitiveMemo.decision_judge.what_would_change_my_mind}
             </span>
           </div>
           <div class="flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-400">
-            <span><strong>Learned:</strong> {ca.lessons_applied}</span>
+            <span><strong>Learned:</strong> {cognitiveMemo.lessons_applied}</span>
             <button
               type="button"
               onclick={askEdgeBrain}
@@ -265,9 +270,8 @@
           <Download class="w-3.5 h-3.5" /> Save PNG Card
         </button>
         {#each REGISTRARS as r}
-          {@const isMatch = eveningHighlight && String(ipo.registrar || '').toLowerCase().includes(r.label.toLowerCase().split(' ')[0])}
-          <a href={r.url} target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl border font-bold {isMatch ? 'bg-amber-400 text-slate-950 border-amber-400' : 'bg-white/5 border-white/10 hover:border-emerald-400'}">
-            {r.label}{isMatch ? ' ★' : ''} <ExternalLink class="w-3 h-3" />
+          <a href={r.url} target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl border font-bold {isRegistrarMatch(r.label) ? 'bg-amber-400 text-slate-950 border-amber-400' : 'bg-white/5 border-white/10 hover:border-emerald-400'}">
+            {r.label}{isRegistrarMatch(r.label) ? ' ★' : ''} <ExternalLink class="w-3 h-3" />
           </a>
         {/each}
       </div>

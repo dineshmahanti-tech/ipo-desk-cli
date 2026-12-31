@@ -137,6 +137,7 @@ def compact_history_file(max_entries: int = 250) -> int:
 
 
 def main() -> int:
+    """CLI entrypoint for health checks, dry-run sync, alert previews, schema validation, and compaction."""
     parser = argparse.ArgumentParser(description="IPO Desk daily automation CLI")
     parser.add_argument("--check-health", action="store_true", help="Print concise pipeline & AI health summary")
     parser.add_argument("--dry-run-sync", action="store_true", help="Test ingestion & schemas without writing docs/*.json")

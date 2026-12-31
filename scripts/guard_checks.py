@@ -110,6 +110,7 @@ def _get_all_repo_files() -> List[str]:
 
 
 def run_guards(staged_only: bool = False) -> List[str]:
+    """Scan staged or tracked repository files for secrets, bad JSON, sentinels, and retired Gemini IDs."""
     issues: List[str] = []
     targets = _get_staged_files() if staged_only else _get_all_repo_files()
 

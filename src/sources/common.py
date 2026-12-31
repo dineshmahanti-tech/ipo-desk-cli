@@ -1,10 +1,12 @@
 import logging
+import threading
 import time
 import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
+logger = logging.getLogger(__name__)
 RULES_PATH = Path(__file__).resolve().parent.parent.parent / "rules.yaml"
 
 
@@ -24,7 +26,6 @@ def load_source_urls(key: str, default: List[str]) -> List[str]:
         logger.debug("Could not load sources.%s from rules.yaml: %s", key, exc)
     return list(default)
 
-logger = logging.getLogger(__name__)
 
 DEFAULT_HEADERS = {
     "User-Agent": (
@@ -36,6 +37,7 @@ DEFAULT_HEADERS = {
 
 # Host-level HTTP circuit breaker: host -> unix timestamp until which requests are skipped
 _HOST_COOLDOWN: Dict[str, float] = {}
+_COOLDOWN_LOCK = threading.Lock()
 DEFAULT_COOLDOWN_SECONDS = 6 * 3600
 
 
@@ -48,20 +50,25 @@ def is_host_open(url: str, now_ts: Optional[float] = None) -> bool:
     host = _host_of(url)
     if not host:
         return False
-    until = _HOST_COOLDOWN.get(host, 0.0)
     cur = time.time() if now_ts is None else now_ts
+    with _COOLDOWN_LOCK:
+        until = _HOST_COOLDOWN.get(host, 0.0)
     return cur < until
 
 
 def trip_host(url: str, cooldown_seconds: int = DEFAULT_COOLDOWN_SECONDS, now_ts: Optional[float] = None) -> None:
+    """Trip the circuit breaker for a host for `cooldown_seconds` (thread-safe)."""
     host = _host_of(url)
     if host:
         cur = time.time() if now_ts is None else now_ts
-        _HOST_COOLDOWN[host] = cur + cooldown_seconds
+        with _COOLDOWN_LOCK:
+            _HOST_COOLDOWN[host] = cur + cooldown_seconds
 
 
 def reset_circuit_breaker() -> None:
-    _HOST_COOLDOWN.clear()
+    """Clear all host circuit-breaker cooldowns (thread-safe)."""
+    with _COOLDOWN_LOCK:
+        _HOST_COOLDOWN.clear()
 
 
 def _try_curl_cffi(url: str, timeout: int = 8) -> Tuple[Optional[str], Optional[str]]:
@@ -89,32 +96,40 @@ def fetch_url_text(url: str, timeout: int = 8, retries: int = 1) -> Tuple[Option
         return None, f"circuit_open:{_host_of(url)}"
 
     last_err: Optional[str] = None
-    got_403 = False
-    got_404 = False
+    last_403 = False
+    last_404 = False
     for attempt in range(retries + 1):
+        last_403 = False
+        last_404 = False
         try:
             req = urllib.request.Request(url, headers=DEFAULT_HEADERS)
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 if resp.status == 200:
                     return resp.read().decode("utf-8", errors="ignore"), None
                 last_err = f"HTTP {resp.status}"
+                if resp.status == 429 and attempt < retries:
+                    time.sleep(1.2)
+                    continue
         except Exception as exc:
             last_err = str(exc)
             if "403" in last_err:
-                got_403 = True
-            if "404" in last_err:
-                got_404 = True
+                last_403 = True
+            elif "404" in last_err:
+                last_404 = True
                 break
+            elif "429" in last_err and attempt < retries:
+                time.sleep(1.2)
+                continue
             if attempt < retries:
                 time.sleep(0.4)
-    if got_403:
+    if last_403:
         cffi_text, cffi_err = _try_curl_cffi(url, timeout=timeout)
         if cffi_text:
             return cffi_text, None
         if cffi_err:
             last_err = f"{last_err} | {cffi_err}"
         trip_host(url)
-    elif got_404:
+    elif last_404:
         trip_host(url)
     logger.debug("fetch_url_text failed for %s: %s", url, last_err)
     return None, last_err

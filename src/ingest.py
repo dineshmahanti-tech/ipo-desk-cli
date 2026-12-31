@@ -1,5 +1,5 @@
 import logging
-import urllib.request
+import urllib.request  # Retained as patch target for tests/test_ingest.py
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List

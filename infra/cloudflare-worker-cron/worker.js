@@ -1,14 +1,46 @@
 /**
  * Cloudflare Worker Cron Trigger & Optional Telegram Bot Webhook for ipo-desk-cli
  * - Scheduled: fires GitHub `workflow_dispatch` on odd minutes (no native cron throttling).
- * - POST /trigger: manual workflow dispatch.
+ * - POST /trigger: authenticated manual workflow dispatch (requires Bearer TRIGGER_SECRET).
  * - POST /telegram: optional webhook handling /live, /gmp, /allot using live Pages JSON.
+ * - POST /ask: Workers AI copilot over live Pages JSON (CORS-enabled).
+ * - POST /why: cognitive Bull/Bear/Judge memo lookup (CORS-enabled).
+ * - GET /status: health + adaptive polling cadence in minutes.
  *
- * Required Worker secret for cron:
- *   wrangler secret put GH_PAT   (fine-grained PAT with Actions: Read & Write only)
- * Optional Worker secret for Telegram bot:
- *   wrangler secret put TELEGRAM_BOT_TOKEN
+ * Worker secrets:
+ *   wrangler secret put GH_PAT                  (fine-grained PAT: Actions Read & Write)
+ *   wrangler secret put TRIGGER_SECRET          (random token guarding POST /trigger)
+ *   wrangler secret put TELEGRAM_BOT_TOKEN      (optional)
+ *   wrangler secret put TELEGRAM_WEBHOOK_SECRET (optional; verifies Telegram header)
  */
+
+const CORS_HEADERS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization"
+};
+
+function jsonResponse(body, status = 200, extraHeaders = {}) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json", ...CORS_HEADERS, ...extraHeaders }
+  });
+}
+
+async function fetchWithTimeout(url, options = {}, timeoutMs = 8000) {
+  return fetch(url, { ...options, signal: AbortSignal.timeout(timeoutMs) });
+}
+
+function timingSafeEqual(a, b) {
+  const sa = String(a || "");
+  const sb = String(b || "");
+  if (sa.length !== sb.length || sa.length === 0) return false;
+  let diff = 0;
+  for (let i = 0; i < sa.length; i++) {
+    diff |= sa.charCodeAt(i) ^ sb.charCodeAt(i);
+  }
+  return diff === 0;
+}
 
 export default {
   async scheduled(event, env, ctx) {
@@ -17,12 +49,20 @@ export default {
 
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (request.method === "OPTIONS") {
+      return new Response(null, { status: 204, headers: CORS_HEADERS });
+    }
     if (request.method === "POST" && url.pathname === "/trigger") {
+      if (!env.TRIGGER_SECRET) {
+        return jsonResponse({ error: "TRIGGER_SECRET not configured" }, 503);
+      }
+      const auth = request.headers.get("Authorization") || "";
+      const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+      if (!timingSafeEqual(token, env.TRIGGER_SECRET)) {
+        return jsonResponse({ error: "Unauthorized" }, 401);
+      }
       const ok = await dispatchWorkflow(env, true);
-      return new Response(JSON.stringify({ ok }), {
-        status: ok ? 200 : 502,
-        headers: { "Content-Type": "application/json" }
-      });
+      return jsonResponse({ ok }, ok ? 200 : 502);
     }
     if (request.method === "POST" && url.pathname === "/telegram") {
       return handleTelegramWebhook(request, env);
@@ -34,10 +74,7 @@ export default {
       return handleWhyDebate(request, env);
     }
     if (request.method === "GET" && url.pathname === "/status") {
-      return new Response(JSON.stringify({ ok: true, adaptive_poll_minutes: getAdaptivePollMinutes() }), {
-        status: 200,
-        headers: { "Content-Type": "application/json" }
-      });
+      return jsonResponse({ ok: true, adaptive_poll_minutes: getAdaptivePollMinutes() }, 200);
     }
     return new Response("ipo-desk-cli cron & bot worker alive", { status: 200 });
   }
@@ -69,32 +106,43 @@ async function dispatchWorkflow(env, forceRun) {
   }
 
   const endpoint = `https://api.github.com/repos/${owner}/${repo}/actions/workflows/${workflow}/dispatches`;
-  const resp = await fetch(endpoint, {
-    method: "POST",
-    headers: {
-      "Accept": "application/vnd.github+json",
-      "Authorization": `Bearer ${env.GH_PAT}`,
-      "User-Agent": "ipo-desk-cloudflare-cron/1.0",
-      "X-GitHub-Api-Version": "2022-11-28",
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      ref,
-      inputs: { force_run: Boolean(forceRun) }
-    })
-  });
+  try {
+    const resp = await fetchWithTimeout(endpoint, {
+      method: "POST",
+      headers: {
+        "Accept": "application/vnd.github+json",
+        "Authorization": `Bearer ${env.GH_PAT}`,
+        "User-Agent": "ipo-desk-cloudflare-cron/1.0",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        ref,
+        inputs: { force_run: Boolean(forceRun) }
+      })
+    }, 8000);
 
-  if (!resp.ok) {
-    const body = await resp.text();
-    console.error(`GitHub dispatch failed: ${resp.status} ${body}`);
+    if (!resp.ok) {
+      const body = await resp.text();
+      console.error(`GitHub dispatch failed: ${resp.status} ${body}`);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error("GitHub dispatch error:", err);
     return false;
   }
-  return true;
 }
 
 async function handleTelegramWebhook(request, env) {
   if (!env.TELEGRAM_BOT_TOKEN) {
     return new Response("TELEGRAM_BOT_TOKEN not configured", { status: 503 });
+  }
+  if (env.TELEGRAM_WEBHOOK_SECRET) {
+    const hdr = request.headers.get("X-Telegram-Bot-Api-Secret-Token") || "";
+    if (!timingSafeEqual(hdr, env.TELEGRAM_WEBHOOK_SECRET)) {
+      return new Response("Unauthorized", { status: 401 });
+    }
   }
   const update = await request.json().catch(() => ({}));
   const msg = update?.message;
@@ -103,7 +151,9 @@ async function handleTelegramWebhook(request, env) {
   if (!chatId || !text) return new Response("ok");
 
   const dataUrl = `https://dineshmahanti-tech.github.io/ipo-desk-cli/data.json?v=${Date.now()}`;
-  const data = await fetch(dataUrl, { cf: { cacheTtl: 0 } }).then((r) => r.json()).catch(() => null);
+  const data = await fetchWithTimeout(dataUrl, { cf: { cacheTtl: 0 } }, 6000)
+    .then((r) => (r.ok ? r.json() : null))
+    .catch(() => null);
   const ipos = Array.isArray(data?.ipos) ? data.ipos : [];
 
   let reply = "Commands: /live, /gmp, /allot";
@@ -121,31 +171,27 @@ async function handleTelegramWebhook(request, env) {
       : "No pending allotments.";
   }
 
-  await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
+  await fetchWithTimeout(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ chat_id: chatId, text: `${reply}\n\nUpdated: ${data?.last_updated_ist || "Unknown"}` })
-  });
+  }, 6000).catch((err) => console.error("Telegram sendMessage failed:", err));
   return new Response("ok");
 }
 
 async function handleAskCopilot(request, env) {
   if (!env.AI) {
-    return new Response(JSON.stringify({ error: "Workers AI binding `AI` not configured" }), {
-      status: 503,
-      headers: { "Content-Type": "application/json" }
-    });
+    return jsonResponse({ error: "Workers AI binding `AI` not configured" }, 503);
   }
   const body = await request.json().catch(() => ({}));
   const question = String(body?.question || "").trim().slice(0, 300);
   if (!question) {
-    return new Response(JSON.stringify({ error: "Missing question" }), {
-      status: 400,
-      headers: { "Content-Type": "application/json" }
-    });
+    return jsonResponse({ error: "Missing question" }, 400);
   }
   const dataUrl = `https://dineshmahanti-tech.github.io/ipo-desk-cli/data.json?v=${Date.now()}`;
-  const data = await fetch(dataUrl, { cf: { cacheTtl: 0 } }).then((r) => r.json()).catch(() => null);
+  const data = await fetchWithTimeout(dataUrl, { cf: { cacheTtl: 0 } }, 6000)
+    .then((r) => (r.ok ? r.json() : null))
+    .catch(() => null);
   const compact = (data?.ipos || []).slice(0, 6).map((i) => ({
     name: i.name, board: i.is_sme ? "SME" : "Mainboard", verdict: i.verdict,
     score: i.score_out_of_5, lot: i.lot_cost, gmp: i.gmp_text, qib: i.sub_qib, ev: i.ev_per_pan
@@ -156,24 +202,20 @@ async function handleAskCopilot(request, env) {
       { role: "user", content: `IPOs: ${JSON.stringify(compact)}\n\nQuestion: ${question}` }
     ]
   });
-  return new Response(JSON.stringify({ answer: out?.response || "No response", updated_ist: data?.last_updated_ist || "" }), {
-    status: 200,
-    headers: { "Content-Type": "application/json" }
-  });
+  return jsonResponse({ answer: out?.response || "No response", updated_ist: data?.last_updated_ist || "" }, 200);
 }
 
 async function handleWhyDebate(request, env) {
   const body = await request.json().catch(() => ({}));
   const targetName = String(body?.name || "").trim().toLowerCase();
   const dataUrl = `https://dineshmahanti-tech.github.io/ipo-desk-cli/data.json?v=${Date.now()}`;
-  const data = await fetch(dataUrl, { cf: { cacheTtl: 0 } }).then((r) => r.json()).catch(() => null);
+  const data = await fetchWithTimeout(dataUrl, { cf: { cacheTtl: 0 } }, 6000)
+    .then((r) => (r.ok ? r.json() : null))
+    .catch(() => null);
   const ipos = Array.isArray(data?.ipos) ? data.ipos : [];
   const ipo = ipos.find((i) => String(i.name || "").toLowerCase().includes(targetName)) || ipos[0];
   if (!ipo) {
-    return new Response(JSON.stringify({ error: "No matching IPO found" }), {
-      status: 404,
-      headers: { "Content-Type": "application/json" }
-    });
+    return jsonResponse({ error: "No matching IPO found" }, 404);
   }
   const memo = ipo.cognitive_analysis || {
     bull_thesis: [ipo.plain_reason || "Review RHP details before bidding."],
@@ -190,8 +232,5 @@ async function handleWhyDebate(request, env) {
     provider_used: "deterministic",
     generated_at_ist: data?.last_updated_ist || ""
   };
-  return new Response(JSON.stringify({ name: ipo.name, cognitive_analysis: memo }), {
-    status: 200,
-    headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" }
-  });
+  return jsonResponse({ name: ipo.name, cognitive_analysis: memo }, 200);
 }

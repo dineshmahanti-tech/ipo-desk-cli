@@ -8,7 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from src.sources.browser import fetch_rendered_html
 from src.sources.common import fetch_url_text, load_source_urls
-from src.utils import normalize_ipo_name, parse_cr_number, parse_gmp_amount, parse_gmp_pct
+from src.utils import normalize_ipo_name, parse_gmp_amount, parse_gmp_pct
 
 GMP_SOURCES = [
     "https://www.investorgain.com/report/live-ipo-gmp/331/",

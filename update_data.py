@@ -358,6 +358,7 @@ def merge_gmp_quotes(ipos: List[Dict[str, Any]], gmp_map: Dict[str, Dict[str, An
 
 
 def append_history(payload: DashboardPayload, history_path: Path = HISTORY_PATH) -> None:
+    """Append the current validated dashboard snapshot to history.json atomically."""
     history: List[Dict[str, Any]] = []
     if history_path.exists():
         try:
@@ -452,6 +453,7 @@ def load_meta() -> Dict[str, Any]:
 
 
 def main() -> int:
+    """Run the end-to-end IST ingestion, scoring, AI, track-record, alerts, and atomic write pipeline."""
     now_dt = datetime.now(IST)
     now_ist = now_dt.strftime("%d %b %Y, %I:%M %p IST")
     rules = load_rules()

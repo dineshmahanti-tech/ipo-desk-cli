@@ -65,6 +65,7 @@ def cmd_ev(data: Dict[str, Any], budget: int, pans: int) -> int:
 
 
 def cmd_compare(data: Dict[str, Any], names: List[str]) -> int:
+    """Print a side-by-side comparison table for 2 or more matching IPO names."""
     targets = []
     for n in names:
         q = n.strip().lower()
@@ -93,6 +94,7 @@ def cmd_compare(data: Dict[str, Any], names: List[str]) -> int:
 
 
 def cmd_doctor(paths: List[Path] | None = None) -> int:
+    """Validate required JSON outputs and financial/data invariants across docs/*.json."""
     errors: List[str] = []
     for p in paths or JSON_FILES:
         if not p.exists():
@@ -149,6 +151,7 @@ def cmd_export_csv(data: Dict[str, Any], out_path: Path) -> int:
 
 
 def main(argv: List[str] | None = None) -> int:
+    """CLI entrypoint for status, briefing, ev, compare, export, and doctor commands."""
     parser = argparse.ArgumentParser(prog="ipo-desk-cli", description="Indian Mainboard & SME IPO research CLI")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("status", help="Show active IPO table")

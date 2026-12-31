@@ -55,3 +55,59 @@ def test_compute_market_regime_and_nifty_parse():
     with patch("src.sources.regime.fetch_url_text", return_value=(fake_nifty, None)):
         pct = fetch_nifty_5d_change_pct()
     assert pct == 2.0
+
+
+def test_fetch_url_text_429_backoff_and_final_403_only():
+    from src.sources import common
+
+    common.reset_circuit_breaker()
+
+    class _FakeResp:
+        def __init__(self, status, body=""):
+            self.status = status
+            self._body = body.encode("utf-8")
+
+        def read(self):
+            return self._body
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+    # First attempt 403, second attempt 200 -> must NOT trip host or invoke curl_cffi
+    calls = [_FakeResp(403), _FakeResp(200, "ok-body")]
+    with (
+        patch("src.sources.common.urllib.request.urlopen", side_effect=calls),
+        patch("src.sources.common._try_curl_cffi") as mock_cffi,
+        patch("src.sources.common.time.sleep"),
+    ):
+        # HTTP 403 status returned without exception on attempt 0, succeeds on attempt 1
+        text, err = common.fetch_url_text("https://retry-test.example/data", retries=1)
+    assert text == "ok-body"
+    assert err is None
+    assert mock_cffi.call_count == 0
+    assert common.is_host_open("https://retry-test.example/data") is False
+
+    # HTTP 429 triggers 1.2s backoff
+    calls_429 = [_FakeResp(429), _FakeResp(200, "after-429")]
+    with (
+        patch("src.sources.common.urllib.request.urlopen", side_effect=calls_429),
+        patch("src.sources.common.time.sleep") as mock_sleep,
+    ):
+        text2, err2 = common.fetch_url_text("https://rate-test.example/data", retries=1)
+    assert text2 == "after-429"
+    assert err2 is None
+    mock_sleep.assert_called_with(1.2)
+
+
+def test_worker_security_timeout_and_cors_contracts():
+    worker = Path("infra/cloudflare-worker-cron/worker.js").read_text(encoding="utf-8")
+    assert "TRIGGER_SECRET" in worker
+    assert "TELEGRAM_WEBHOOK_SECRET" in worker
+    assert "AbortSignal.timeout" in worker
+    assert "Access-Control-Allow-Origin" in worker
+    assert "OPTIONS" in worker
+    assert "timingSafeEqual" in worker
+
