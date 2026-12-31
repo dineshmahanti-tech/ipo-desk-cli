@@ -45,6 +45,7 @@
   let selectedIpo = $state<IpoEntry | null>(null);
   let alertsOpen = $state(false);
   let healthOpen = $state(false);
+  let infoModal = $state<'methodology' | 'privacy' | null>(null);
 
   let tracked = $state<string[]>([]);
   let compared = $state<string[]>([]);
@@ -207,6 +208,7 @@
         selectedIpo = null;
         alertsOpen = false;
         healthOpen = false;
+        infoModal = null;
       }
     };
     const onDocClick = (e: MouseEvent) => {
@@ -508,8 +510,8 @@
   <footer class="mt-8 pt-4 border-t border-white/[0.06] text-[11px] text-slate-400 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
     <p><strong>Disclaimer:</strong> Educational &amp; research tool only — not SEBI-registered investment advice. GMP is unofficial and indicative.</p>
     <div class="flex flex-wrap items-center gap-3 shrink-0 font-semibold">
-      <a href="https://github.com/dineshmahanti-tech/ipo-desk-cli#data-freshness--limitations" target="_blank" rel="noopener noreferrer" class="hover:text-emerald-400 underline">Methodology</a>
-      <a href="https://github.com/dineshmahanti-tech/ipo-desk-cli#readme" target="_blank" rel="noopener noreferrer" class="hover:text-emerald-400 underline">Privacy &amp; Source</a>
+      <button type="button" onclick={() => (infoModal = 'methodology')} class="hover:text-emerald-400 underline cursor-pointer">Methodology</button>
+      <button type="button" onclick={() => (infoModal = 'privacy')} class="hover:text-emerald-400 underline cursor-pointer">Privacy</button>
     </div>
   </footer>
 </div>
@@ -599,6 +601,69 @@
           >
             Open in ntfy <ExternalLink class="w-3.5 h-3.5" />
           </a>
+        </div>
+      </div>
+    </div>
+  </div>
+{/if}
+
+{#if infoModal === 'methodology'}
+  <!-- svelte-ignore a11y_click_events_have_key_events -->
+  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <div onclick={() => (infoModal = null)} class="fixed inset-0 z-50 bg-slate-950/80 flex items-center justify-center p-4">
+    <div onclick={(e) => e.stopPropagation()} class="sheet-rise glass-panel rounded-3xl max-w-lg w-full max-h-[85vh] overflow-y-auto p-5 sm:p-6 space-y-3.5 text-xs relative">
+      <button type="button" onclick={() => (infoModal = null)} aria-label="Close methodology dialog" class="absolute top-4 right-4 cursor-pointer"><X class="w-4 h-4" /></button>
+      <div>
+        <span class="text-[10px] font-black uppercase tracking-wider text-emerald-400">How ILoveIPO Works</span>
+        <h3 class="text-lg font-extrabold tracking-tight mt-0.5">Methodology</h3>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div class="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 space-y-1">
+          <div class="font-bold text-emerald-300">1. Multi-Source Live Feeds</div>
+          <p class="text-slate-300 leading-relaxed">Subscriptions, grey market quotes, and IPO calendars are cross-checked across multiple public trackers in IST (Asia/Kolkata) every 10 minutes during market hours.</p>
+        </div>
+        <div class="p-3 rounded-2xl bg-sky-500/10 border border-sky-500/20 space-y-1">
+          <div class="font-bold text-sky-300">2. Immutable Math First</div>
+          <p class="text-slate-300 leading-relaxed">Lot cost, break-even price, allotment odds, net gain after DP/STCG charges, and EV/PAN are calculated deterministically — AI never alters any number.</p>
+        </div>
+        <div class="p-3 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 space-y-1">
+          <div class="font-bold text-indigo-300">3. Bull / Bear / Judge Check</div>
+          <p class="text-slate-300 leading-relaxed">Every active IPO gets balanced upside and risk points with contradiction alerts (e.g., high GMP vs. weak QIB) and stage-aware EN/TE/HI summaries.</p>
+        </div>
+        <div class="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/20 space-y-1">
+          <div class="font-bold text-amber-300">4. Public Review Consensus</div>
+          <p class="text-slate-300 leading-relaxed">We blend brokerage notes, YouTube IPO reviews, and Reddit retail chatter into a weighted Bullish / Neutral / Bearish split.</p>
+        </div>
+      </div>
+      <div class="p-3 rounded-2xl bg-white/[0.04] border border-white/10 text-[11px] text-slate-300 leading-relaxed">
+        <strong>Important:</strong> GMP is unofficial and indicative only. ILoveIPO is an educational research tool — not SEBI-registered investment advice.
+      </div>
+    </div>
+  </div>
+{/if}
+
+{#if infoModal === 'privacy'}
+  <!-- svelte-ignore a11y_click_events_have_key_events -->
+  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <div onclick={() => (infoModal = null)} class="fixed inset-0 z-50 bg-slate-950/80 flex items-center justify-center p-4">
+    <div onclick={(e) => e.stopPropagation()} class="sheet-rise glass-panel rounded-3xl max-w-lg w-full max-h-[85vh] overflow-y-auto p-5 sm:p-6 space-y-3.5 text-xs relative">
+      <button type="button" onclick={() => (infoModal = null)} aria-label="Close privacy dialog" class="absolute top-4 right-4 cursor-pointer"><X class="w-4 h-4" /></button>
+      <div>
+        <span class="text-[10px] font-black uppercase tracking-wider text-emerald-400">Your Data Stays Yours</span>
+        <h3 class="text-lg font-extrabold tracking-tight mt-0.5">Privacy &amp; Safety</h3>
+      </div>
+      <div class="space-y-2.5">
+        <div class="p-3 rounded-2xl bg-white/[0.04] border border-white/10 space-y-1">
+          <div class="font-bold text-slate-100">No Account, No Ads, No Tracking</div>
+          <p class="text-slate-300 leading-relaxed">You never need to sign up or log in. Saved IPOs, comparisons, and dark/light theme preferences stay exclusively in your own browser storage.</p>
+        </div>
+        <div class="p-3 rounded-2xl bg-white/[0.04] border border-white/10 space-y-1">
+          <div class="font-bold text-slate-100">No PAN or Demat Credentials</div>
+          <p class="text-slate-300 leading-relaxed">ILoveIPO never asks for your PAN card, Demat login, bank details, or UPI PIN. Allotment links open official registrar portals directly.</p>
+        </div>
+        <div class="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 space-y-1">
+          <div class="font-bold text-emerald-300">WhatsApp Opt-In Privacy</div>
+          <p class="text-slate-300 leading-relaxed">If you subscribe to WhatsApp alerts, your number is stored solely in encrypted private storage for sending IPO alerts and can be removed instantly with <strong>Unsubscribe</strong>.</p>
         </div>
       </div>
     </div>
