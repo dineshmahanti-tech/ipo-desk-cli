@@ -1,6 +1,6 @@
 {
   "schema_version": "2.0",
-  "last_updated_ist": "31 Dec 2026, 10:23 AM IST",
+  "last_updated_ist": "31 Dec 2026, 11:19 AM IST",
   "status": "live",
   "fetch_status": "ok",
   "source_url": "https://ipoji.com/ipo-subscription-status",
@@ -192,19 +192,19 @@
         "sentiment": 0.15
       },
       "exit_guidance": "Thin/flat listing buffer: prioritize capital protection and exit quickly if below issue price.",
-      "ai_bull_case": "Moderate QIB interest suggests institutional support for the cable manufacturing sector.",
-      "ai_bear_case": "Negligible GMP and low overall score indicate a lack of market enthusiasm.",
+      "ai_bull_case": "Decent QIB interest suggests institutional confidence in the cable manufacturing sector.",
+      "ai_bear_case": "Negligible GMP and cautious crowd sentiment indicate a lack of listing day excitement.",
       "ai_judge_verdict": "Skip",
-      "ai_summary": "The risk-to-reward ratio is unattractive given the near-zero GMP and cautious market sentiment.",
+      "ai_summary": "The risk-to-reward ratio is unattractive due to the near-zero GMP and lukewarm market interest. Avoid unless you are a long-term investor in the cable space.",
       "ai_risk_flags": [
         "Low GMP",
-        "Low score"
+        "Cautious sentiment"
       ],
-      "ai_exit_plan": "Avoid participation.",
-      "ai_confidence": "high",
+      "ai_exit_plan": "Exit immediately if listing is flat or negative.",
+      "ai_confidence": "medium",
       "ai_verified": true,
       "ai_provider": "gemini:gemini-3.1-flash-lite",
-      "ai_updated_at_ist": "31 Dec 2026, 10:23 AM IST",
+      "ai_updated_at_ist": "31 Dec 2026, 11:19 AM IST",
       "smart_money_signal": "HNI-Driven (Low QIB)",
       "anchor_lockin_30d": "30 Jan 2027",
       "anchor_lockin_90d": "31 Mar 2027",
@@ -228,7 +228,7 @@
         ],
         "updated_at_ist": "30 Dec 2026, 04:47 PM IST"
       },
-      "fetched_at_ist": "31 Dec 2026, 10:23 AM IST",
+      "fetched_at_ist": "31 Dec 2026, 11:19 AM IST",
       "source_url": "https://ipoji.com/ipo-subscription-status",
       "fetch_status": "ok"
     },
@@ -304,15 +304,11 @@
       "data_warnings": [],
       "data_confidence": "medium",
       "source_conflicts": [],
-      "crowd_mood": "Cautious (3 mentions)",
+      "crowd_mood": "Mixed (2 mentions)",
       "sentiment_data": {
-        "mood": "Cautious",
-        "mentions": 3,
+        "mood": "Mixed",
+        "mentions": 2,
         "sources": [
-          {
-            "title": "Transline Technologies IPO Day 2: Subscription Status, Price Band Rs 252 to Rs 265, Lot Size, Financials and Risks - Univest",
-            "url": "https://news.google.com/rss/articles/CBMi9gFBVV95cUxQYXlFZWgxZEU5VzlmdUYyS3h5TjZKa3BlS29ucHRtdTFlVzhLQ1lQZEFqUVNsZEpnNTVxSmpTYlZrS3puRkRSb0xoWnl1VG5Uc2Nsc2VnVlZOSEQ2LS1scUUyZUNVeGVVcnRiN09zQndCN0dZNE83am5nQXFRSTVKcl9tUHA2TFBrMUZrVHRuUnVDdURiQ0VDbzl6MkxjamoyalpOaWJuTEtqemFyLTVBekhaeThQRFBKZzR0RnhxZVJzaUZpU3g2Z1JIazI1aTZhNEZXSGVFT1BKMTVrZF9GYTlVbkswVWdSMFhsS21vS25VOTJWdnc?oc=5"
-          },
           {
             "title": "Transline Technologies IPO Price Band Rs 252-265: Date, Lot Size, GMP - Univest",
             "url": "https://news.google.com/rss/articles/CBMi2AFBVV95cUxPWDJRTVdSaGVaRzJEdEFDZURoVUEzMThaeDNQVWQ5c3FjRzFFaGpoM19sdzN6VURpQlVKYjFwLUJsUVJ6U25pNGQ1S2VtTWtYS2hUdkVhZE9FN3lKaTA3ZTYtUmpTTnNITUhmTUw4Zms3X3BZZk02b1VlTF90emNrcVJYSjFqRjZhVjdIc3pzeUc4eldpZkpHSV9ZRXJ1T3g1Y1FVSWVMSTkwQU9nYVFkNmNWTnZpNzNMaW1jY2xjSHAzSUlRR3A5NVdMZnZHeUdWSWJDa1c2QmQ?oc=5"
@@ -322,23 +318,23 @@
             "url": "https://news.google.com/rss/articles/CBMi1gFBVV95cUxPeW9wTm9BUzJwSlZ1dVJSVmhMT2d4dU9nbnJaa0JjTVlaSUNBWjN3b2d5QTJDZG9DMDBSdDZtd0NhMy0tbENPMDljQ0YxbkplUmt6dG1WQl9UT1pMR010ckNfS005M1VTTGtMZlRQZVQ4cnJ1WVBJbnRMQy1qbFVvem12TjdjVnNwbHlGQmpoaGhNcUVESEJqbEU4TWM3Tk44TzcyNE9ZdXh1cXRxNmtoMUlZZjdPaG9URVhfWGdEc0NmLXp2YUtPNjZWTHc5Q2Y0cWtFZW1n0gHbAUFVX3lxTE81LUNUa3MxejF3dzNzcmMxY1B3Ul96dUw3YUdsWE5yemY4SUtCR003OE9teU1NdW5BbTBFX2NEWThaUFlvRUJuODg2bko4T05xN3Q5dW1Bc18yX2xmRmNWc1lUT0tRVDBvRjh6SV9nSExkVlZlU3JOQnIxQUJUMHU2RHVBLWRsNFNFbXoxTXM1bTRvOVVMX1FVTmxJQVBoY25FOFFPN2RsNy1oWlNfTUtLZjVILTJoUUR3R25VejMyX1BLWEpNOW5ZRXVaMjdPYzZXaUlIcU96a1hIYw?oc=5"
           }
         ],
-        "summary": "Discussions highlight valuation concerns or sluggish grey market momentum."
+        "summary": "Opinions are divided; investors are weighing growth potential against pricing risks."
       },
-      "score_out_of_5": "2.2/5",
-      "score_num": 2.2,
+      "score_out_of_5": "2.3/5",
+      "score_num": 2.3,
       "confidence_reason": "Low QIB + thin GMP + 100% OFS",
       "breakdown": {
         "gmp": 0.03,
         "qib": 0.16,
         "nii": 1.0,
         "retail": 1.0,
-        "sentiment": 0.0
+        "sentiment": 0.15
       },
       "exit_guidance": "Thin/flat listing buffer: prioritize capital protection and exit quickly if below issue price.",
       "ai_bull_case": "Strong NII subscription indicates speculative interest in the stock.",
-      "ai_bear_case": "The 100% OFS structure signals an exit strategy for existing promoters rather than growth capital.",
+      "ai_bear_case": "The 100% OFS structure signals an exit strategy for existing shareholders rather than growth capital.",
       "ai_judge_verdict": "Skip",
-      "ai_summary": "The 100% OFS combined with weak GMP makes this a high-risk proposition for retail investors.",
+      "ai_summary": "The 100% OFS is a major red flag for retail investors, and the low GMP offers no margin of safety.",
       "ai_risk_flags": [
         "100% OFS",
         "Low GMP"
@@ -347,7 +343,7 @@
       "ai_confidence": "high",
       "ai_verified": true,
       "ai_provider": "gemini:gemini-3.1-flash-lite",
-      "ai_updated_at_ist": "31 Dec 2026, 10:23 AM IST",
+      "ai_updated_at_ist": "31 Dec 2026, 11:19 AM IST",
       "smart_money_signal": "bNII Smart Money",
       "anchor_lockin_30d": "30 Jan 2027",
       "anchor_lockin_90d": "31 Mar 2027",
@@ -372,7 +368,7 @@
         ],
         "updated_at_ist": "30 Dec 2026, 04:47 PM IST"
       },
-      "fetched_at_ist": "31 Dec 2026, 10:23 AM IST",
+      "fetched_at_ist": "31 Dec 2026, 11:19 AM IST",
       "source_url": "https://ipoji.com/ipo-subscription-status",
       "fetch_status": "ok"
     },
@@ -472,18 +468,18 @@
       },
       "exit_guidance": "Small issue (<₹250 Cr) with 5% circuit cap: monitor order book closely on Day 1.",
       "ai_bull_case": "High subscription levels across all categories show strong retail and institutional demand.",
-      "ai_bear_case": "The 5% circuit limit and zero GMP suggest limited upside potential and liquidity constraints.",
+      "ai_bear_case": "The 5% circuit limit and zero GMP make it a liquidity trap with no immediate upside potential.",
       "ai_judge_verdict": "Skip",
-      "ai_summary": "Despite high subscription, the lack of GMP and restrictive circuit limits make this a value trap.",
+      "ai_summary": "Despite high subscription, the restrictive circuit limit and lack of premium make this a poor choice for listing gains.",
       "ai_risk_flags": [
         "5% Circuit",
         "Zero GMP"
       ],
       "ai_exit_plan": "Avoid participation.",
-      "ai_confidence": "medium",
+      "ai_confidence": "high",
       "ai_verified": true,
       "ai_provider": "gemini:gemini-3.1-flash-lite",
-      "ai_updated_at_ist": "31 Dec 2026, 10:23 AM IST",
+      "ai_updated_at_ist": "31 Dec 2026, 11:19 AM IST",
       "smart_money_signal": "Institutional-Led",
       "anchor_lockin_30d": "30 Jan 2027",
       "anchor_lockin_90d": "31 Mar 2027",
@@ -508,7 +504,7 @@
         ],
         "updated_at_ist": "30 Dec 2026, 04:47 PM IST"
       },
-      "fetched_at_ist": "31 Dec 2026, 10:23 AM IST",
+      "fetched_at_ist": "31 Dec 2026, 11:19 AM IST",
       "source_url": "https://ipoji.com/ipo-subscription-status",
       "fetch_status": "ok"
     },
@@ -608,19 +604,20 @@
         "sentiment": 0.5
       },
       "exit_guidance": "SME high-beta: book partial/full on listing spike if volume thins; watch 5% circuit lock.",
-      "ai_bull_case": "Massive oversubscription and high GMP indicate significant listing day pop potential.",
-      "ai_bear_case": "Extreme retail crowding and SME liquidity risks create a high probability of a post-listing dump.",
+      "ai_bull_case": "Massive subscription numbers and high GMP indicate extreme market demand.",
+      "ai_bear_case": "Extreme retail oversubscription and SME liquidity risks make this a high-volatility trap.",
       "ai_judge_verdict": "Watch till 4 PM",
-      "ai_summary": "While the GMP is attractive, the extreme oversubscription levels suggest a high risk of volatility and liquidity traps.",
+      "ai_summary": "While the GMP is attractive, the massive oversubscription increases the risk of a 'crowded trade' correction.",
       "ai_risk_flags": [
         "SME Liquidity Risk",
-        "Crowded Retail"
+        "Crowded Retail",
+        "High Volatility"
       ],
-      "ai_exit_plan": "Sell immediately upon listing if profit is realized.",
-      "ai_confidence": "medium",
+      "ai_exit_plan": "Book profits immediately if listing opens at a significant premium.",
+      "ai_confidence": "low",
       "ai_verified": true,
       "ai_provider": "gemini:gemini-3.1-flash-lite",
-      "ai_updated_at_ist": "31 Dec 2026, 10:23 AM IST",
+      "ai_updated_at_ist": "31 Dec 2026, 11:19 AM IST",
       "smart_money_signal": "Small-Bucket QIB",
       "anchor_lockin_30d": "30 Jan 2027",
       "anchor_lockin_90d": "31 Mar 2027",
@@ -640,7 +637,7 @@
         ],
         "updated_at_ist": "30 Dec 2026, 05:19 PM IST"
       },
-      "fetched_at_ist": "31 Dec 2026, 10:23 AM IST",
+      "fetched_at_ist": "31 Dec 2026, 11:19 AM IST",
       "source_url": "https://ipoji.com/ipo-subscription-status",
       "fetch_status": "ok"
     }
