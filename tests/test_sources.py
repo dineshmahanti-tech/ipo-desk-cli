@@ -110,3 +110,19 @@ def test_fetch_multi_source_bundle_reports_health():
     assert bundle["sources_health"]["subscriptions"]["status"] == "failed"
     assert bundle["sources_health"]["gmp"]["status"] == "failed"
     assert bundle["sources_health"]["calendar"]["status"] == "failed"
+
+
+def test_parse_gmp_html_nextjs_rsc_escaped_json():
+    html = (
+        '<script>self.__next_f.push([1,"data:[{\\"~ipo_name\\":\\"Sample Cables\\",'
+        '\\"~ipo_status1\\":\\"C\\",\\"Price (₹)\\":\\"200\\",'
+        '\\"~gmp_percent_calc\\":\\"12.5\\",\\"GMP\\":\\"<b>&#8377;25</b>\\"},'
+        '{\\"~ipo_name\\":\\"Withdrawn Co\\",\\"~ipo_status1\\":\\"W\\",'
+        '\\"Price (₹)\\":\\"100\\",\\"~gmp_percent_calc\\":\\"5.0\\"}]"])</script>'
+    )
+    rows = parse_gmp_html(html, source_url="https://www.investorgain.com/report/live-ipo-gmp/331/")
+    assert len(rows) == 1
+    assert rows[0]["name"] == "Sample Cables"
+    assert rows[0]["gmp_amount"] == 25.0
+    assert rows[0]["gmp_pct"] == 12.5
+    assert rows[0]["price_high"] == 200.0

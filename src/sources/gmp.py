@@ -12,8 +12,6 @@ GMP_SOURCES = [
     "https://www.investorgain.com/report/live-ipo-gmp/331/",
     "https://ipowatch.in/ipo-grey-market-premium-latest-ipo-gmp/",
     "https://ipoji.com/ipo-gmp",
-    "https://www.ipocentral.in/ipo-gmp-grey-market-premium/",
-    "https://www.ipomaster.net/live-ipo-gmp/",
 ]
 
 
@@ -98,7 +96,41 @@ def parse_gmp_html(html: str, source_url: str = "") -> List[Dict[str, Any]]:
         if results:
             break
 
-    # Fallback: extract inline JSON/JS GMP fields (e.g. InvestorGain embedded data)
+    # Fallback 1: Next.js RSC escaped JSON chunks (e.g. InvestorGain ~ipo_name / ~gmp_percent_calc)
+    if not results and "~ipo_name" in html:
+        unesc = html.replace('\\"', '"').replace("\\u003c", "<").replace("\\u003e", ">").replace("\\u0026", "&")
+        seen_rsc = set()
+        for m in re.finditer(r'\{[^{}]*"~ipo_name"\s*:\s*"([^"]{2,90})"[^{}]*\}', unesc):
+            chunk = m.group(0)
+            nm = m.group(1).strip()
+            nm_key = nm.lower()
+            if nm_key in seen_rsc:
+                continue
+            status_m = re.search(r'"~ipo_status1"\s*:\s*"([^"]*)"', chunk)
+            if status_m and status_m.group(1).upper() in ("W", "WITHDRAWN", "CANCELED", "CANCELLED"):
+                continue
+            pct_m = re.search(r'"~gmp_percent_calc"\s*:\s*"?([+-]?\d+(?:\.\d+)?)"?', chunk)
+            price_m = re.search(r'"Price\s*\([^)]*\)"\s*:\s*"?(\d+(?:\.\d+)?)"?', chunk)
+            gmp_m = re.search(r'"GMP"\s*:\s*"([^"]*)"', chunk)
+            price_high = float(price_m.group(1)) if price_m else 0.0
+            gmp_pct = float(pct_m.group(1)) if pct_m else 0.0
+            gmp_amt = 0.0
+            if gmp_m:
+                raw_gmp_html = gmp_m.group(1)
+                plain_gmp = BeautifulSoup(raw_gmp_html, "html.parser").get_text(" ", strip=True)
+                gmp_amt = _extract_signed_amount(plain_gmp)
+            elif price_high > 0 and gmp_pct != 0.0:
+                gmp_amt = round((price_high * gmp_pct) / 100.0, 2)
+            seen_rsc.add(nm_key)
+            results.append({
+                "name": nm,
+                "gmp_amount": round(gmp_amt, 2),
+                "gmp_pct": round(gmp_pct, 2),
+                "price_high": round(price_high, 2),
+                "source_url": source_url,
+            })
+
+    # Fallback 2: extract inline JSON/JS GMP fields (unescaped)
     if not results:
         for m in re.finditer(
             r'"(?:company_name|name|ipo_name)"\s*:\s*"([^"]{3,80})"[^}]{0,300}?"gmp"\s*:\s*"?([+-]?\d+(?:\.\d+)?)"?',
