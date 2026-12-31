@@ -32,6 +32,9 @@
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .term-help { border-bottom: 1px dotted rgba(148, 163, 184, 0.7); cursor: help; }
     #term-tooltip { transition: opacity 0.14s ease; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    @keyframes skelPulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 0.9; } }
+    .skel-card { animation: skelPulse 1.4s ease-in-out infinite; }
     html, body { overflow-x: hidden; max-width: 100vw; }
   </style>
 </head>
@@ -105,6 +108,7 @@
               <input id="pan-input" type="number" min="1" max="20" step="1" oninput="updateBudget()" class="w-16 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-2.5 py-1.5 text-sm font-black" />
             </label>
             <button type="button" onclick="setBudget(15000)" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 cursor-pointer">₹15k</button>
+            <button type="button" onclick="setBudget(30000)" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 cursor-pointer">₹30k</button>
             <button type="button" onclick="setBudget(50000)" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 cursor-pointer">₹50k</button>
             <button type="button" onclick="setBudget(200000)" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 cursor-pointer">₹2L</button>
           </div>
@@ -143,7 +147,11 @@
       </div>
 
       <!-- IPO Grid (Open / Live Only) -->
-      <div id="ipo-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+      <div id="ipo-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div class="glass-card rounded-2xl p-5 h-48 skel-card"></div>
+        <div class="glass-card rounded-2xl p-5 h-48 skel-card hidden md:block"></div>
+        <div class="glass-card rounded-2xl p-5 h-48 skel-card hidden lg:block"></div>
+      </div>
 
       <!-- Recently Closed / Awaiting Allotment Section -->
       <div id="closed-section" class="hidden space-y-3 pt-2">
@@ -813,38 +821,41 @@
               <h3 class="text-base font-extrabold text-slate-900 dark:text-white truncate">${escapeHtml(ipo.name)}</h3>
               ${miniSparklineSvg(ipo.name, 'qib')}
             </div>
-            <div class="flex items-center justify-between gap-2 mb-2.5">
+            <div class="flex items-center justify-between gap-2 mb-3">
               <span class="px-2.5 py-1 rounded-full text-[11px] font-black uppercase border ${badgeBg}">${escapeHtml(ipo.verdict)}</span>
-              <span class="text-xs font-black text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-lg">${escapeHtml(ipo.score_out_of_5 || `${getScoreNum(ipo).toFixed(1)}/5`)}</span>
+              <span class="tabular-nums text-xs font-black text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-lg">${escapeHtml(ipo.score_out_of_5 || `${getScoreNum(ipo).toFixed(1)}/5`)}</span>
             </div>
-            <div class="flex items-center justify-between text-[11px] text-slate-500 mb-2.5">
-              <span>${escapeHtml(ipo.issue_size)} · ${escapeHtml(ipo.max_day1_move || '')}</span>
+            <!-- 3-Metric Hero Row -->
+            <div class="grid grid-cols-3 gap-2 bg-slate-50 dark:bg-slate-950/50 rounded-xl p-2.5 mb-2.5 border border-slate-200 dark:border-slate-800 text-center">
+              <div>
+                <div class="text-[10px] text-slate-500 uppercase">Lot Cost</div>
+                <div class="tabular-nums text-xs font-black">${lotMissing ? 'N/A' : escapeHtml(ipo.lot_cost)}</div>
+              </div>
+              <div>
+                <div class="text-[10px] text-slate-500 uppercase">${termSpan('GMP')}</div>
+                <div class="tabular-nums text-xs font-black text-emerald-600 dark:text-emerald-400 truncate">${escapeHtml(ipo.gmp_text)}</div>
+              </div>
+              <div>
+                <div class="text-[10px] text-slate-500 uppercase">Total Sub</div>
+                <div class="tabular-nums text-xs font-black">${escapeHtml(ipo.sub_total)}</div>
+              </div>
+            </div>
+            <!-- Smart Action Strip -->
+            <div class="flex items-center justify-between gap-2 text-[11px] text-slate-500 mb-2 tabular-nums">
               ${cd
                 ? `<span data-countdown="${escapeHtml(ipo.countdown_target)}" class="font-bold text-amber-600 dark:text-amber-400">${escapeHtml(cd)}</span>`
-                : `<span class="font-bold text-slate-500">${isClosed ? `Allot: ${escapeHtml(ipo.allotment_date)}` : escapeHtml(ipo.close_date)}</span>`
+                : `<span class="font-semibold">${isClosed ? `Allot: ${escapeHtml(ipo.allotment_date)}` : escapeHtml(ipo.close_date)}</span>`
               }
+              <span class="truncate">🎯 ${escapeHtml(ipo.retail_odds_label || ipo.retail_odds || 'N/A')}</span>
+              <span class="font-bold ${(ipo.ev_per_pan || 0) > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500'}">EV ₹${Number(ipo.ev_per_pan || 0).toLocaleString('en-IN')}</span>
             </div>
             ${isClosed
-              ? `<div class="text-[10px] font-bold px-2.5 py-1 rounded-lg border mb-2.5 bg-amber-500/10 text-amber-800 dark:text-amber-300 border-amber-500/25">Allotment: ${escapeHtml(allotStatus)} · Listing: ${escapeHtml(ipo.listing_date)}</div>`
-              : (win ? `<div class="text-[10px] font-bold px-2.5 py-1 rounded-lg border mb-2.5 ${win.cls}">${win.phase === 'mandate_only' ? termSpan('Mandate Only', win.badge) : escapeHtml(win.badge)}</div>` : '')
+              ? `<div class="text-[10px] font-bold px-2.5 py-1 rounded-lg border mb-2 bg-amber-500/10 text-amber-800 dark:text-amber-300 border-amber-500/25">Allotment: ${escapeHtml(allotStatus)} · Listing: ${escapeHtml(ipo.listing_date)}</div>`
+              : (win ? `<div class="text-[10px] font-bold px-2.5 py-1 rounded-lg border mb-2 ${win.cls}">${win.phase === 'mandate_only' ? termSpan('Mandate Only', win.badge) : escapeHtml(win.badge)}</div>` : '')
             }
-            <div class="bg-slate-50 dark:bg-slate-950/50 rounded-xl p-3 mb-2.5 border border-slate-200 dark:border-slate-800 text-[11px] space-y-1">
-              <div class="flex justify-between font-bold"><span>${termSpan('Total Sub')}</span><span class="text-emerald-600 dark:text-emerald-400">${escapeHtml(ipo.sub_total)}</span></div>
-              <div class="flex justify-between"><span>${termSpan('QIB')}${dq}</span><strong>${escapeHtml(ipo.sub_qib)}x</strong></div>
-              <div class="flex justify-between"><span>${termSpan('NII')} / ${termSpan('Retail')}</span><strong>${escapeHtml(ipo.sub_nii)}x / ${escapeHtml(ipo.sub_retail)}x</strong></div>
-              <div class="flex justify-between"><span>${termSpan('GMP')}${dg}</span><strong class="text-emerald-600 dark:text-emerald-400">${escapeHtml(ipo.gmp_text)}</strong></div>
-              <div class="flex justify-between"><span>🎯 ${termSpan('Odds')}</span><strong>${escapeHtml(ipo.retail_odds_label || ipo.retail_odds || 'TBD')}</strong></div>
-              <div class="flex justify-between pt-1 border-t border-slate-200 dark:border-slate-800"><span>${termSpan('EV / PAN')}</span><strong class="${(ipo.ev_per_pan || 0) > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500'}">₹${Number(ipo.ev_per_pan || 0).toLocaleString('en-IN')}</strong></div>
-            </div>
-            ${flags.length ? `<div class="flex flex-wrap gap-1 mb-2.5">${flags.map(f => {
-              const gk = glossaryKeyForFlag(f);
-              return `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/20">${gk ? termSpan(gk, f) : escapeHtml(f)}</span>`;
-            }).join('')}</div>` : ''}
-            ${ipo.ai_summary ? `<div class="text-[11px] bg-indigo-500/10 border border-indigo-500/20 rounded-xl px-2.5 py-1.5 mb-2.5 text-indigo-800 dark:text-indigo-200">🤖 ${escapeHtml(ipo.ai_summary)}</div>` : ''}
-            <p class="text-xs text-slate-600 dark:text-slate-300 mb-3 line-clamp-2">${escapeHtml(ipo.plain_reason)}</p>
           </div>
-          <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 text-xs">
-            <span>${lotMissing ? 'Lot/Price: <strong>Unavailable</strong>' : `Lot: <strong>${escapeHtml(ipo.lot_cost)}</strong>${isClosed ? '' : ` (${maxLots > 0 ? `${maxLots}x` : 'low'})`}`}</span>
+          <div class="pt-2.5 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 text-xs">
+            <span class="font-semibold text-emerald-600 dark:text-emerald-400 text-[11px]">${lotMissing ? 'Lot/Price: <strong>Unavailable</strong>' : `Tap for Deep Dive →`}</span>
             <button type="button" data-compare-ipo="${escapeHtml(ipo.name)}" class="px-2.5 py-1 rounded-lg text-[10px] font-bold border cursor-pointer ${isCmp ? 'bg-sky-500 text-white border-sky-500' : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700'}">${isCmp ? '✓ Added' : '+ Compare'}</button>
           </div>
         </div>
@@ -1197,10 +1208,15 @@
             <div><div class="text-[10px] text-slate-500 uppercase">Lot Cost</div><div class="font-bold">${escapeHtml(ipo.lot_cost)} (${ipo.shares} sh)</div></div>
             <div><div class="text-[10px] text-slate-500 uppercase">Day-1 Circuit</div><div class="font-bold text-amber-600 dark:text-amber-400">${escapeHtml(ipo.max_day1_move)}</div></div>
           </div>
-          <div class="grid grid-cols-3 gap-2 text-center text-xs bg-slate-50 dark:bg-slate-950/40 p-3 rounded-xl border border-slate-200 dark:border-slate-800">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs bg-slate-50 dark:bg-slate-950/40 p-3 rounded-xl border border-slate-200 dark:border-slate-800 tabular-nums">
             <div><div class="text-[10px] text-slate-500">Allotment Odds</div><strong>${escapeHtml(ipo.retail_odds_label || 'TBD')}</strong></div>
             <div><div class="text-[10px] text-slate-500">Net Gain / Lot</div><strong>₹${Number(ipo.net_gain_per_lot || 0).toLocaleString('en-IN')}</strong></div>
             <div><div class="text-[10px] text-slate-500">EV / PAN</div><strong class="text-emerald-600 dark:text-emerald-400">₹${Number(ipo.ev_per_pan || 0).toLocaleString('en-IN')}</strong></div>
+            <div><div class="text-[10px] text-slate-500">Break-Even</div><strong>${(() => {
+              const cp = parseNum(ipo.cutoff_price);
+              const sh = Number(ipo.shares || 0);
+              return (cp > 0 && sh > 0) ? `₹${(cp + 40 / sh).toFixed(2)}` : 'N/A';
+            })()}</strong></div>
           </div>
           <div class="bg-slate-50 dark:bg-slate-950/40 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 space-y-2">
             <div class="flex justify-between text-xs font-bold"><span class="text-emerald-600 dark:text-emerald-400">Fresh: ${ipo.fresh_pct}%</span><span class="text-rose-600 dark:text-rose-400">OFS: ${ipo.ofs_pct}%</span></div>
