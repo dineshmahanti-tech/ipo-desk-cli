@@ -190,11 +190,24 @@ export interface TrackRecordEntry {
   anchor_lockin_90d?: string;
 }
 
+export interface HealthPayload {
+  updated_at_ist?: string;
+  degraded_count?: number;
+  sources?: Array<{
+    source: string;
+    status: string;
+    count?: number;
+    stale_source?: boolean;
+    fallback_used?: boolean;
+  }>;
+}
+
 export interface DeskBundle {
   data: DashboardPayload;
   meta: MetaPayload | null;
   history: HistorySnapshot[];
   analytics: AnalyticsPayload | null;
+  health: HealthPayload | null;
   trackRecord: TrackRecordEntry[];
   schemaWarn: string | null;
   swCache: string;

@@ -80,6 +80,9 @@ jobs:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
           CALLMEBOT_PHONE: ${{ secrets.CALLMEBOT_PHONE }}
           CALLMEBOT_APIKEY: ${{ secrets.CALLMEBOT_APIKEY }}
+          WHATSAPP_PHONE: ${{ secrets.WHATSAPP_PHONE }}
+          WHATSAPP_APIKEY: ${{ secrets.WHATSAPP_APIKEY }}
+          WHATSAPP_RELAY_URL: ${{ secrets.WHATSAPP_RELAY_URL }}
           WATCHLIST_IPOS: ${{ vars.WATCHLIST_IPOS }}
           ALERT_QUIET_HOURS_IST: ${{ secrets.ALERT_QUIET_HOURS_IST }}
           CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}

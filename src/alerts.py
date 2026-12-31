@@ -248,6 +248,20 @@ def detect_alert_events(
                 "message": f"Check registrar ({ipo.get('registrar') or 'TBD'}): {ipo.get('allotment_url') or 'See AllotHub'} | Refund: {ipo.get('refund_date') or 'TBD'}",
             })
 
+        # 5b. Listing-day pre-open & 10:00 AM exit reminder (CDSL TPIN before 9:00 AM IST)
+        now_mins_ld = now.hour * 60 + now.minute
+        key_list = f"{today_tag}:listing_exit:{slug}"
+        if ipo.get("is_listing_today") and (8 * 60 <= now_mins_ld <= 10 * 60 + 15) and key_list not in seen:
+            events.append({
+                "key": key_list,
+                "type": "listing_exit",
+                "title": f"Listing Day: {name} ({ipo.get('max_day1_move') or 'Exit Plan'})",
+                "message": (
+                    f"Authorize CDSL TPIN before 9:00 AM IST. Watch 9:45 AM pre-open discovery & review exit by 10:00 AM IST. "
+                    f"GMP: {ipo.get('gmp_text', 'N/A')}."
+                ),
+            })
+
     # 6. Pipeline / AI failure alerts
     m = meta or {}
     ai_status = str(m.get("ai_status") or "")
@@ -317,8 +331,28 @@ def send_telegram_alert(bot_token: str, chat_id: str, title: str, message: str, 
         return False
 
 
+def send_whatsapp_relay_alert(relay_url: str, title: str, message: str, timeout: int = 8) -> bool:
+    """Send a WhatsApp notification via an optional Twilio/Cloudflare Worker relay webhook."""
+    url = (relay_url or "").strip()
+    if not url:
+        return False
+    payload = {"channel": "whatsapp", "title": title, "message": message}
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json", "User-Agent": "iloveipo-alerts/1.0"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return 200 <= resp.status < 300
+    except Exception as exc:
+        logger.warning("WhatsApp relay alert failed for %s: %s", title, exc)
+        return False
+
+
 def send_whatsapp_callmebot_alert(phone: str, apikey: str, title: str, message: str, timeout: int = 8) -> bool:
-    """Send a free personal WhatsApp alert via CallMeBot API (zero frontend exposure)."""
+    """Send a free personal WhatsApp alert via CallMeBot API with 1 retry (zero frontend exposure)."""
     clean_phone = (phone or "").strip().replace(" ", "")
     clean_key = (apikey or "").strip()
     if not clean_phone or not clean_key:
@@ -326,13 +360,15 @@ def send_whatsapp_callmebot_alert(phone: str, apikey: str, title: str, message: 
     import urllib.parse
     text = urllib.parse.quote(f"*{title}*\n{message}")
     url = f"https://api.callmebot.com/whatsapp.php?phone={urllib.parse.quote(clean_phone)}&text={text}&apikey={urllib.parse.quote(clean_key)}"
-    try:
-        req = urllib.request.Request(url, headers={"User-Agent": "iloveipo-alerts/1.0"})
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            return 200 <= resp.status < 300
-    except Exception as exc:
-        logger.warning("CallMeBot WhatsApp alert failed for %s: %s", title, exc)
-        return False
+    for attempt in range(2):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "iloveipo-alerts/1.0"})
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                if 200 <= resp.status < 300:
+                    return True
+        except Exception as exc:
+            logger.warning("CallMeBot WhatsApp alert attempt %d failed for %s: %s", attempt + 1, title, exc)
+    return False
 
 
 def send_webhook_alert(webhook_url: str, title: str, message: str, kind: str = "discord", timeout: int = 6) -> bool:
@@ -370,10 +406,11 @@ def dispatch_alerts(
     tg_chat = os.getenv("TELEGRAM_CHAT_ID", "").strip()
     discord_url = os.getenv("DISCORD_WEBHOOK_URL", "").strip()
     slack_url = os.getenv("SLACK_WEBHOOK_URL", "").strip()
-    cb_phone = os.getenv("CALLMEBOT_PHONE", "").strip()
-    cb_key = os.getenv("CALLMEBOT_APIKEY", "").strip()
+    cb_phone = (os.getenv("WHATSAPP_PHONE", "") or os.getenv("CALLMEBOT_PHONE", "")).strip()
+    cb_key = (os.getenv("WHATSAPP_APIKEY", "") or os.getenv("CALLMEBOT_APIKEY", "")).strip()
+    wa_relay = os.getenv("WHATSAPP_RELAY_URL", "").strip()
 
-    has_channel = bool(ntfy_topic or (tg_token and tg_chat) or discord_url or slack_url or (cb_phone and cb_key))
+    has_channel = bool(ntfy_topic or (tg_token and tg_chat) or discord_url or slack_url or (cb_phone and cb_key) or wa_relay)
     cfg = _load_alert_rules()
     quiet_range = os.getenv("ALERT_QUIET_HOURS_IST", "").strip() or str(cfg.get("default_quiet_hours_ist") or "")
     current_state = compute_alert_state_snapshot(ipos, meta=meta)
@@ -411,6 +448,8 @@ def dispatch_alerts(
             tasks.append(lambda e=ev: send_webhook_alert(slack_url, e["title"], e["message"], kind="slack"))
         if cb_phone and cb_key:
             tasks.append(lambda e=ev: send_whatsapp_callmebot_alert(cb_phone, cb_key, e["title"], e["message"]))
+        if wa_relay:
+            tasks.append(lambda e=ev: send_whatsapp_relay_alert(wa_relay, e["title"], e["message"]))
         if not tasks:
             continue
         with ThreadPoolExecutor(max_workers=len(tasks)) as pool:

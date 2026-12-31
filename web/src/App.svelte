@@ -3,7 +3,7 @@
   import { Activity, BarChart3, Bookmark, Calendar, Copy, ExternalLink, Flame, GitCompareArrows, Info, X } from 'lucide-svelte';
   import { formatAgeIst, isEveningAllotmentIst, loadDeskBundle, validateSchemaVersion } from './lib/api';
   import { NTFY_TOPIC, NTFY_URL } from './lib/config';
-  import type { AnalyticsPayload, DashboardPayload, HistorySnapshot, IpoEntry, MetaPayload } from './lib/types';
+  import type { AnalyticsPayload, DashboardPayload, HealthPayload, HistorySnapshot, IpoEntry, MetaPayload } from './lib/types';
   import { REGISTRARS } from './lib/types';
   import HeaderBar from './lib/components/HeaderBar.svelte';
   import IpoCard from './lib/components/IpoCard.svelte';
@@ -32,6 +32,7 @@
   let meta = $state<MetaPayload | null>(null);
   let history = $state<HistorySnapshot[]>([]);
   let analytics = $state<AnalyticsPayload | null>(null);
+  let health = $state<HealthPayload | null>(null);
   let refreshWarn = $state('');
   let nowMs = $state(Date.now());
   let activeTip = $state<string | null>(null);
@@ -130,6 +131,7 @@
         meta = b.meta;
         history = b.history;
         analytics = b.analytics;
+        health = b.health;
       }
     } catch (e) {
       if (data) {
@@ -217,6 +219,12 @@
   {#if schemaWarn}
     <div class="glass-panel rounded-xl px-3.5 py-2 mb-3 text-xs text-amber-300 border border-amber-500/30 bg-amber-500/10">
       ⚠️ {schemaWarn}
+    </div>
+  {/if}
+
+  {#if health && (health.degraded_count ?? 0) > 0}
+    <div class="glass-panel rounded-xl px-3.5 py-2 mb-3 text-xs text-amber-300 border border-amber-500/30 bg-amber-500/10">
+      One or more live sources used a fallback ({(health.sources || []).filter((s) => s.stale_source || s.fallback_used).map((s) => s.source).join(', ')}). Showing last verified data.
     </div>
   {/if}
 

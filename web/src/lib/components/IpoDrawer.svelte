@@ -306,6 +306,18 @@
         </div>
       {/if}
 
+      {#if ipo.lifecycle_stage === 'allotment_pending' || ipo.lifecycle_stage === 'allotment_out'}
+        <div class="bg-slate-100/70 dark:bg-amber-500/[0.06] rounded-2xl p-3.5 border border-amber-500/25 text-xs space-y-1.5">
+          <div class="font-bold text-amber-300">Allotment &amp; Listing-Day Checklist</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] text-slate-200">
+            <div>1. Allotment check: <strong>{ipo.allotment_date || 'TBD'}</strong></div>
+            <div>2. Demat credit: <strong>1 trading day before {ipo.listing_date || 'listing'}</strong></div>
+            <div>3. Authorize <strong>CDSL TPIN before 9:00 AM IST</strong> on listing day</div>
+            <div>4. Review <strong>10:00 AM IST exit</strong> after pre-open discovery</div>
+          </div>
+        </div>
+      {/if}
+
       <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-200/70 dark:border-white/[0.06] text-xs">
         <button type="button" onclick={copyFiveLine} class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-teal-500/20 text-teal-300 border border-teal-500/30 font-bold cursor-pointer">
           <Copy class="w-3.5 h-3.5" /> {copied5 ? 'Copied!' : 'Copy 5-Line Summary'}

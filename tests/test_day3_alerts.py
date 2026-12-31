@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
-from src.alerts import detect_alert_events, send_whatsapp_callmebot_alert
+from src.alerts import detect_alert_events, send_whatsapp_callmebot_alert, send_whatsapp_relay_alert
 
 IST = timezone(timedelta(hours=5, minutes=30))
 
@@ -58,3 +58,30 @@ def test_callmebot_whatsapp_alert_helper():
 
     with patch("src.alerts.urllib.request.urlopen", return_value=_Resp()):
         assert send_whatsapp_callmebot_alert("+919876543210", "key123", "Day-3", "Alpha Tech") is True
+
+
+def test_new_ipo_and_listing_exit_alerts_with_dedup():
+    now_ld = datetime(2026, 12, 31, 9, 40, tzinfo=IST)
+    ipo = _closing_ipo("Delta Infra", verdict="STRONG APPLY")
+    ipo["is_listing_today"] = True
+    ipo["max_day1_move"] = "±20%"
+
+    evs = detect_alert_events([ipo], sent_alerts=[], now_ist=now_ld, last_state={"ipos": {}})
+    types = {e["type"] for e in evs}
+    assert "new_open" in types
+    assert "listing_exit" in types
+    exit_ev = next(e for e in evs if e["type"] == "listing_exit")
+    assert "CDSL TPIN" in exit_ev["message"]
+
+    # Deduplication on second run
+    sent_keys = [e["key"] for e in evs]
+    evs2 = detect_alert_events([ipo], sent_alerts=sent_keys, now_ist=now_ld, last_state={"ipos": {"delta-infra": {}}})
+    assert [e for e in evs2 if e["type"] in ("new_open", "listing_exit")] == []
+
+
+def test_whatsapp_relay_and_retry_on_timeout():
+    assert send_whatsapp_relay_alert("", "T", "M") is False
+    with patch("src.alerts.urllib.request.urlopen", side_effect=TimeoutError("timed out")):
+        assert send_whatsapp_relay_alert("https://relay.example/wa", "T", "M") is False
+        assert send_whatsapp_callmebot_alert("+919876543210", "key123", "T", "M") is False
+

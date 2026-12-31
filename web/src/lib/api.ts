@@ -1,4 +1,4 @@
-import type { AnalyticsPayload, DashboardPayload, DeskBundle, HistorySnapshot, MetaPayload, TrackRecordEntry } from './types';
+import type { AnalyticsPayload, DashboardPayload, DeskBundle, HealthPayload, HistorySnapshot, MetaPayload, TrackRecordEntry } from './types';
 import {
   PAGES_FALLBACK_BASE,
   RAW_GITHUB_BASE,
@@ -82,7 +82,7 @@ async function fetchJson<T>(file: string, isValid?: (val: unknown) => boolean): 
 }
 
 export async function loadDeskBundle(): Promise<DeskBundle> {
-  const [dataRes, meta, history, analytics, trackRecord] = await Promise.all([
+  const [dataRes, meta, history, analytics, health, trackRecord] = await Promise.all([
     fetchJsonWithMeta<DashboardPayload>(
       'data.json',
       (v) => Boolean(v && typeof v === 'object' && Array.isArray((v as DashboardPayload).ipos))
@@ -90,6 +90,7 @@ export async function loadDeskBundle(): Promise<DeskBundle> {
     fetchJson<MetaPayload>('meta.json', (v) => Boolean(v && typeof v === 'object' && !Array.isArray(v))),
     fetchJson<HistorySnapshot[]>('history.json', (v) => Array.isArray(v)),
     fetchJson<AnalyticsPayload>('analytics.json', (v) => Boolean(v && typeof v === 'object' && !Array.isArray(v))),
+    fetchJson<HealthPayload>('health.json', (v) => Boolean(v && typeof v === 'object' && !Array.isArray(v))),
     fetchJson<TrackRecordEntry[]>('track_record.json', (v) => Array.isArray(v))
   ]);
 
@@ -103,6 +104,7 @@ export async function loadDeskBundle(): Promise<DeskBundle> {
     meta,
     history: Array.isArray(history) ? history : [],
     analytics,
+    health,
     trackRecord: Array.isArray(trackRecord) ? trackRecord : [],
     schemaWarn,
     swCache: dataRes.swCache
