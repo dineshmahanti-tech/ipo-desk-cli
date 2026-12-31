@@ -1,7 +1,26 @@
 import type { AnalyticsPayload, DashboardPayload, DeskBundle, HistorySnapshot, MetaPayload, TrackRecordEntry } from './types';
 
-const REMOTE_BASE = 'https://dineshmahanti-tech.github.io/ipo-desk-cli';
+const RAW_GITHUB_BASE = 'https://raw.githubusercontent.com/dineshmahanti-tech/ipo-desk-cli/main/docs';
+const PAGES_FALLBACK_BASE = 'https://dineshmahanti-tech.github.io/ipo-desk-cli';
 export const SUPPORTED_SCHEMA_MAJOR = '2';
+
+function getDataCandidates(file: string, stamp: number): string[] {
+  const customBase = String(import.meta.env.VITE_DATA_BASE_URL || '').replace(/\/+$/, '');
+  const isLocal =
+    typeof window !== 'undefined' &&
+    ['localhost', '127.0.0.1'].includes(window.location.hostname);
+  const urls: string[] = [];
+  if (customBase) urls.push(`${customBase}/${file}?v=${stamp}`);
+  if (isLocal) {
+    urls.push(`./${file}?v=${stamp}`);
+  }
+  urls.push(`${RAW_GITHUB_BASE}/${file}?v=${stamp}`);
+  urls.push(`${PAGES_FALLBACK_BASE}/${file}?v=${stamp}`);
+  if (!isLocal) {
+    urls.push(`./${file}?v=${stamp}`);
+  }
+  return urls;
+}
 
 export function isEveningAllotmentIst(now: Date = new Date()): boolean {
   try {
@@ -28,15 +47,24 @@ export function validateSchemaVersion(data: DashboardPayload | null): string | n
   return null;
 }
 
-async function fetchJsonWithMeta<T>(file: string): Promise<{ data: T | null; swCache: string }> {
+async function fetchJsonWithMeta<T>(
+  file: string,
+  isValid?: (val: unknown) => boolean
+): Promise<{ data: T | null; swCache: string }> {
   const stamp = Date.now();
-  const candidates = [`./${file}?v=${stamp}`, `${REMOTE_BASE}/${file}?v=${stamp}`];
+  const candidates = getDataCandidates(file, stamp);
   for (const url of candidates) {
     try {
       const resp = await fetch(url, { cache: 'no-store' });
-      if (resp.ok) {
-        return { data: (await resp.json()) as T, swCache: resp.headers.get('X-SW-Cache') || '' };
-      }
+      if (!resp.ok) continue;
+      // Skip Cloudflare/SPA HTML fallbacks (text/html served with 200 OK for missing local files).
+      const ctype = (resp.headers.get('content-type') || '').toLowerCase();
+      if (ctype.includes('text/html')) continue;
+      const text = await resp.text();
+      if (text.trimStart().startsWith('<')) continue;
+      const parsed = JSON.parse(text) as T;
+      if (isValid && !isValid(parsed)) continue;
+      return { data: parsed, swCache: resp.headers.get('X-SW-Cache') || '' };
     } catch {
       // try next candidate
     }
@@ -44,18 +72,21 @@ async function fetchJsonWithMeta<T>(file: string): Promise<{ data: T | null; swC
   return { data: null, swCache: 'offline' };
 }
 
-async function fetchJson<T>(file: string): Promise<T | null> {
-  const res = await fetchJsonWithMeta<T>(file);
+async function fetchJson<T>(file: string, isValid?: (val: unknown) => boolean): Promise<T | null> {
+  const res = await fetchJsonWithMeta<T>(file, isValid);
   return res.data;
 }
 
 export async function loadDeskBundle(): Promise<DeskBundle> {
   const [dataRes, meta, history, analytics, trackRecord] = await Promise.all([
-    fetchJsonWithMeta<DashboardPayload>('data.json'),
-    fetchJson<MetaPayload>('meta.json'),
-    fetchJson<HistorySnapshot[]>('history.json'),
-    fetchJson<AnalyticsPayload>('analytics.json'),
-    fetchJson<TrackRecordEntry[]>('track_record.json')
+    fetchJsonWithMeta<DashboardPayload>(
+      'data.json',
+      (v) => Boolean(v && typeof v === 'object' && Array.isArray((v as DashboardPayload).ipos))
+    ),
+    fetchJson<MetaPayload>('meta.json', (v) => Boolean(v && typeof v === 'object' && !Array.isArray(v))),
+    fetchJson<HistorySnapshot[]>('history.json', (v) => Array.isArray(v)),
+    fetchJson<AnalyticsPayload>('analytics.json', (v) => Boolean(v && typeof v === 'object' && !Array.isArray(v))),
+    fetchJson<TrackRecordEntry[]>('track_record.json', (v) => Array.isArray(v))
   ]);
 
   const data = dataRes.data;
