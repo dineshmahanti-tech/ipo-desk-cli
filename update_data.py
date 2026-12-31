@@ -230,7 +230,7 @@ def merge_live_ipos(
             if live.get("issue_size_cr", 0.0) > 0 and not target.get("issue_size_cr"):
                 target["issue_size_cr"] = live["issue_size_cr"]
                 target["issue_size"] = f"₹{live['issue_size_cr']:.0f} Cr"
-            for cal_field in ("open_date", "close_date", "listing_date", "price_band", "cutoff_price", "registrar"):
+            for cal_field in ("open_date", "close_date", "allotment_date", "listing_date", "price_band", "cutoff_price", "registrar"):
                 if live.get(cal_field) and not target.get(cal_field):
                     target[cal_field] = live[cal_field]
             if live.get("shares", 0) > 0 and (not target.get("shares") or target.get("shares") == 1):

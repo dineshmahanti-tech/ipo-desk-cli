@@ -45,12 +45,14 @@ def parse_calendar_html(html: str, source_url: str = "") -> List[Dict[str, Any]]
         col_name = _col(["issuer", "company", "ipo name", "name"])
         col_open = _col(["open"])
         col_close = _col(["close"])
+        col_allot = _col(["boa", "allot"])
         col_list = _col(["listing"])
         col_price = _col(["price", "band"])
         col_lot = _col(["lot"])
         col_size = _col(["issue size", "size", "cr"])
         col_exchange = _col(["exchange", "type", "board"])
         col_reg = _col(["registrar"])
+        col_sub = _col(["sub"])
         if col_name < 0:
             col_name = 0
 
@@ -81,20 +83,24 @@ def parse_calendar_html(html: str, source_url: str = "") -> List[Dict[str, Any]]
             size_cr = parse_cr_number(cells[col_size]) if 0 <= col_size < len(cells) else 0.0
             close_date = cells[col_close].strip() if 0 <= col_close < len(cells) else ""
             open_date = cells[col_open].strip() if 0 <= col_open < len(cells) else ""
+            allotment_date = cells[col_allot].strip() if 0 <= col_allot < len(cells) else ""
             listing_date = cells[col_list].strip() if 0 <= col_list < len(cells) else ""
             registrar = cells[col_reg].strip() if 0 <= col_reg < len(cells) else ""
+            sub_total = cells[col_sub].strip() if 0 <= col_sub < len(cells) else ""
 
             rows.append({
                 "name": cleaned_name,
                 "is_sme": is_sme,
                 "open_date": open_date,
                 "close_date": close_date,
+                "allotment_date": allotment_date,
                 "listing_date": listing_date,
                 "price_band": price_band,
                 "cutoff_price": cutoff_price,
                 "shares": shares,
                 "issue_size_cr": size_cr,
                 "registrar": registrar,
+                "sub_total": sub_total,
                 "source_url": source_url,
             })
 
