@@ -1,0 +1,403 @@
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { Activity, BarChart3, Bookmark, Calendar, Flame, GitCompareArrows, X } from 'lucide-svelte';
+  import { formatAgeIst, loadDeskBundle } from './lib/api';
+  import type { AnalyticsPayload, DashboardPayload, HistorySnapshot, IpoEntry, MetaPayload } from './lib/types';
+  import { REGISTRARS } from './lib/types';
+  import HeaderBar from './lib/components/HeaderBar.svelte';
+  import IpoCard from './lib/components/IpoCard.svelte';
+  import IpoDrawer from './lib/components/IpoDrawer.svelte';
+  import VelocityChart from './lib/components/VelocityChart.svelte';
+  import CommandPalette from './lib/components/CommandPalette.svelte';
+  import type { CmdAction } from './lib/components/CommandPalette.svelte';
+
+  type Tab = 'live' | 'upcoming' | 'allot' | 'track' | 'compare' | 'apps';
+
+  let dark = $state(true);
+  let loading = $state(true);
+  let errorMsg = $state('');
+  let tab = $state<Tab>('live');
+  let boardFilter = $state<'all' | 'mainboard' | 'sme'>('all');
+  let search = $state('');
+
+  let data = $state<DashboardPayload | null>(null);
+  let meta = $state<MetaPayload | null>(null);
+  let history = $state<HistorySnapshot[]>([]);
+  let analytics = $state<AnalyticsPayload | null>(null);
+
+  let selectedIpo = $state<IpoEntry | null>(null);
+  let cmdOpen = $state(false);
+  let alertsOpen = $state(false);
+  let healthOpen = $state(false);
+
+  let tracked = $state<string[]>([]);
+  let compared = $state<string[]>([]);
+
+  const ageInfo = $derived(formatAgeIst(data?.last_updated_ist));
+
+  const openIpos = $derived(
+    (data?.ipos || [])
+      .filter((i) => ['open', 'closing_today'].includes(i.lifecycle_stage || ''))
+      .filter((i) => boardFilter === 'all' || (boardFilter === 'sme' ? i.is_sme : !i.is_sme))
+      .filter((i) => !search.trim() || i.name.toLowerCase().includes(search.toLowerCase()))
+  );
+
+  const closedIpos = $derived(
+    (data?.ipos || [])
+      .filter((i) => ['allotment_pending', 'allotment_out'].includes(i.lifecycle_stage || ''))
+      .filter((i) => boardFilter === 'all' || (boardFilter === 'sme' ? i.is_sme : !i.is_sme))
+      .filter((i) => !search.trim() || i.name.toLowerCase().includes(search.toLowerCase()))
+  );
+
+  const upcomingIpos = $derived((data?.ipos || []).filter((i) => i.lifecycle_stage === 'upcoming'));
+  const comparedItems = $derived(compared.map((n) => (data?.ipos || []).find((i) => i.name === n)).filter(Boolean) as IpoEntry[]);
+  const bestCompareEv = $derived(Math.max(0, ...comparedItems.map((i) => Number(i.ev_per_pan || 0))));
+
+  const cmdActions = $derived<CmdAction[]>([
+    ...(data?.ipos || []).map((i) => ({
+      label: i.name,
+      meta: `${i.is_sme ? 'SME' : 'MB'} · ${i.verdict} · ${i.score_out_of_5 || ''}`,
+      run: () => (selectedIpo = i)
+    })),
+    { label: 'Tab: Live', meta: '1', run: () => (tab = 'live') },
+    { label: 'Tab: Upcoming', meta: '2', run: () => (tab = 'upcoming') },
+    { label: 'Tab: AllotHub', meta: '3', run: () => (tab = 'allot') },
+    { label: 'Tab: Track Record', meta: '4', run: () => (tab = 'track') },
+    { label: 'Tab: Compare', meta: '5', run: () => (tab = 'compare') },
+    { label: 'Tab: My Apps', meta: '6', run: () => (tab = 'apps') },
+    { label: 'Toggle Dark / Light Theme', meta: 'UI', run: toggleTheme },
+    { label: 'Open Alerts', meta: 'Push', run: () => (alertsOpen = true) },
+    { label: 'Open Pipeline & AI Health', meta: 'Status', run: () => (healthOpen = true) }
+  ]);
+
+  function toggleTheme() {
+    dark = !dark;
+    document.documentElement.classList.toggle('dark', dark);
+    localStorage.setItem('ipo_v5_theme', dark ? 'dark' : 'light');
+  }
+
+  function toggleTrack(name: string) {
+    tracked = tracked.includes(name) ? tracked.filter((n) => n !== name) : [...tracked, name];
+    localStorage.setItem('tracked_ipos', JSON.stringify(tracked));
+  }
+
+  function toggleCompare(name: string) {
+    if (compared.includes(name)) {
+      compared = compared.filter((n) => n !== name);
+    } else if (compared.length < 3) {
+      compared = [...compared, name];
+    }
+    localStorage.setItem('compare_ipos', JSON.stringify(compared));
+  }
+
+  async function refresh() {
+    loading = true;
+    errorMsg = '';
+    try {
+      const b = await loadDeskBundle();
+      data = b.data;
+      meta = b.meta;
+      history = b.history;
+      analytics = b.analytics;
+    } catch (e) {
+      errorMsg = e instanceof Error ? e.message : 'Failed to load data';
+    } finally {
+      loading = false;
+    }
+  }
+
+  onMount(() => {
+    const savedTheme = localStorage.getItem('ipo_v5_theme');
+    dark = savedTheme !== 'light';
+    document.documentElement.classList.toggle('dark', dark);
+    try { tracked = JSON.parse(localStorage.getItem('tracked_ipos') || '[]'); } catch { tracked = []; }
+    try { compared = JSON.parse(localStorage.getItem('compare_ipos') || '[]'); } catch { compared = []; }
+
+    refresh();
+    const timer = setInterval(refresh, 300000);
+
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        cmdOpen = !cmdOpen;
+      } else if (e.key === 'Escape') {
+        cmdOpen = false;
+        selectedIpo = null;
+        alertsOpen = false;
+        healthOpen = false;
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('keydown', onKey);
+    };
+  });
+</script>
+
+<div class="w-full max-w-6xl mx-auto px-3 sm:px-4 py-3 sm:py-5 pb-24 lg:pb-10 min-w-0">
+  <HeaderBar
+    {dark}
+    ageLabel={ageInfo.label}
+    ageLevel={ageInfo.level}
+    updatedIst={data?.last_updated_ist || ''}
+    onToggleTheme={toggleTheme}
+    onOpenCmd={() => (cmdOpen = true)}
+    onOpenAlerts={() => (alertsOpen = true)}
+    onOpenHealth={() => (healthOpen = true)}
+  />
+
+  <!-- KPI Strip -->
+  <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 mb-4 text-xs">
+    <div class="glass-panel rounded-xl p-2.5"><div class="text-[10px] text-slate-500">Open Now</div><div class="tabular-mono text-sm font-black">{data?.summary?.open_count ?? 0}</div></div>
+    <div class="glass-panel rounded-xl p-2.5"><div class="text-[10px] text-slate-500">Closing Today</div><div class="tabular-mono text-sm font-black text-amber-400">{data?.summary?.closing_today_count ?? 0}</div></div>
+    <div class="glass-panel rounded-xl p-2.5"><div class="text-[10px] text-slate-500">Allotment Queue</div><div class="tabular-mono text-sm font-black text-sky-400">{data?.summary?.allotment_count ?? 0}</div></div>
+    <div class="glass-panel rounded-xl p-2.5"><div class="text-[10px] text-slate-500">Model Hit Rate</div><div class="tabular-mono text-sm font-black text-emerald-400">{analytics?.hit_rate_pct ?? data?.summary?.track_record?.hit_rate_pct ?? 'N/A'}%</div></div>
+    <div class="glass-panel rounded-xl p-2.5"><div class="text-[10px] text-slate-500">GMP Error</div><div class="tabular-mono text-sm font-black text-amber-400">{typeof analytics?.avg_gmp_error_pct === 'number' ? `±${analytics.avg_gmp_error_pct}%` : 'N/A'}</div></div>
+    <div class="glass-panel rounded-xl p-2.5"><div class="text-[10px] text-slate-500">Market Mood</div><div class="text-xs font-black truncate">{data?.market_mood || 'NEUTRAL'}</div></div>
+  </div>
+
+  <!-- Desktop Nav -->
+  <nav class="hidden lg:flex items-center gap-1.5 mb-4 text-xs font-bold">
+    {#each [
+      ['live', 'Live / Closed'],
+      ['upcoming', 'Upcoming'],
+      ['allot', 'AllotHub'],
+      ['track', 'Track Record'],
+      ['compare', `Compare (${compared.length})`],
+      ['apps', 'Tracked']
+    ] as [id, label]}
+      <button
+        type="button"
+        onclick={() => (tab = id as Tab)}
+        class="px-3.5 py-2 rounded-xl transition cursor-pointer {tab === id ? 'bg-emerald-500 text-slate-950' : 'glass-panel hover:border-emerald-400/50'}"
+      >
+        {label}
+      </button>
+    {/each}
+  </nav>
+
+  {#if loading && !data}
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      {#each [1, 2, 3] as _}
+        <div class="glass-panel rounded-2xl h-48 animate-pulse"></div>
+      {/each}
+    </div>
+  {:else if errorMsg}
+    <div class="glass-panel rounded-2xl p-6 text-center text-rose-400 text-sm">{errorMsg}</div>
+  {:else if tab === 'live'}
+    <div class="space-y-4">
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <input
+          bind:value={search}
+          placeholder="Filter IPOs..."
+          class="flex-1 min-w-[160px] glass-panel rounded-xl px-3.5 py-2 outline-none focus:border-emerald-400/60"
+        />
+        {#each [['all', 'All'], ['mainboard', 'Mainboard'], ['sme', 'SME']] as [b, lbl]}
+          <button
+            type="button"
+            onclick={() => (boardFilter = b as typeof boardFilter)}
+            class="px-3 py-2 rounded-xl font-bold cursor-pointer {boardFilter === b ? 'bg-emerald-500 text-slate-950' : 'glass-panel'}"
+          >
+            {lbl}
+          </button>
+        {/each}
+      </div>
+
+      {#if openIpos.length > 0}
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {#each openIpos as ipo (ipo.name)}
+            <IpoCard
+              {ipo}
+              isTracked={tracked.includes(ipo.name)}
+              isCompared={compared.includes(ipo.name)}
+              onOpen={(x) => (selectedIpo = x)}
+              onToggleTrack={toggleTrack}
+              onToggleCompare={toggleCompare}
+            />
+          {/each}
+        </div>
+      {:else}
+        <div class="glass-panel rounded-xl px-3.5 py-2.5 text-xs text-slate-400 text-center">
+          No IPOs open for bidding right now — showing <strong class="text-slate-200">{closedIpos.length}</strong> awaiting allotment below.
+        </div>
+      {/if}
+
+      {#if closedIpos.length > 0}
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-extrabold tracking-tight">Recently Closed · Awaiting Allotment</h2>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">{closedIpos.length} closed</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {#each closedIpos as ipo (ipo.name)}
+              <IpoCard
+                {ipo}
+                isClosed={true}
+                isTracked={tracked.includes(ipo.name)}
+                isCompared={compared.includes(ipo.name)}
+                onOpen={(x) => (selectedIpo = x)}
+                onToggleTrack={toggleTrack}
+                onToggleCompare={toggleCompare}
+              />
+            {/each}
+          </div>
+        </div>
+      {/if}
+
+      <VelocityChart {history} ipos={data?.ipos || []} {dark} />
+    </div>
+  {:else if tab === 'upcoming'}
+    <div class="glass-panel rounded-2xl p-5">
+      <h2 class="text-base font-extrabold mb-3">Upcoming IPO Pipeline</h2>
+      {#if upcomingIpos.length === 0}
+        <p class="text-xs text-slate-400">No upcoming IPOs discovered yet — checks automatically on every sync.</p>
+      {:else}
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {#each upcomingIpos as ipo (ipo.name)}
+            <IpoCard {ipo} onOpen={(x) => (selectedIpo = x)} onToggleTrack={toggleTrack} onToggleCompare={toggleCompare} />
+          {/each}
+        </div>
+      {/if}
+    </div>
+  {:else if tab === 'allot'}
+    <div class="glass-panel rounded-2xl p-5 space-y-3">
+      <h2 class="text-base font-extrabold">AllotHub — Direct Registrar Directories</h2>
+      <div class="flex flex-wrap gap-2 text-xs">
+        {#each REGISTRARS as r}
+          <a href={r.url} target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-white/5 border border-white/10 font-bold hover:border-emerald-400">
+            {r.label} ↗
+          </a>
+        {/each}
+      </div>
+    </div>
+  {:else if tab === 'track'}
+    <div class="space-y-4">
+      {#if analytics?.calibration_note}
+        <div class="glass-panel rounded-2xl p-4 text-xs text-emerald-300 border-l-4 border-l-emerald-500">
+          {analytics.calibration_note}
+        </div>
+      {/if}
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        {#each data?.recent_listings || [] as r}
+          <div class="glass-panel rounded-2xl p-4 text-xs space-y-1">
+            <div class="font-extrabold">{r.name}</div>
+            <div class="text-slate-400">{r.date || ''} · Call: <strong class="text-slate-200">{r.previous_verdict || ''}</strong></div>
+            <div class="tabular-mono">Issue {r.issue_price} → List {r.listing_price}</div>
+            <div class="tabular-mono font-bold {r.good ? 'text-emerald-400' : 'text-rose-400'}">{r.actual_gain || ''}</div>
+          </div>
+        {/each}
+      </div>
+    </div>
+  {:else if tab === 'compare'}
+    <div class="glass-panel rounded-2xl p-5 overflow-x-auto text-xs">
+      {#if comparedItems.length < 2}
+        <p class="text-slate-400 text-center py-6">Click "+ Compare" on at least 2 IPO cards to compare side-by-side.</p>
+      {:else}
+        <table class="w-full border-collapse">
+          <thead>
+            <tr class="border-b border-white/10">
+              <th class="text-left p-2 text-slate-400">Metric</th>
+              {#each comparedItems as i}
+                <th class="text-left p-2 font-black {Number(i.ev_per_pan || 0) === bestCompareEv && bestCompareEv > 0 ? 'text-emerald-400' : ''}">
+                  {i.name} {Number(i.ev_per_pan || 0) === bestCompareEv && bestCompareEv > 0 ? '★ Best' : ''}
+                </th>
+              {/each}
+            </tr>
+          </thead>
+          <tbody>
+            {#each [
+              ['Board', (i: IpoEntry) => (i.is_sme ? 'SME' : 'Mainboard')],
+              ['Verdict', (i: IpoEntry) => i.verdict],
+              ['Score', (i: IpoEntry) => i.score_out_of_5 || ''],
+              ['Lot Cost', (i: IpoEntry) => i.lot_cost || 'N/A'],
+              ['GMP', (i: IpoEntry) => i.gmp_text || 'N/A'],
+              ['Total Sub', (i: IpoEntry) => i.sub_total || '0x'],
+              ['EV / PAN', (i: IpoEntry) => `₹${Number(i.ev_per_pan || 0).toLocaleString('en-IN')}`]
+            ] as [lbl, fn]}
+              <tr class="border-b border-white/[0.06]">
+                <td class="p-2 text-slate-400 font-semibold">{lbl}</td>
+                {#each comparedItems as i}
+                  <td class="p-2 tabular-mono">{fn(i)}</td>
+                {/each}
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      {/if}
+    </div>
+  {:else if tab === 'apps'}
+    <div class="glass-panel rounded-2xl p-5 text-xs space-y-2">
+      <h2 class="text-base font-extrabold">Tracked IPOs</h2>
+      {#if tracked.length === 0}
+        <p class="text-slate-400">Star any IPO card to track it here.</p>
+      {:else}
+        {#each tracked as nm}
+          <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-white/[0.03] border border-white/[0.06]">
+            <span class="font-bold">{nm}</span>
+            <button type="button" onclick={() => toggleTrack(nm)} class="text-rose-400 cursor-pointer">Remove</button>
+          </div>
+        {/each}
+      {/if}
+    </div>
+  {/if}
+
+  <footer class="mt-8 pt-4 border-t border-white/[0.06] text-[11px] text-slate-500">
+    <strong>Disclaimer:</strong> Educational &amp; research tool only — not SEBI-registered investment advice. GMP is unofficial and indicative.
+  </footer>
+</div>
+
+<!-- Mobile Bottom Navigation -->
+<nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 glass-panel border-t border-white/[0.08] flex items-center justify-around py-2 text-[10px] font-bold">
+  <button type="button" onclick={() => (tab = 'live')} class="flex flex-col items-center gap-0.5 {tab === 'live' ? 'text-emerald-400' : 'text-slate-400'}"><Flame class="w-4 h-4" />Live</button>
+  <button type="button" onclick={() => (tab = 'upcoming')} class="flex flex-col items-center gap-0.5 {tab === 'upcoming' ? 'text-emerald-400' : 'text-slate-400'}"><Calendar class="w-4 h-4" />Soon</button>
+  <button type="button" onclick={() => (tab = 'allot')} class="flex flex-col items-center gap-0.5 {tab === 'allot' ? 'text-emerald-400' : 'text-slate-400'}"><Activity class="w-4 h-4" />Allot</button>
+  <button type="button" onclick={() => (tab = 'track')} class="flex flex-col items-center gap-0.5 {tab === 'track' ? 'text-emerald-400' : 'text-slate-400'}"><BarChart3 class="w-4 h-4" />Proof</button>
+  <button type="button" onclick={() => (tab = 'compare')} class="flex flex-col items-center gap-0.5 {tab === 'compare' ? 'text-emerald-400' : 'text-slate-400'}"><GitCompareArrows class="w-4 h-4" />Cmp</button>
+  <button type="button" onclick={() => (tab = 'apps')} class="flex flex-col items-center gap-0.5 {tab === 'apps' ? 'text-emerald-400' : 'text-slate-400'}"><Bookmark class="w-4 h-4" />Saved</button>
+</nav>
+
+<IpoDrawer ipo={selectedIpo} updatedIst={data?.last_updated_ist || ''} onClose={() => (selectedIpo = null)} />
+<CommandPalette open={cmdOpen} actions={cmdActions} onClose={() => (cmdOpen = false)} />
+
+{#if alertsOpen}
+  <!-- svelte-ignore a11y_click_events_have_key_events -->
+  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <div onclick={() => (alertsOpen = false)} class="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-4">
+    <div onclick={(e) => e.stopPropagation()} class="sheet-rise glass-panel rounded-3xl max-w-md w-full p-5 space-y-3 text-xs relative">
+      <button type="button" onclick={() => (alertsOpen = false)} class="absolute top-4 right-4 cursor-pointer"><X class="w-4 h-4" /></button>
+      <h3 class="text-base font-extrabold">Mobile Push Alerts</h3>
+      <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 space-y-1">
+        <div class="font-bold">Easy 1-Minute Push (ntfy App — Free)</div>
+        <p>1. Install the free <strong>ntfy</strong> app on Android or iOS.</p>
+        <p>2. Subscribe to your private topic name.</p>
+      </div>
+      <details class="p-3 rounded-xl bg-white/[0.04] border border-white/[0.07]">
+        <summary class="font-bold cursor-pointer">Advanced / Developer Setup</summary>
+        <p class="mt-1.5 text-slate-400">GitHub Secrets: <code>NTFY_TOPIC</code>, <code>TELEGRAM_BOT_TOKEN</code>, <code>TELEGRAM_CHAT_ID</code>, <code>DISCORD_WEBHOOK_URL</code>.</p>
+      </details>
+    </div>
+  </div>
+{/if}
+
+{#if healthOpen}
+  <!-- svelte-ignore a11y_click_events_have_key_events -->
+  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <div onclick={() => (healthOpen = false)} class="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-4">
+    <div onclick={(e) => e.stopPropagation()} class="sheet-rise glass-panel rounded-3xl max-w-md w-full p-5 space-y-2.5 text-xs relative">
+      <button type="button" onclick={() => (healthOpen = false)} class="absolute top-4 right-4 cursor-pointer"><X class="w-4 h-4" /></button>
+      <h3 class="text-base font-extrabold">Pipeline &amp; AI Health</h3>
+      <div><strong>Last Sync:</strong> {meta?.last_run_ist || data?.last_updated_ist || 'Unknown'}</div>
+      <div><strong>Fetch Status:</strong> {meta?.fetch_status || data?.fetch_status || 'unknown'}</div>
+      <div><strong>AI Status:</strong> {meta?.ai_status || 'unknown'} · <strong>Model:</strong> {meta?.model_used || 'fallback'}</div>
+      <div><strong>Last Attempt:</strong> {meta?.last_ai_attempt_ist || 'N/A'}</div>
+      {#if meta?.sources_health}
+        <div class="pt-2 border-t border-white/10 space-y-1">
+          {#each Object.entries(meta.sources_health) as [k, v]}
+            <div class="flex justify-between"><span>{k}</span><span class="tabular-mono">{v.status} ({v.count} rows)</span></div>
+          {/each}
+        </div>
+      {/if}
+    </div>
+  </div>
+{/if}

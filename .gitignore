@@ -212,6 +212,8 @@ tempCodeRunnerFile.py
 *.bak
 *.tmp
 qa_screenshots/
+web/node_modules/
+web/dist/
 
 # Ruff stuff:
 .ruff_cache/
