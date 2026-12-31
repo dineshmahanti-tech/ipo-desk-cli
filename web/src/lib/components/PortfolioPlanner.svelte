@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { AlertTriangle, Download, Plus, Trash2, Users } from 'lucide-svelte';
+  import { AlertTriangle, Download, Plus, Trash2, Upload, Users } from 'lucide-svelte';
   import { parseNum } from '../api';
   import type { IpoEntry } from '../types';
 
@@ -8,6 +8,7 @@
   let budget = $state(Number(localStorage.getItem('iloveipo_budget') || 30000));
   let pans = $state(Math.max(1, Math.min(5, Number(localStorage.getItem('iloveipo_pans') || 2))));
   let apps = $state<Array<{ id: string; name: string; lots: number; amount: number; refundDate: string; status: string }>>([]);
+  let importMsg = $state('');
 
   $effect(() => {
     try {
@@ -53,6 +54,28 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 1500);
   }
 
+  function importJson(ev: Event) {
+    const input = ev.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    file.text().then((txt) => {
+      try {
+        const parsed = JSON.parse(txt) as { budget?: number; pans?: number; apps?: typeof apps };
+        if (typeof parsed.budget === 'number' && parsed.budget >= 15000) budget = parsed.budget;
+        if (typeof parsed.pans === 'number' && parsed.pans >= 1 && parsed.pans <= 5) pans = Math.round(parsed.pans);
+        if (Array.isArray(parsed.apps)) {
+          apps = parsed.apps.filter((a) => a && typeof a.name === 'string');
+          localStorage.setItem('iloveipo_apps', JSON.stringify(apps));
+        }
+        saveBudget();
+        importMsg = `Restored ${apps.length} application(s).`;
+      } catch {
+        importMsg = 'Invalid backup JSON file.';
+      }
+      input.value = '';
+    });
+  }
+
   const activeIpos = $derived(
     ipos.filter((i) => ['open', 'closing_today', 'allotment_pending', 'allotment_out'].includes(i.lifecycle_stage || ''))
   );
@@ -89,14 +112,14 @@
         <Users class="w-4 h-4 text-emerald-400" />
         <h2 class="text-sm sm:text-base font-extrabold tracking-tight">Family / Multi-PAN Slot &amp; UPI Radar</h2>
       </div>
-      <span class="text-[10px] font-bold text-slate-400">Stored privately in your browser only</span>
+      <span class="text-[10px] font-bold text-slate-600 dark:text-slate-400">Stored privately in your browser only</span>
     </div>
 
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
       <label class="space-y-1">
         <div class="flex justify-between">
-          <span class="text-slate-300 font-semibold">Available Pool (₹)</span>
-          <span class="tabular-mono font-black text-emerald-400">₹{budget.toLocaleString('en-IN')}</span>
+          <span class="text-slate-700 dark:text-slate-300 font-semibold">Available Pool (₹)</span>
+          <span class="tabular-mono font-black text-emerald-600 dark:text-emerald-400">₹{budget.toLocaleString('en-IN')}</span>
         </div>
         <input
           type="range"
@@ -111,8 +134,8 @@
 
       <label class="space-y-1">
         <div class="flex justify-between">
-          <span class="text-slate-300 font-semibold">Family PAN Accounts</span>
-          <span class="tabular-mono font-black text-sky-400">{pans} PAN{pans > 1 ? 's' : ''}</span>
+          <span class="text-slate-700 dark:text-slate-300 font-semibold">Family PAN Accounts</span>
+          <span class="tabular-mono font-black text-sky-600 dark:text-sky-400">{pans} PAN{pans > 1 ? 's' : ''}</span>
         </div>
         <input
           type="range"
@@ -127,18 +150,35 @@
     </div>
 
     <div class="grid grid-cols-3 gap-2 text-center text-xs tabular-mono">
-      <div class="rounded-xl bg-black/25 border border-white/[0.06] p-2.5">
-        <div class="text-[9px] uppercase text-slate-400">Locked UPI</div>
-        <div class="font-black text-amber-400">₹{lockedCash.toLocaleString('en-IN')}</div>
+      <div class="rounded-xl bg-slate-100 dark:bg-black/25 border border-slate-200 dark:border-white/[0.06] p-2.5">
+        <div class="text-[9px] uppercase text-slate-600 dark:text-slate-400">Locked UPI</div>
+        <div class="font-black text-amber-600 dark:text-amber-400">₹{lockedCash.toLocaleString('en-IN')}</div>
       </div>
-      <div class="rounded-xl bg-black/25 border border-white/[0.06] p-2.5">
-        <div class="text-[9px] uppercase text-slate-400">Free Buffer</div>
-        <div class="font-black text-emerald-400">₹{freeCash.toLocaleString('en-IN')}</div>
+      <div class="rounded-xl bg-slate-100 dark:bg-black/25 border border-slate-200 dark:border-white/[0.06] p-2.5">
+        <div class="text-[9px] uppercase text-slate-600 dark:text-slate-400">Free Buffer</div>
+        <div class="font-black text-emerald-600 dark:text-emerald-400">₹{freeCash.toLocaleString('en-IN')}</div>
       </div>
-      <div class="rounded-xl bg-black/25 border border-white/[0.06] p-2.5">
-        <div class="text-[9px] uppercase text-slate-400">Applications</div>
+      <div class="rounded-xl bg-slate-100 dark:bg-black/25 border border-slate-200 dark:border-white/[0.06] p-2.5">
+        <div class="text-[9px] uppercase text-slate-600 dark:text-slate-400">Applications</div>
         <div class="font-black">{apps.length}</div>
       </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2 text-[10px]">
+      <button
+        type="button"
+        onclick={exportJson}
+        class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-white/10 border border-slate-300 dark:border-white/15 font-bold cursor-pointer"
+      >
+        <Download class="w-3 h-3" /> Backup JSON
+      </button>
+      <label class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-white/10 border border-slate-300 dark:border-white/15 font-bold cursor-pointer">
+        <Upload class="w-3 h-3" /> Import JSON
+        <input type="file" accept="application/json,.json" onchange={importJson} class="hidden" />
+      </label>
+      {#if importMsg}
+        <span class="text-emerald-600 dark:text-emerald-400 font-semibold">{importMsg}</span>
+      {/if}
     </div>
 
     {#if collisionWarning}
@@ -152,13 +192,13 @@
       <div class="space-y-1.5 text-xs">
         <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Family Allotment Odds ({pans} PAN{pans > 1 ? 's' : ''})</div>
         {#each activeIpos as ipo (ipo.name)}
-          <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white/[0.03] border border-white/[0.06] px-3 py-2">
+          <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-100 dark:bg-white/[0.03] border border-slate-200 dark:border-white/[0.06] px-3 py-2">
             <div class="min-w-0">
               <strong class="truncate">{ipo.name}</strong>
-              <span class="text-slate-400 ml-1.5">{ipo.lot_cost || 'N/A'}</span>
+              <span class="text-slate-600 dark:text-slate-400 ml-1.5">{ipo.lot_cost || 'N/A'}</span>
             </div>
             <div class="flex items-center gap-2">
-              <span class="tabular-mono text-[11px] text-emerald-400 font-bold">≥1 Lot: {familyOddsPct(ipo.retail_odds_prob)}</span>
+              <span class="tabular-mono text-[11px] text-emerald-600 dark:text-emerald-400 font-bold">≥1 Lot: {familyOddsPct(ipo.retail_odds_prob)}</span>
               <button
                 type="button"
                 onclick={() => addApp(ipo)}
@@ -186,10 +226,10 @@
         </button>
       </div>
       {#each apps as a (a.id)}
-        <div class="flex items-center justify-between gap-2 rounded-xl bg-white/[0.03] border border-white/[0.06] px-3 py-2">
+        <div class="flex items-center justify-between gap-2 rounded-xl bg-slate-100 dark:bg-white/[0.03] border border-slate-200 dark:border-white/[0.06] px-3 py-2">
           <div>
             <strong>{a.name}</strong>
-            <div class="text-[10px] text-slate-400 tabular-mono">₹{a.amount.toLocaleString('en-IN')} · Allot {a.refundDate}</div>
+            <div class="text-[10px] text-slate-600 dark:text-slate-400 tabular-mono">₹{a.amount.toLocaleString('en-IN')} · Allot {a.refundDate}</div>
           </div>
           <button type="button" onclick={() => removeApp(a.id)} aria-label="Remove application" class="text-rose-400 cursor-pointer">
             <Trash2 class="w-3.5 h-3.5" />

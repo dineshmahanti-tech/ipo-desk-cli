@@ -8,6 +8,9 @@ GH_REPO = "ipo-desk-cli"
 GH_WORKFLOW = "update-ipo.yml"
 GH_REF = "main"
 
+[ai]
+binding = "AI"
+
 [triggers]
 # Every 10 minutes during IST market hours (Mon-Fri 08:30-17:50 IST = 03:00-12:20 UTC)
 # plus allotment evening checks (18:30-22:30 IST = 13:00-17:00 UTC).

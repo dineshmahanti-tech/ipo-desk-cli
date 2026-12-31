@@ -63,8 +63,8 @@
     <div class="flex items-center gap-1.5 flex-wrap mb-2 pr-7">
       <span
         class="text-[10px] font-black uppercase px-2 py-0.5 rounded border {ipo.is_sme
-          ? 'bg-purple-500/15 text-purple-300 border-purple-500/30'
-          : 'bg-sky-500/15 text-sky-300 border-sky-500/30'}"
+          ? 'bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/30'
+          : 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30'}"
       >
         {ipo.is_sme ? 'SME' : 'Mainboard'}
       </span>
@@ -129,7 +129,7 @@
     <div class="flex items-center justify-between gap-2 text-[11px] text-slate-600 dark:text-slate-300 tabular-mono mb-2.5">
       <span class="truncate">{isClosed ? `Allot: ${ipo.allotment_date || 'TBD'}` : ipo.close_date || 'TBD'}</span>
       <span class="truncate">{ipo.retail_odds_label || 'Odds N/A'}</span>
-      <span class="font-bold {(ipo.ev_per_pan ?? 0) > 0 ? 'text-emerald-400' : ''}">EV ₹{Number(ipo.ev_per_pan || 0).toLocaleString('en-IN')}</span>
+      <span class="font-bold {(ipo.ev_per_pan ?? 0) > 0 ? 'text-emerald-600 dark:text-emerald-400' : ''}">EV ₹{Number(ipo.ev_per_pan || 0).toLocaleString('en-IN')}</span>
     </div>
   </div>
 

@@ -563,14 +563,14 @@
     <div onclick={(e) => e.stopPropagation()} class="sheet-rise glass-panel rounded-3xl max-w-md w-full p-5 space-y-3 text-xs relative">
       <button type="button" onclick={() => (alertsOpen = false)} aria-label="Close alerts dialog" class="absolute top-4 right-4 cursor-pointer"><X class="w-4 h-4" /></button>
       <h3 class="text-base font-extrabold">Mobile Push Alerts</h3>
-      <p class="text-slate-300">Get instant pings for <strong>Day-3 spikes, closing reminders, allotment &amp; listing-day alerts</strong>.</p>
+      <p class="text-slate-700 dark:text-slate-300">Get instant pings for <strong>Day-3 spikes, closing reminders, allotment &amp; listing-day alerts</strong>.</p>
       <div class="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 space-y-2.5">
-        <div class="font-bold text-emerald-300">WhatsApp Alerts (Opt-In)</div>
+        <div class="font-bold text-emerald-700 dark:text-emerald-300">WhatsApp Alerts (Opt-In)</div>
         <div class="flex gap-1.5">
           <select
             bind:value={waCode}
             aria-label="Country code"
-            class="px-2 py-2 rounded-xl bg-black/30 border border-white/15 font-mono text-xs cursor-pointer"
+            class="px-2 py-2 rounded-xl bg-white dark:bg-black/30 border border-slate-300 dark:border-white/15 font-mono text-xs cursor-pointer"
           >
             <option value="+91">+91</option>
             <option value="+1">+1</option>
@@ -583,7 +583,7 @@
             bind:value={waPhone}
             aria-label="WhatsApp mobile number"
             placeholder="9876543210"
-            class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-black/30 border border-white/15 font-mono text-xs outline-none focus:border-emerald-400"
+            class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-white dark:bg-black/30 border border-slate-300 dark:border-white/15 font-mono text-xs outline-none focus:border-emerald-400"
           />
         </div>
         <div class="flex flex-wrap items-center gap-2.5">
@@ -602,8 +602,8 @@
         {/if}
       </div>
 
-      <div class="p-3.5 rounded-2xl bg-white/[0.04] border border-white/10 space-y-2.5">
-        <div class="font-bold text-slate-200">2-Step Free Push (ntfy App)</div>
+      <div class="p-3.5 rounded-2xl bg-slate-100 dark:bg-white/[0.04] border border-slate-200 dark:border-white/10 space-y-2.5">
+        <div class="font-bold text-slate-900 dark:text-slate-200">2-Step Free Push (ntfy App)</div>
         <p>1. Install the free <strong>ntfy</strong> app on Android or iOS.</p>
         <p>2. Subscribe to topic <code class="px-1.5 py-0.5 rounded bg-black/30 font-mono text-emerald-300">{NTFY_TOPIC}</code>:</p>
         <div class="flex flex-wrap gap-2 pt-1">
@@ -656,7 +656,7 @@
           <p class="text-slate-300 leading-relaxed">We blend brokerage notes, YouTube IPO reviews, and Reddit retail chatter into a weighted Bullish / Neutral / Bearish split.</p>
         </div>
       </div>
-      <div class="p-3 rounded-2xl bg-white/[0.04] border border-white/10 text-[11px] text-slate-300 leading-relaxed">
+      <div class="p-3 rounded-2xl bg-slate-100 dark:bg-white/[0.04] border border-slate-200 dark:border-white/10 text-[11px] text-slate-700 dark:text-slate-300 leading-relaxed">
         <strong>Important:</strong> GMP is unofficial and indicative only. ILoveIPO is an educational research tool — not SEBI-registered investment advice.
       </div>
     </div>
@@ -674,17 +674,17 @@
         <h3 class="text-lg font-extrabold tracking-tight mt-0.5">Privacy &amp; Safety</h3>
       </div>
       <div class="space-y-2.5">
-        <div class="p-3 rounded-2xl bg-white/[0.04] border border-white/10 space-y-1">
-          <div class="font-bold text-slate-100">No Account, No Ads, No Tracking</div>
-          <p class="text-slate-300 leading-relaxed">You never need to sign up or log in. Saved IPOs, comparisons, and dark/light theme preferences stay exclusively in your own browser storage.</p>
+        <div class="p-3 rounded-2xl bg-slate-100 dark:bg-white/[0.04] border border-slate-200 dark:border-white/10 space-y-1">
+          <div class="font-bold text-slate-900 dark:text-slate-100">No Account, No Ads, No Tracking</div>
+          <p class="text-slate-700 dark:text-slate-300 leading-relaxed">You never need to sign up or log in. Saved IPOs, comparisons, and dark/light theme preferences stay exclusively in your own browser storage.</p>
         </div>
-        <div class="p-3 rounded-2xl bg-white/[0.04] border border-white/10 space-y-1">
-          <div class="font-bold text-slate-100">No PAN or Demat Credentials</div>
-          <p class="text-slate-300 leading-relaxed">ILoveIPO never asks for your PAN card, Demat login, bank details, or UPI PIN. Allotment links open official registrar portals directly.</p>
+        <div class="p-3 rounded-2xl bg-slate-100 dark:bg-white/[0.04] border border-slate-200 dark:border-white/10 space-y-1">
+          <div class="font-bold text-slate-900 dark:text-slate-100">No PAN or Demat Credentials</div>
+          <p class="text-slate-700 dark:text-slate-300 leading-relaxed">ILoveIPO never asks for your PAN card, Demat login, bank details, or UPI PIN. Allotment links open official registrar portals directly.</p>
         </div>
         <div class="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 space-y-1">
-          <div class="font-bold text-emerald-300">WhatsApp Opt-In Privacy</div>
-          <p class="text-slate-300 leading-relaxed">If you subscribe to WhatsApp alerts, your number is stored solely in encrypted private storage for sending IPO alerts. For your security, unsubscribing works exclusively by replying <strong>STOP</strong> from your own WhatsApp.</p>
+          <div class="font-bold text-emerald-700 dark:text-emerald-300">WhatsApp Opt-In Privacy</div>
+          <p class="text-slate-700 dark:text-slate-300 leading-relaxed">If you subscribe to WhatsApp alerts, your number is stored solely in encrypted private storage for sending IPO alerts. For your security, unsubscribing works exclusively by replying <strong>STOP</strong> from your own WhatsApp.</p>
         </div>
       </div>
     </div>

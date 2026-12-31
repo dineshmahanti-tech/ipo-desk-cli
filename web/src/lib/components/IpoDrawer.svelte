@@ -220,12 +220,12 @@
       {#if showDeepSubtrees && cognitiveMemo}
         <div class="bg-slate-100/70 dark:bg-indigo-500/[0.06] rounded-2xl p-3.5 border border-indigo-500/25 text-xs space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="font-bold text-indigo-300">AI Analyst Memo</div>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wide bg-indigo-500/20 text-indigo-200 border border-indigo-400/30">
+            <div class="font-bold text-indigo-700 dark:text-indigo-300">AI Analyst Memo</div>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wide bg-indigo-500/15 text-indigo-800 dark:text-indigo-200 border border-indigo-400/30">
               {cognitiveMemo.decision_judge.conviction_pct}% · {cognitiveMemo.decision_judge.verdict.replace(/_/g, ' ')}
             </span>
           </div>
-          <p class="leading-relaxed text-slate-200">{cognitiveMemo.decision_judge.reasoning_narrative}</p>
+          <p class="leading-relaxed text-slate-800 dark:text-slate-200">{cognitiveMemo.decision_judge.reasoning_narrative}</p>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div class="rounded-xl bg-emerald-500/[0.08] border border-emerald-500/20 p-2.5 space-y-1">
               <div class="text-[10px] font-black uppercase text-emerald-400">Bull Case</div>
@@ -249,12 +249,12 @@
               <strong>Flip Trigger:</strong> {cognitiveMemo.decision_judge.what_would_change_my_mind}
             </span>
           </div>
-          <div class="flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-400">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-600 dark:text-slate-400">
             <span><strong>Learned:</strong> {cognitiveMemo.lessons_applied}</span>
             <button
               type="button"
               onclick={askEdgeBrain}
-              class="px-2.5 py-1 rounded-lg bg-indigo-500/20 text-indigo-200 border border-indigo-400/30 font-bold cursor-pointer"
+              class="px-2.5 py-1 rounded-lg bg-indigo-500/15 text-indigo-800 dark:text-indigo-200 border border-indigo-400/30 font-bold cursor-pointer"
             >
               {askEdgeState === 'copied' ? 'Copied /why Payload!' : 'Ask Edge Brain'}
             </button>
@@ -316,13 +316,13 @@
               <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-500/20 text-amber-200 border border-amber-400/30">{ipo.max_day1_move}</span>
             {/if}
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] text-slate-200">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] text-slate-800 dark:text-slate-200">
             <div>1. Allotment check: <strong>{ipo.allotment_date || 'TBD'}</strong></div>
             <div>2. Demat credit: <strong>1 trading day before {ipo.listing_date || 'listing'}</strong></div>
             <div>3. Watch <strong>9:45 AM pre-open</strong> vs. GMP ({ipo.gmp_text || 'N/A'})</div>
             <div>4. Review <strong>10:00 AM IST exit</strong> (book / trail)</div>
           </div>
-          <label class="inline-flex items-center gap-2 text-[11px] text-emerald-300 cursor-pointer pt-0.5">
+          <label class="inline-flex items-center gap-2 text-[11px] text-emerald-700 dark:text-emerald-300 cursor-pointer pt-0.5">
             <input type="checkbox" bind:checked={tpinReady} class="accent-emerald-500" />
             <span>CDSL TPIN authorized before 9:00 AM IST</span>
           </label>
