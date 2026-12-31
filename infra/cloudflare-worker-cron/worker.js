@@ -130,6 +130,9 @@ export default {
     if (request.method === "POST" && url.pathname === "/notify-whatsapp") {
       return handleWhatsappBroadcast(request, env);
     }
+    if (request.method === "GET" && url.pathname.startsWith("/data/")) {
+      return handleDataBridge(request, url.pathname.slice(6), env);
+    }
     if (request.method === "GET" && url.pathname === "/status") {
       return jsonResponse({ ok: true, adaptive_poll_minutes: getAdaptivePollMinutes() }, 200, request);
     }
@@ -372,6 +375,44 @@ async function handleWhatsappSubscribe(request, env, subscribe) {
   // Send farewell confirmation only if they were actually subscribed
   const confirmation_sent = existing ? await sendWhatsappText(env, phone, GOODBYE_MSG) : false;
   return jsonResponse({ ok: true, status: "unsubscribed", confirmation_sent }, 200, request);
+}
+
+const ALLOWED_DATA_FILES = new Set([
+  "data.json",
+  "meta.json",
+  "history.json",
+  "track_record.json",
+  "analytics.json",
+  "health.json",
+  "briefing.json"
+]);
+
+async function handleDataBridge(request, fileName, env) {
+  if (!ALLOWED_DATA_FILES.has(fileName)) {
+    return jsonResponse({ ok: false, error: "File not allowed" }, 404, request);
+  }
+  // Future private-repo mode: serve directly from KV (`data:<fileName>`) when populated
+  if (env.SUBSCRIBERS) {
+    const kvVal = await env.SUBSCRIBERS.get(`data:${fileName}`);
+    if (kvVal) {
+      return new Response(kvVal, {
+        status: 200,
+        headers: { "Content-Type": "application/json", ...corsHeadersFor(request), "Cache-Control": "no-store" }
+      });
+    }
+  }
+  const upstream = `https://raw.githubusercontent.com/dineshmahanti-tech/ipo-desk-cli/main/docs/${fileName}?v=${Date.now()}`;
+  try {
+    const resp = await fetchWithTimeout(upstream, { cf: { cacheTtl: 0 } }, 6000);
+    if (!resp.ok) return jsonResponse({ ok: false, error: "Upstream unavailable" }, 502, request);
+    const body = await resp.text();
+    return new Response(body, {
+      status: 200,
+      headers: { "Content-Type": "application/json", ...corsHeadersFor(request), "Cache-Control": "no-store" }
+    });
+  } catch {
+    return jsonResponse({ ok: false, error: "Upstream timeout" }, 502, request);
+  }
 }
 
 async function handleWhatsappBroadcast(request, env) {

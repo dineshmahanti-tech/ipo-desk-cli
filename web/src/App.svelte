@@ -9,6 +9,8 @@
   import IpoCard from './lib/components/IpoCard.svelte';
   import IpoDrawer from './lib/components/IpoDrawer.svelte';
   import VelocityChart from './lib/components/VelocityChart.svelte';
+  import PortfolioPlanner from './lib/components/PortfolioPlanner.svelte';
+  import AskCopilot from './lib/components/AskCopilot.svelte';
 
   type Tab = 'live' | 'upcoming' | 'allot' | 'track' | 'compare' | 'apps';
 
@@ -112,6 +114,11 @@
       compared = [...compared, name];
     }
     localStorage.setItem('compare_ipos', JSON.stringify(compared));
+  }
+
+  function gainBarWidth(actualGain: string | undefined): number {
+    const n = parseFloat(String(actualGain || '0').replace(/[^0-9.-]/g, '')) || 0;
+    return Math.min(100, Math.max(6, Math.abs(n)));
   }
 
   function copyNtfyTopic() {
@@ -449,20 +456,32 @@
       {/if}
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         {#each data?.recent_listings || [] as r (r.name)}
-          <div class="glass-panel rounded-2xl p-4 text-xs space-y-1">
+          <div class="glass-panel rounded-2xl p-4 text-xs space-y-2">
             <div class="font-extrabold">{r.name}</div>
             <div class="text-slate-400">{r.date || ''} · Call: <strong class="text-slate-200">{r.previous_verdict || ''}</strong></div>
             <div class="tabular-mono">Issue {r.issue_price} → List {r.listing_price}</div>
+            <div class="h-1.5 rounded-full bg-white/10 overflow-hidden">
+              <div
+                class="h-full rounded-full {r.good ? 'bg-emerald-500' : 'bg-rose-500'}"
+                style="width:{gainBarWidth(r.actual_gain)}%"
+              ></div>
+            </div>
             <div class="tabular-mono font-bold {r.good ? 'text-emerald-400' : 'text-rose-400'}">{r.actual_gain || ''}</div>
           </div>
         {/each}
       </div>
     </div>
   {:else if tab === 'compare'}
-    <div class="tab-panel glass-panel rounded-2xl p-5 overflow-x-auto text-xs">
+    <div class="tab-panel glass-panel rounded-2xl p-5 overflow-x-auto text-xs space-y-4">
       {#if comparedItems.length < 2}
-        <p class="text-slate-400 text-center py-6">Click "+ Compare" on at least 2 IPO cards to compare side-by-side.</p>
+        <p class="text-slate-400 text-center py-6">Click "+ Compare" on at least 2 IPO cards to enter Battle Arena.</p>
       {:else}
+        {#if bestCompareEv > 0}
+          <div class="rounded-2xl p-3 bg-emerald-500/10 border border-emerald-500/30 flex flex-wrap items-center justify-between gap-2">
+            <span class="font-extrabold text-emerald-300">🏆 Best EV Winner: {comparedItems.find((x) => Number(x.ev_per_pan || 0) === bestCompareEv)?.name}</span>
+            <span class="tabular-mono font-black text-emerald-400">EV ₹{bestCompareEv.toLocaleString('en-IN')} / PAN</span>
+          </div>
+        {/if}
         <table class="w-full border-collapse">
           <thead>
             <tr class="border-b border-white/10">
@@ -496,18 +515,21 @@
       {/if}
     </div>
   {:else if tab === 'apps'}
-    <div class="tab-panel glass-panel rounded-2xl p-5 text-xs space-y-2">
-      <h2 class="text-base font-extrabold">Saved IPOs</h2>
-      {#if tracked.length === 0}
-        <p class="text-slate-400">Star any IPO card to keep an eye on it here.</p>
-      {:else}
-        {#each tracked as nm (nm)}
-          <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-white/[0.03] border border-white/[0.06]">
-            <span class="font-bold">{nm}</span>
-            <button type="button" onclick={() => toggleTrack(nm)} class="text-rose-400 cursor-pointer">Remove</button>
-          </div>
-        {/each}
-      {/if}
+    <div class="tab-panel space-y-4">
+      <PortfolioPlanner ipos={data?.ipos || []} />
+      <div class="glass-panel rounded-2xl p-5 text-xs space-y-2">
+        <h2 class="text-base font-extrabold">Starred IPOs</h2>
+        {#if tracked.length === 0}
+          <p class="text-slate-400">Star any IPO card to keep an eye on it here.</p>
+        {:else}
+          {#each tracked as nm (nm)}
+            <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-white/[0.03] border border-white/[0.06]">
+              <span class="font-bold">{nm}</span>
+              <button type="button" onclick={() => toggleTrack(nm)} class="text-rose-400 cursor-pointer">Remove</button>
+            </div>
+          {/each}
+        {/if}
+      </div>
     </div>
   {/if}
   </main>
@@ -532,6 +554,7 @@
 </nav>
 
 <IpoDrawer ipo={selectedIpo} updatedIst={data?.last_updated_ist || ''} onClose={() => (selectedIpo = null)} />
+<AskCopilot />
 
 {#if alertsOpen}
   <!-- svelte-ignore a11y_click_events_have_key_events -->

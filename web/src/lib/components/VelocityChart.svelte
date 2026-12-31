@@ -1,6 +1,6 @@
 <script lang="ts">
-  import * as echarts from 'echarts';
   import { onDestroy, onMount } from 'svelte';
+  import type * as EChartsTypes from 'echarts';
   import type { HistorySnapshot, IpoEntry } from '../types';
 
   let {
@@ -18,7 +18,9 @@
   let showPast = $state(false);
   let boardFilter = $state<'all' | 'mainboard' | 'sme'>('all');
   let chartEl: HTMLDivElement | undefined = $state();
-  let chart: echarts.ECharts | null = null;
+  let echartsMod: typeof EChartsTypes | null = null;
+  let chart: EChartsTypes.ECharts | null = null;
+  let loadingChart = $state(true);
 
   const COLORS = ['#10b981', '#38bdf8', '#f59e0b', '#ec4899', '#8b5cf6'];
 
@@ -27,7 +29,17 @@
     return m ? m[1] : ts;
   }
 
-  function render() {
+  async function ensureEcharts() {
+    if (!echartsMod) {
+      echartsMod = await import('echarts');
+    }
+    loadingChart = false;
+    return echartsMod;
+  }
+
+  async function render() {
+    if (!chartEl) return;
+    const echarts = await ensureEcharts();
     if (!chartEl) return;
     if (!chart) {
       chart = echarts.init(chartEl);
@@ -53,7 +65,7 @@
       }
     }
 
-    const series: echarts.SeriesOption[] = Array.from(names).map((name, idx) => {
+    const series: EChartsTypes.SeriesOption[] = Array.from(names).map((name, idx) => {
       const col = COLORS[idx % COLORS.length];
       return {
         name,
@@ -117,7 +129,7 @@
     void showPast;
     void boardFilter;
     void dark;
-    const raf = requestAnimationFrame(render);
+    const raf = requestAnimationFrame(() => void render());
     return () => cancelAnimationFrame(raf);
   });
 
@@ -134,8 +146,8 @@
 <div class="glass-panel cv-auto rounded-2xl p-4 sm:p-5">
   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
     <div>
-      <h2 class="text-sm sm:text-base font-extrabold tracking-tight">Velocity Chart · Apache ECharts</h2>
-      <p class="text-[11px] text-slate-500">Default: Open &amp; Awaiting-Listing IPOs only. Toggle Log when SME outliers spike.</p>
+      <h2 class="text-sm sm:text-base font-extrabold tracking-tight">Velocity Chart</h2>
+      <p class="text-[11px] text-slate-400">Default: Open &amp; Awaiting-Listing IPOs only. Toggle Log when SME outliers spike.</p>
     </div>
 
     <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
@@ -149,6 +161,7 @@
       </label>
       <select
         bind:value={boardFilter}
+        aria-label="Chart board filter"
         class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.08] font-bold cursor-pointer"
       >
         <option value="all">All</option>
@@ -172,5 +185,12 @@
     </div>
   </div>
 
-  <div bind:this={chartEl} class="w-full h-72"></div>
+  <div class="relative w-full h-72">
+    {#if loadingChart}
+      <div class="absolute inset-0 rounded-xl bg-white/[0.03] animate-pulse flex items-center justify-center text-xs text-slate-400">
+        Loading chart...
+      </div>
+    {/if}
+    <div bind:this={chartEl} class="w-full h-72"></div>
+  </div>
 </div>
