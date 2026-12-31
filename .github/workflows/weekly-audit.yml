@@ -1,0 +1,51 @@
+name: Weekly Self-Audit & Compaction
+
+on:
+  schedule:
+    # Every Sunday at 09:47 AM IST (04:17 UTC) — odd minute avoids congestion
+    - cron: "17 4 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ipo-update-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Compact history & refresh badge
+        run: |
+          python scripts/desk_ops.py --compact-history
+          python scripts/generate_badge.py
+      - name: Validate schemas, guards, doctor & tests
+        run: |
+          python scripts/guard_checks.py --all
+          python scripts/desk_ops.py --validate-schemas
+          PYTHONPATH=. python -m src.cli doctor
+          PYTHONPATH=. pytest -q
+      - name: Commit compacted artifacts if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add docs/history.json docs/accuracy-badge.svg
+          if git diff --staged --quiet; then
+            echo "No weekly compaction changes."
+          else
+            git commit -m "chore: weekly history compaction and accuracy badge refresh [skip ci]"
+            for i in 1 2 3; do
+              git pull --rebase --autostash origin main && git push && break
+              echo "Push attempt $i failed; retrying..."
+              sleep 5
+            done
+          fi

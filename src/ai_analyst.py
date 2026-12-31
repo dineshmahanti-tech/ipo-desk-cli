@@ -215,6 +215,35 @@ def _rank_model(name: str, preferred: List[str], excluded: List[str]) -> Tuple[i
     return (is_excl, is_preview, pref_idx, -maj, -mn, name)
 
 
+QUARANTINE_TTL_SECONDS = 7 * 86400
+
+
+def _get_active_quarantine(meta: Optional[Dict[str, Any]], now_ist: datetime) -> Dict[str, str]:
+    """Return active (non-expired) 404-quarantined model names -> ISO timestamp."""
+    if meta is None or not isinstance(meta.get("ai_model_quarantine"), dict):
+        return {}
+    active: Dict[str, str] = {}
+    for mdl, ts_iso in meta["ai_model_quarantine"].items():
+        try:
+            qdt = datetime.fromisoformat(str(ts_iso))
+            if qdt.tzinfo is None:
+                qdt = qdt.replace(tzinfo=IST)
+            if (now_ist - qdt).total_seconds() < QUARANTINE_TTL_SECONDS:
+                active[str(mdl)] = str(ts_iso)
+        except ValueError:
+            continue
+    meta["ai_model_quarantine"] = active
+    return active
+
+
+def _quarantine_model(meta: Optional[Dict[str, Any]], model_name: str, now_ist: datetime) -> None:
+    if meta is None or not model_name:
+        return
+    active = _get_active_quarantine(meta, now_ist)
+    active[model_name] = now_ist.isoformat()
+    meta["ai_model_quarantine"] = active
+
+
 def _discover_gemini_models(
     api_key: str,
     meta: Optional[Dict[str, Any]] = None,
@@ -235,6 +264,7 @@ def _discover_gemini_models(
         return [{"model": m, "api_version": versions[0]} for m in override]
 
     now = (now_ist or datetime.now(IST)).astimezone(IST)
+    quarantined = _get_active_quarantine(meta, now)
     ttl_seconds = int(ai_cfg.get("model_cache_ttl_seconds") or 86400)
     if meta is not None:
         cache = meta.get("ai_model_cache")
@@ -247,7 +277,7 @@ def _discover_gemini_models(
                     cached = [
                         {"model": str(x["model"]), "api_version": str(x.get("api_version") or versions[0])}
                         for x in cache["models"]
-                        if isinstance(x, dict) and x.get("model")
+                        if isinstance(x, dict) and x.get("model") and str(x["model"]) not in quarantined
                     ]
                     if cached:
                         return cached
@@ -278,7 +308,7 @@ def _discover_gemini_models(
                     continue
                 if any(ex.lower() in name.lower() for ex in excluded):
                     continue
-                if name in seen_models:
+                if name in seen_models or name in quarantined:
                     continue
                 seen_models.add(name)
                 discovered.append({"model": name, "api_version": ver})
@@ -550,6 +580,8 @@ def run_ai_analysis(
             }
         except Exception as exc:
             code = _extract_http_code(exc)
+            if code == 404 and provider_name.startswith("gemini:"):
+                _quarantine_model(meta, model_used, now)
             tag = f"HTTP {code}" if code else type(exc).__name__
             clean = _sanitize_error(exc)
             logger.warning("AI provider %s failed (%s): %s", provider_name, tag, clean)
