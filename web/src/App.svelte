@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import { Activity, BarChart3, Bookmark, Calendar, Copy, ExternalLink, Flame, GitCompareArrows, Info, X } from 'lucide-svelte';
   import { formatAgeIst, isEveningAllotmentIst, loadDeskBundle, validateSchemaVersion } from './lib/api';
+  import { NTFY_TOPIC, NTFY_URL, getRefreshWorkerUrl } from './lib/config';
   import type { AnalyticsPayload, DashboardPayload, HistorySnapshot, IpoEntry, MetaPayload } from './lib/types';
   import { REGISTRARS } from './lib/types';
   import HeaderBar from './lib/components/HeaderBar.svelte';
@@ -11,9 +12,7 @@
 
   type Tab = 'live' | 'upcoming' | 'allot' | 'track' | 'compare' | 'apps';
 
-  const NTFY_TOPIC = 'iloveipo-alerts';
-  const NTFY_URL = `https://ntfy.sh/${NTFY_TOPIC}`;
-  const REFRESH_WORKER_URL = String(import.meta.env.VITE_REFRESH_WORKER_URL || '').replace(/\/+$/, '');
+  const REFRESH_WORKER_URL = getRefreshWorkerUrl();
 
   const KPI_TIPS: Record<string, string> = {
     open: 'Number of Mainboard & SME IPOs currently accepting bids today.',

@@ -1,11 +1,15 @@
 import type { AnalyticsPayload, DashboardPayload, DeskBundle, HistorySnapshot, MetaPayload, TrackRecordEntry } from './types';
+import {
+  PAGES_FALLBACK_BASE,
+  RAW_GITHUB_BASE,
+  SUPPORTED_SCHEMA_MAJOR,
+  getCustomDataBaseUrl
+} from './config';
 
-const RAW_GITHUB_BASE = 'https://raw.githubusercontent.com/dineshmahanti-tech/ipo-desk-cli/main/docs';
-const PAGES_FALLBACK_BASE = 'https://dineshmahanti-tech.github.io/ipo-desk-cli';
-export const SUPPORTED_SCHEMA_MAJOR = '2';
+export { SUPPORTED_SCHEMA_MAJOR };
 
 function getDataCandidates(file: string, stamp: number): string[] {
-  const customBase = String(import.meta.env.VITE_DATA_BASE_URL || '').replace(/\/+$/, '');
+  const customBase = getCustomDataBaseUrl();
   const isLocal =
     typeof window !== 'undefined' &&
     ['localhost', '127.0.0.1'].includes(window.location.hostname);

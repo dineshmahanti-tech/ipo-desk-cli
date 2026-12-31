@@ -805,6 +805,19 @@ def main() -> int:
         save_backup(META_PATH)
         atomic_write_text(DATA_PATH, validated.model_dump_json(indent=2))
         atomic_write_json(META_PATH, meta)
+        from src.self_heal import write_health_log
+        health_entries = [
+            {
+                "source": str(k),
+                "status": str((v or {}).get("status") or "unknown"),
+                "count": int((v or {}).get("count") or 0),
+                "last_ok_at": now_ist if str((v or {}).get("status") or "") == "ok" else "",
+                "fallback_used": str((v or {}).get("status") or "") == "partial",
+                "stale_source": str((v or {}).get("status") or "") not in ("ok",),
+            }
+            for k, v in (telemetry.get("sources_health") or {}).items()
+        ]
+        write_health_log(health_entries, now_ist=now_dt)
         briefing = generate_briefing(validated.model_dump(), now_ist=now_dt)
         atomic_write_json(BRIEFING_PATH, briefing)
         append_history(validated)

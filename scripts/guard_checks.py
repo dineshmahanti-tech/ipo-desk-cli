@@ -133,6 +133,19 @@ def run_guards(staged_only: bool = False) -> List[str]:
         if rel == "docs/data.json":
             issues.extend(scan_text_for_sentinel_dates(text, rel))
 
+    # Anti-hardcoding check: forbid hardcoded IPO fixtures in web/src/
+    hardcode_pat = re.compile(
+        r"\b(Oswal Cables|Transline Technologies|Shriram Food Industry|Conceptia Technologies|Twinkle Papers|Sri Priyanka)\b",
+        re.I,
+    )
+    for rel in targets:
+        if rel.startswith("web/src/") and (rel.endswith(".ts") or rel.endswith(".svelte")):
+            wp = ROOT / rel
+            if wp.exists() and wp.is_file():
+                wtxt = wp.read_text(encoding="utf-8", errors="ignore")
+                if hardcode_pat.search(wtxt):
+                    issues.append(f"hardcoded_ipo_name_in_ui: {rel}")
+
     json_targets = [f for f in CRITICAL_JSON_FILES if (not staged_only or f in targets)]
     issues.extend(check_json_syntax(json_targets))
 

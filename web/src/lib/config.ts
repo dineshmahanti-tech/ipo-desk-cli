@@ -1,0 +1,21 @@
+/** Centralized frontend configuration for ILoveIPO (zero scattered URLs or topics). */
+
+export const APP_NAME = 'ILoveIPO';
+export const APP_TAGLINE = 'Bid smarter. Skip the hype.';
+
+export const RAW_GITHUB_BASE =
+  'https://raw.githubusercontent.com/dineshmahanti-tech/ipo-desk-cli/main/docs';
+export const PAGES_FALLBACK_BASE = 'https://dineshmahanti-tech.github.io/ipo-desk-cli';
+
+export const NTFY_TOPIC = 'iloveipo-alerts';
+export const NTFY_URL = `https://ntfy.sh/${NTFY_TOPIC}`;
+
+export const SUPPORTED_SCHEMA_MAJOR = '2';
+
+export function getCustomDataBaseUrl(): string {
+  return String(import.meta.env.VITE_DATA_BASE_URL || '').replace(/\/+$/, '');
+}
+
+export function getRefreshWorkerUrl(): string {
+  return String(import.meta.env.VITE_REFRESH_WORKER_URL || '').replace(/\/+$/, '');
+}
