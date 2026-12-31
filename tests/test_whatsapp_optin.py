@@ -20,7 +20,8 @@ def test_worker_has_whatsapp_optin_and_meta_cloud_api_routes():
 def test_web_alerts_modal_has_whatsapp_optin_without_secrets():
     app = Path("web/src/App.svelte").read_text(encoding="utf-8")
     assert "/subscribe-whatsapp" in app
-    assert "/unsubscribe-whatsapp" in app
+    assert "/unsubscribe-whatsapp" not in app
+    assert "STOP" in app
     assert "WHATSAPP_CLOUD_TOKEN" not in app
     assert "WHATSAPP_PHONE_NUMBER_ID" not in app
     assert "TRIGGER_SECRET" not in app

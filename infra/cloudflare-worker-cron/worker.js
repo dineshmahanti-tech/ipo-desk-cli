@@ -121,7 +121,11 @@ export default {
       return handleWhatsappSubscribe(request, env, true);
     }
     if (request.method === "POST" && url.pathname === "/unsubscribe-whatsapp") {
-      return handleWhatsappSubscribe(request, env, false);
+      return jsonResponse(
+        { ok: false, error: "For your privacy, unsubscribe by replying STOP on WhatsApp." },
+        403,
+        request
+      );
     }
     if (request.method === "POST" && url.pathname === "/notify-whatsapp") {
       return handleWhatsappBroadcast(request, env);
@@ -299,7 +303,7 @@ const WELCOME_MSG =
   "• QIB & GMP surge alerts\n" +
   "• Allotment Live & Listing-day CDSL TPIN reminders\n\n" +
   "Live desk: https://iloveipo.pages.dev\n" +
-  "Unsubscribe anytime from the Alerts bell on the website.";
+  "Reply STOP anytime on WhatsApp to unsubscribe.";
 
 const GOODBYE_MSG =
   "You've been unsubscribed from I❤️IPO WhatsApp Alerts — sorry to see you go! 👋\n\n" +

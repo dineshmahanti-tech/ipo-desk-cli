@@ -121,7 +121,7 @@
     });
   }
 
-  async function submitWhatsapp(subscribe: boolean) {
+  async function submitWhatsapp() {
     const digits = waPhone.replace(/\D/g, '');
     if (digits.length < 7 || digits.length > 14) {
       waStatus = { ok: false, text: 'Please enter a valid mobile number.' };
@@ -131,8 +131,7 @@
     waBusy = true;
     waStatus = null;
     try {
-      const endpoint = subscribe ? '/subscribe-whatsapp' : '/unsubscribe-whatsapp';
-      const resp = await fetch(`${getRefreshWorkerUrl()}${endpoint}`, {
+      const resp = await fetch(`${getRefreshWorkerUrl()}/subscribe-whatsapp`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ phone })
@@ -144,24 +143,14 @@
         error?: string;
       };
       if (resp.ok && res.ok) {
-        if (subscribe) {
-          waStatus = {
-            ok: true,
-            text: res.confirmation_sent
-              ? 'Subscribed! Check your WhatsApp for a welcome message.'
-              : res.status === 'already_subscribed'
-                ? 'You are already subscribed to WhatsApp alerts.'
-                : 'Subscribed! You will receive Day-3 & allotment WhatsApp alerts.'
-          };
-        } else {
-          waStatus = {
-            ok: true,
-            text: res.confirmation_sent
-              ? 'Unsubscribed — check WhatsApp for your confirmation message.'
-              : 'Unsubscribed successfully.'
-          };
-          waPhone = '';
-        }
+        waStatus = {
+          ok: true,
+          text: res.confirmation_sent
+            ? 'Subscribed! Check your WhatsApp for a welcome message.'
+            : res.status === 'already_subscribed'
+              ? 'You are already subscribed to WhatsApp alerts.'
+              : 'Subscribed! You will receive Day-3 & allotment WhatsApp alerts.'
+        };
       } else {
         waStatus = { ok: false, text: res.error || 'Could not update subscription right now.' };
       }
@@ -574,23 +563,16 @@
             class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-black/30 border border-white/15 font-mono text-xs outline-none focus:border-emerald-400"
           />
         </div>
-        <div class="flex flex-wrap gap-2">
+        <div class="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
             disabled={waBusy}
-            onclick={() => submitWhatsapp(true)}
-            class="px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 font-bold cursor-pointer disabled:opacity-50"
+            onclick={submitWhatsapp}
+            class="px-3.5 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold cursor-pointer disabled:opacity-50"
           >
             {waBusy ? 'Saving...' : 'Subscribe'}
           </button>
-          <button
-            type="button"
-            disabled={waBusy}
-            onclick={() => submitWhatsapp(false)}
-            class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 font-bold cursor-pointer disabled:opacity-50"
-          >
-            Unsubscribe
-          </button>
+          <span class="text-[10px] text-slate-400">Reply <strong>STOP</strong> on WhatsApp anytime to unsubscribe.</span>
         </div>
         {#if waStatus}
           <p class="text-[11px] {waStatus.ok ? 'text-emerald-300' : 'text-rose-300'}">{waStatus.text}</p>
@@ -679,7 +661,7 @@
         </div>
         <div class="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 space-y-1">
           <div class="font-bold text-emerald-300">WhatsApp Opt-In Privacy</div>
-          <p class="text-slate-300 leading-relaxed">If you subscribe to WhatsApp alerts, your number is stored solely in encrypted private storage for sending IPO alerts and can be removed instantly with <strong>Unsubscribe</strong>.</p>
+          <p class="text-slate-300 leading-relaxed">If you subscribe to WhatsApp alerts, your number is stored solely in encrypted private storage for sending IPO alerts. For your security, unsubscribing works exclusively by replying <strong>STOP</strong> from your own WhatsApp.</p>
         </div>
       </div>
     </div>
