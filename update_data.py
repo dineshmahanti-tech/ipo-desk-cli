@@ -151,6 +151,7 @@ class IpoEntry(BaseModel):
     listing_playbook: str = ""
     rhp_digest: Dict[str, Any] = Field(default_factory=dict)
     community_buzz: Dict[str, Any] = Field(default_factory=dict)
+    cognitive_analysis: Dict[str, Any] = Field(default_factory=dict)
     qib_velocity_per_hr: float = 0.0
     is_late_surge: bool = False
     fetched_at_ist: str = ""
@@ -683,6 +684,18 @@ def main() -> int:
         from src.calibration import compute_calibration_analytics
         analytics_payload = compute_calibration_analytics(track_records, now_ist=now_dt)
         atomic_write_json(DATA_PATH.parent / "analytics.json", analytics_payload)
+
+        # Attach schema-validated Hybrid Cognitive Analyst debate memo (read-only on numeric fields)
+        from src.ipo_agent import build_lessons_memory, generate_cognitive_analysis
+        lessons_memory = build_lessons_memory(track_records=track_records, analytics=analytics_payload)
+        for ipo in existing["ipos"]:
+            ipo["cognitive_analysis"] = generate_cognitive_analysis(
+                ipo,
+                lessons_memory=lessons_memory,
+                meta=meta,
+                now_ist=now_dt,
+                use_llm=False,
+            )
 
         # Objective Nifty 50 + listing hit-rate market regime
         nifty_5d = fetch_nifty_5d_change_pct()

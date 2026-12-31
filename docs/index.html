@@ -1388,6 +1388,26 @@
               ${srcs.length ? `<div class="flex flex-wrap gap-2 pt-0.5">${srcs.map(s => `<a href="${escapeHtml(safeUrl(s.url))}" target="_blank" rel="noopener noreferrer" class="underline text-[11px] text-sky-600 dark:text-sky-400">${escapeHtml(s.title || 'Source')} ↗</a>`).join('')}</div>` : ''}
             </div>`;
           })()}
+          ${(() => {
+            const ca = ipo.cognitive_analysis;
+            if (!ca || !ca.decision_judge) return '';
+            const dj = ca.decision_judge;
+            const bulls = Array.isArray(ca.bull_thesis) ? ca.bull_thesis : [];
+            const bears = Array.isArray(ca.bear_thesis) ? ca.bear_thesis : [];
+            return `<div class="bg-indigo-50 dark:bg-indigo-500/10 rounded-2xl p-3.5 border border-indigo-200 dark:border-indigo-500/30 text-xs space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="font-bold text-indigo-700 dark:text-indigo-300">🧠 AI Analyst Memo</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-indigo-500/20 text-indigo-800 dark:text-indigo-200">${Number(dj.conviction_pct || 0)}% · ${escapeHtml(String(dj.verdict || '').replace(/_/g, ' '))}</span>
+              </div>
+              <p class="leading-relaxed">${escapeHtml(dj.reasoning_narrative || '')}</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div class="rounded-xl bg-emerald-500/10 border border-emerald-500/20 p-2"><div class="text-[10px] font-black uppercase text-emerald-700 dark:text-emerald-400 mb-0.5">Bull Case</div>${bulls.map(x => `<div class="text-[11px]">• ${escapeHtml(x)}</div>`).join('')}</div>
+                <div class="rounded-xl bg-rose-500/10 border border-rose-500/20 p-2"><div class="text-[10px] font-black uppercase text-rose-700 dark:text-rose-400 mb-0.5">Bear Case</div>${bears.map(x => `<div class="text-[11px]">• ${escapeHtml(x)}</div>`).join('')}</div>
+              </div>
+              <div class="text-[11px] text-amber-800 dark:text-amber-300"><strong>Flip Trigger:</strong> ${escapeHtml(dj.what_would_change_my_mind || '')}</div>
+              <div class="text-[10px] text-slate-500"><strong>Learned:</strong> ${escapeHtml(ca.lessons_applied || '')}</div>
+            </div>`;
+          })()}
           <div class="bg-slate-50 dark:bg-slate-950/40 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 flex items-center justify-between flex-wrap gap-2 text-xs">
             <div><div class="font-bold">AllotHub: ${escapeHtml(allotStatus)}</div><div class="text-slate-500">${escapeHtml(ipo.registrar || 'Registrar TBD')} · Allotment: ${escapeHtml(ipo.allotment_date)}</div></div>
             ${allotUrl ? `<a href="${escapeHtml(allotUrl)}" target="_blank" rel="noopener noreferrer" class="bg-emerald-500 text-slate-950 font-bold px-3.5 py-2 rounded-xl">Check Allotment ↗</a>` : REGISTRAR_FALLBACKS.map(r => `<a href="${r.url}" target="_blank" rel="noopener noreferrer" class="underline text-[11px] font-bold">${r.label}</a>`).join(' ')}

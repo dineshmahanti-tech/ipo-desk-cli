@@ -164,3 +164,131 @@ def run_ipo_agent(
 
     agent_meta["calls_used"] = calls_used
     return agent_meta, curr_state
+
+
+def build_lessons_memory(
+    track_records: Optional[List[Dict[str, Any]]] = None,
+    analytics: Optional[Dict[str, Any]] = None,
+) -> str:
+    """Distill track_record.json + analytics.json into a compact 1-line calibration memory."""
+    an = analytics or {}
+    hr = an.get("hit_rate_pct")
+    gmp_err = an.get("avg_gmp_error_pct")
+    apply_hr = an.get("apply_hit_rate_pct")
+    if hr is not None and gmp_err is not None:
+        return (
+            f"Past accuracy {hr}% (APPLY {apply_hr if apply_hr is not None else hr}%), "
+            f"avg GMP error ±{gmp_err}%."
+        )
+    recs = [r for r in (track_records or []) if isinstance(r.get("hit"), bool)]
+    if recs:
+        hits = sum(1 for r in recs if r["hit"])
+        return f"Past calls: {hits}/{len(recs)} directional hits — weigh QIB alongside GMP."
+    return "Insufficient listed history yet — lean on QIB depth, Fresh/OFS ratio, and circuit cap."
+
+
+def build_deterministic_cognitive_analysis(
+    ipo: Dict[str, Any],
+    lessons_memory: str = "",
+    now_ist: Optional[datetime] = None,
+) -> Dict[str, Any]:
+    """Produce a strict schema-valid Bull vs Bear vs Judge debate with zero LLM calls."""
+    now = (now_ist or datetime.now(IST)).astimezone(IST)
+    gmp_pct = float(ipo.get("gmp_pct") or 0.0)
+    qib = float(ipo.get("sub_qib") or 0.0)
+    fresh_pct = int(ipo.get("fresh_pct") or 0)
+    ofs_pct = int(ipo.get("ofs_pct") or 0)
+    is_sme = bool(ipo.get("is_sme", False))
+    max_move = str(ipo.get("max_day1_move") or "")
+
+    bull: List[str] = []
+    if fresh_pct >= 60:
+        bull.append(f"Healthy {fresh_pct}% fresh issue capital supports business growth.")
+    if qib >= 5.0:
+        bull.append(f"Institutional QIB demand at {qib:.1f}x signals strong conviction.")
+    if gmp_pct >= 15.0:
+        bull.append(f"Unofficial GMP indicates +{gmp_pct:.1f}% indicative listing buffer.")
+    if not bull:
+        bull.append("Review RHP fundamentals and peer valuation before closing.")
+
+    bear: List[str] = []
+    if ofs_pct >= 60:
+        bear.append(f"High OFS ({ofs_pct}%) means proceeds go to existing sellers.")
+    if "5%" in max_move:
+        bear.append("±5% Day-1 circuit limits exit liquidity on weak opens.")
+    if is_sme:
+        bear.append("SME lot ticket & thinner secondary-market depth raise gap risk.")
+    if gmp_pct <= 2.0:
+        bear.append("Flat/weak GMP leaves minimal margin of safety after charges.")
+    if not bear:
+        bear.append("Watch Day-3 final-hour institutional bids for reversal risk.")
+
+    if qib >= 10.0 and gmp_pct >= 20.0 and ofs_pct < 60:
+        verdict, conviction = "STRONG_APPLY", 82
+    elif gmp_pct >= 10.0 and qib >= 2.0:
+        verdict, conviction = "SPECULATIVE_APPLY", 66
+    elif gmp_pct <= 0.0 and qib < 2.0:
+        verdict, conviction = "SKIP", 74
+    else:
+        verdict, conviction = "WAIT_FOR_DATA", 55
+
+    missing = ["Final QIB demand not yet reported"] if qib <= 0 else []
+    flip_note = (
+        "Strong Day-3 QIB surge above 10x with sustained GMP expansion."
+        if verdict == "SKIP"
+        else "Sharp GMP reversal or muted final-day institutional participation."
+    )
+    return {
+        "bull_thesis": bull[:3],
+        "bear_thesis": bear[:3],
+        "decision_judge": {
+            "verdict": verdict,
+            "conviction_pct": conviction,
+            "reasoning_narrative": (
+                f"Weighs QIB ({qib:.1f}x), GMP ({gmp_pct:+.1f}%), and "
+                f"{fresh_pct}% fresh / {ofs_pct}% OFS capital mix."
+            ),
+            "what_would_change_my_mind": flip_note,
+            "missing_evidence": missing,
+        },
+        "lessons_applied": lessons_memory or build_lessons_memory(),
+        "provider_used": "deterministic",
+        "generated_at_ist": now.strftime("%d %b %Y, %I:%M %p IST"),
+    }
+
+
+def generate_cognitive_analysis(
+    ipo: Dict[str, Any],
+    lessons_memory: str,
+    meta: Dict[str, Any],
+    now_ist: Optional[datetime] = None,
+    use_llm: bool = False,
+) -> Dict[str, Any]:
+    """
+    Generate validated `cognitive_analysis` matching schemas/cognitive_analysis.schema.json.
+    Never mutates numeric IPO fields; falls back cleanly to deterministic debate.
+    """
+    from src.validators import validate_cognitive_analysis
+
+    fallback = build_deterministic_cognitive_analysis(ipo, lessons_memory=lessons_memory, now_ist=now_ist)
+    if not use_llm:
+        return fallback
+
+    now = (now_ist or datetime.now(IST)).astimezone(IST)
+    prompt = (
+        "Act as a Bull vs Bear vs Capital Allocator Judge for this Indian IPO. "
+        "Do NOT alter any numeric facts. Apply this lesson memory: "
+        f"{lessons_memory}\n"
+        "Respond strictly with JSON matching keys: bull_thesis (1-3 strings), "
+        "bear_thesis (1-3 strings), decision_judge ({verdict: STRONG_APPLY|SPECULATIVE_APPLY|WAIT_FOR_DATA|SKIP, "
+        "conviction_pct: 0-100 int, reasoning_narrative, what_would_change_my_mind, missing_evidence: []}).\n"
+        f"IPO: {json.dumps(ipo, ensure_ascii=False)}"
+    )
+    res = route_llm_json(prompt, meta=meta, deterministic_fallback=fallback)
+    raw = dict(res.get("data") or {})
+    raw["lessons_applied"] = lessons_memory
+    raw["provider_used"] = res.get("provider_used", "deterministic")
+    raw["generated_at_ist"] = now.strftime("%d %b %Y, %I:%M %p IST")
+    if validate_cognitive_analysis(raw):
+        return fallback
+    return raw

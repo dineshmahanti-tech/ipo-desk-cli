@@ -30,6 +30,9 @@ export default {
     if (request.method === "POST" && url.pathname === "/ask") {
       return handleAskCopilot(request, env);
     }
+    if (request.method === "POST" && url.pathname === "/why") {
+      return handleWhyDebate(request, env);
+    }
     if (request.method === "GET" && url.pathname === "/status") {
       return new Response(JSON.stringify({ ok: true, adaptive_poll_minutes: getAdaptivePollMinutes() }), {
         status: 200,
@@ -156,5 +159,39 @@ async function handleAskCopilot(request, env) {
   return new Response(JSON.stringify({ answer: out?.response || "No response", updated_ist: data?.last_updated_ist || "" }), {
     status: 200,
     headers: { "Content-Type": "application/json" }
+  });
+}
+
+async function handleWhyDebate(request, env) {
+  const body = await request.json().catch(() => ({}));
+  const targetName = String(body?.name || "").trim().toLowerCase();
+  const dataUrl = `https://dineshmahanti-tech.github.io/ipo-desk-cli/data.json?v=${Date.now()}`;
+  const data = await fetch(dataUrl, { cf: { cacheTtl: 0 } }).then((r) => r.json()).catch(() => null);
+  const ipos = Array.isArray(data?.ipos) ? data.ipos : [];
+  const ipo = ipos.find((i) => String(i.name || "").toLowerCase().includes(targetName)) || ipos[0];
+  if (!ipo) {
+    return new Response(JSON.stringify({ error: "No matching IPO found" }), {
+      status: 404,
+      headers: { "Content-Type": "application/json" }
+    });
+  }
+  const memo = ipo.cognitive_analysis || {
+    bull_thesis: [ipo.plain_reason || "Review RHP details before bidding."],
+    bear_thesis: ipo.red_flags && ipo.red_flags.length ? ipo.red_flags.slice(0, 3) : ["Monitor final-day QIB demand."],
+    decision_judge: {
+      verdict: String(ipo.verdict || "").toUpperCase().includes("STRONG") ? "STRONG_APPLY"
+        : String(ipo.verdict || "").toUpperCase().includes("SKIP") ? "SKIP" : "WAIT_FOR_DATA",
+      conviction_pct: 60,
+      reasoning_narrative: ipo.plain_reason || "",
+      what_would_change_my_mind: "Material shift in QIB demand or GMP spread.",
+      missing_evidence: []
+    },
+    lessons_applied: "Grounded in live deterministic IPO Desk metrics.",
+    provider_used: "deterministic",
+    generated_at_ist: data?.last_updated_ist || ""
+  };
+  return new Response(JSON.stringify({ name: ipo.name, cognitive_analysis: memo }), {
+    status: 200,
+    headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" }
   });
 }

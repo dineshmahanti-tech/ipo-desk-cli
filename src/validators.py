@@ -119,3 +119,61 @@ def detect_row_count_anomaly(
         pct = round((cur / base) * 100.0, 1)
         return f"{feed_name} anomaly: {cur} rows vs baseline {base} ({pct}%)"
     return ""
+
+
+_COGNITIVE_VERDICTS = {"STRONG_APPLY", "SPECULATIVE_APPLY", "WAIT_FOR_DATA", "SKIP"}
+_COGNITIVE_PROVIDERS = {"gemini", "groq", "openrouter", "cloudflare_ai", "deterministic"}
+
+
+def validate_cognitive_analysis(obj: Any) -> List[str]:
+    """
+    Validate a `cognitive_analysis` dict against schemas/cognitive_analysis.schema.json.
+    Returns list of error strings (empty if valid).
+    """
+    errors: List[str] = []
+    if not isinstance(obj, dict):
+        return ["cognitive_analysis must be an object"]
+
+    allowed_keys = {"bull_thesis", "bear_thesis", "decision_judge", "lessons_applied", "provider_used", "generated_at_ist"}
+    extra = set(obj.keys()) - allowed_keys
+    if extra:
+        errors.append(f"unexpected keys in cognitive_analysis: {sorted(extra)}")
+
+    for arr_key in ("bull_thesis", "bear_thesis"):
+        val = obj.get(arr_key)
+        if not isinstance(val, list) or not (1 <= len(val) <= 3) or not all(isinstance(x, str) for x in val):
+            errors.append(f"{arr_key} must be a list of 1-3 strings")
+
+    judge = obj.get("decision_judge")
+    if not isinstance(judge, dict):
+        errors.append("decision_judge must be an object")
+    else:
+        allowed_judge_keys = {
+            "verdict",
+            "conviction_pct",
+            "reasoning_narrative",
+            "what_would_change_my_mind",
+            "missing_evidence",
+        }
+        extra_judge = set(judge.keys()) - allowed_judge_keys
+        if extra_judge:
+            errors.append(f"unexpected keys in decision_judge: {sorted(extra_judge)}")
+        if judge.get("verdict") not in _COGNITIVE_VERDICTS:
+            errors.append(f"invalid decision_judge.verdict: {judge.get('verdict')}")
+        conv = judge.get("conviction_pct")
+        if not isinstance(conv, int) or isinstance(conv, bool) or not (0 <= conv <= 100):
+            errors.append(f"conviction_pct must be integer 0..100, got {conv!r}")
+        for sk in ("reasoning_narrative", "what_would_change_my_mind"):
+            if not isinstance(judge.get(sk), str):
+                errors.append(f"decision_judge.{sk} must be a string")
+        me = judge.get("missing_evidence")
+        if not isinstance(me, list) or not all(isinstance(x, str) for x in me):
+            errors.append("decision_judge.missing_evidence must be a list of strings")
+
+    if obj.get("provider_used") not in _COGNITIVE_PROVIDERS:
+        errors.append(f"invalid provider_used: {obj.get('provider_used')}")
+    if not isinstance(obj.get("lessons_applied"), str):
+        errors.append("lessons_applied must be a string")
+    if not isinstance(obj.get("generated_at_ist"), str):
+        errors.append("generated_at_ist must be a string")
+    return errors

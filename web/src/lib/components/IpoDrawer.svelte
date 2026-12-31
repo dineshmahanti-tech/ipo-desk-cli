@@ -17,9 +17,33 @@
   let simPct = $state(0);
   let lang = $state<'en' | 'te' | 'hi'>('en');
   let copied5 = $state(false);
+  let askEdgeState = $state<'idle' | 'copied'>('idle');
   const eveningHighlight = $derived(
     isEveningAllotmentIst() && (ipo?.lifecycle_stage === 'allotment_pending' || ipo?.lifecycle_stage === 'allotment_out')
   );
+
+  function askEdgeBrain() {
+    if (!ipo) return;
+    const payload = JSON.stringify(
+      {
+        ipo: {
+          name: ipo.name,
+          is_sme: ipo.is_sme,
+          sub_qib: ipo.sub_qib,
+          gmp_pct: ipo.gmp_pct,
+          fresh_pct: ipo.fresh_pct,
+          ofs_pct: ipo.ofs_pct,
+          max_day1_move: ipo.max_day1_move
+        }
+      },
+      null,
+      2
+    );
+    navigator.clipboard?.writeText(payload).then(() => {
+      askEdgeState = 'copied';
+      setTimeout(() => (askEdgeState = 'idle'), 2000);
+    });
+  }
 
   function copyFiveLine() {
     if (!ipo) return;
@@ -171,6 +195,52 @@
           <span>Retail: <strong class="text-slate-200">{ipo.sub_retail ?? 0}x</strong></span>
         </div>
       </div>
+
+      {#if ipo.cognitive_analysis}
+        {@const ca = ipo.cognitive_analysis}
+        <div class="bg-slate-100/70 dark:bg-indigo-500/[0.06] rounded-2xl p-3.5 border border-indigo-500/25 text-xs space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="font-bold text-indigo-300">AI Analyst Memo</div>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wide bg-indigo-500/20 text-indigo-200 border border-indigo-400/30">
+              {ca.decision_judge.conviction_pct}% · {ca.decision_judge.verdict.replace(/_/g, ' ')}
+            </span>
+          </div>
+          <p class="leading-relaxed text-slate-200">{ca.decision_judge.reasoning_narrative}</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div class="rounded-xl bg-emerald-500/[0.08] border border-emerald-500/20 p-2.5 space-y-1">
+              <div class="text-[10px] font-black uppercase text-emerald-400">Bull Case</div>
+              <ul class="list-disc pl-4 space-y-0.5 text-[11px]">
+                {#each ca.bull_thesis as b}
+                  <li>{b}</li>
+                {/each}
+              </ul>
+            </div>
+            <div class="rounded-xl bg-rose-500/[0.08] border border-rose-500/20 p-2.5 space-y-1">
+              <div class="text-[10px] font-black uppercase text-rose-400">Bear Case</div>
+              <ul class="list-disc pl-4 space-y-0.5 text-[11px]">
+                {#each ca.bear_thesis as r}
+                  <li>{r}</li>
+                {/each}
+              </ul>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-[11px]">
+            <span class="px-2 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/25">
+              <strong>Flip Trigger:</strong> {ca.decision_judge.what_would_change_my_mind}
+            </span>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-400">
+            <span><strong>Learned:</strong> {ca.lessons_applied}</span>
+            <button
+              type="button"
+              onclick={askEdgeBrain}
+              class="px-2.5 py-1 rounded-lg bg-indigo-500/20 text-indigo-200 border border-indigo-400/30 font-bold cursor-pointer"
+            >
+              {askEdgeState === 'copied' ? 'Copied /why Payload!' : 'Ask Edge Brain'}
+            </button>
+          </div>
+        </div>
+      {/if}
 
       {#if ipo.community_buzz}
         <div class="bg-slate-100/70 dark:bg-white/[0.03] rounded-2xl p-3.5 border border-slate-200/70 dark:border-white/[0.07] text-xs space-y-1">

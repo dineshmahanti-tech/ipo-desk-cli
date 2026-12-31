@@ -5,6 +5,24 @@ export interface CommunityBuzz {
   summary?: string;
 }
 
+export type CognitiveVerdict = 'STRONG_APPLY' | 'SPECULATIVE_APPLY' | 'WAIT_FOR_DATA' | 'SKIP';
+export type CognitiveProvider = 'gemini' | 'groq' | 'openrouter' | 'cloudflare_ai' | 'deterministic';
+
+export interface CognitiveAnalysis {
+  bull_thesis: string[];
+  bear_thesis: string[];
+  decision_judge: {
+    verdict: CognitiveVerdict;
+    conviction_pct: number;
+    reasoning_narrative: string;
+    what_would_change_my_mind: string;
+    missing_evidence: string[];
+  };
+  lessons_applied: string;
+  provider_used: CognitiveProvider;
+  generated_at_ist: string;
+}
+
 export interface IpoEntry {
   name: string;
   sector?: string;
@@ -58,6 +76,7 @@ export interface IpoEntry {
   ai_judge_verdict?: string | null;
   ai_provider?: string | null;
   community_buzz?: CommunityBuzz;
+  cognitive_analysis?: CognitiveAnalysis;
 }
 
 export interface DashboardPayload {

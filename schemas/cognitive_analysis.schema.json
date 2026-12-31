@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CognitiveAnalysis",
+  "description": "Canonical cross-language contract for Bull vs Bear vs Capital Allocator Judge IPO analysis. Numeric IPO fields (lot_cost, sub_total, gmp_amount, ev_per_pan, retail_odds_prob) are strictly immutable and excluded.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "bull_thesis",
+    "bear_thesis",
+    "decision_judge",
+    "lessons_applied",
+    "provider_used",
+    "generated_at_ist"
+  ],
+  "properties": {
+    "bull_thesis": {
+      "type": "array",
+      "items": { "type": "string" },
+      "minItems": 1,
+      "maxItems": 3
+    },
+    "bear_thesis": {
+      "type": "array",
+      "items": { "type": "string" },
+      "minItems": 1,
+      "maxItems": 3
+    },
+    "decision_judge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "verdict",
+        "conviction_pct",
+        "reasoning_narrative",
+        "what_would_change_my_mind",
+        "missing_evidence"
+      ],
+      "properties": {
+        "verdict": {
+          "type": "string",
+          "enum": ["STRONG_APPLY", "SPECULATIVE_APPLY", "WAIT_FOR_DATA", "SKIP"]
+        },
+        "conviction_pct": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "reasoning_narrative": { "type": "string" },
+        "what_would_change_my_mind": { "type": "string" },
+        "missing_evidence": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "lessons_applied": { "type": "string" },
+    "provider_used": {
+      "type": "string",
+      "enum": ["gemini", "groq", "openrouter", "cloudflare_ai", "deterministic"]
+    },
+    "generated_at_ist": { "type": "string" }
+  }
+}
