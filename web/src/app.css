@@ -48,5 +48,20 @@
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 .sheet-rise {
-  animation: sheetRise 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: sheetRise 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes tabFadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.tab-panel {
+  animation: tabFadeIn 0.18s ease-out;
+}
+
+.pill-ease {
+  transition: background-color 160ms ease-out, border-color 160ms ease-out, color 160ms ease-out, transform 160ms ease-out;
+}
+.pill-ease:active {
+  transform: scale(0.97);
 }

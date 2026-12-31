@@ -1,4 +1,4 @@
-import type { AnalyticsPayload, DashboardPayload, DeskBundle, HistorySnapshot, MetaPayload } from './types';
+import type { AnalyticsPayload, DashboardPayload, DeskBundle, HistorySnapshot, MetaPayload, TrackRecordEntry } from './types';
 
 const REMOTE_BASE = 'https://dineshmahanti-tech.github.io/ipo-desk-cli';
 export const SUPPORTED_SCHEMA_MAJOR = '2';
@@ -28,37 +28,49 @@ export function validateSchemaVersion(data: DashboardPayload | null): string | n
   return null;
 }
 
-async function fetchJson<T>(file: string): Promise<T | null> {
+async function fetchJsonWithMeta<T>(file: string): Promise<{ data: T | null; swCache: string }> {
   const stamp = Date.now();
   const candidates = [`./${file}?v=${stamp}`, `${REMOTE_BASE}/${file}?v=${stamp}`];
   for (const url of candidates) {
     try {
       const resp = await fetch(url, { cache: 'no-store' });
-      if (resp.ok) return (await resp.json()) as T;
+      if (resp.ok) {
+        return { data: (await resp.json()) as T, swCache: resp.headers.get('X-SW-Cache') || '' };
+      }
     } catch {
       // try next candidate
     }
   }
-  return null;
+  return { data: null, swCache: 'offline' };
+}
+
+async function fetchJson<T>(file: string): Promise<T | null> {
+  const res = await fetchJsonWithMeta<T>(file);
+  return res.data;
 }
 
 export async function loadDeskBundle(): Promise<DeskBundle> {
-  const [data, meta, history, analytics] = await Promise.all([
-    fetchJson<DashboardPayload>('data.json'),
+  const [dataRes, meta, history, analytics, trackRecord] = await Promise.all([
+    fetchJsonWithMeta<DashboardPayload>('data.json'),
     fetchJson<MetaPayload>('meta.json'),
     fetchJson<HistorySnapshot[]>('history.json'),
     fetchJson<AnalyticsPayload>('analytics.json'),
+    fetchJson<TrackRecordEntry[]>('track_record.json')
   ]);
 
-  const schemaErr = validateSchemaVersion(data);
+  const data = dataRes.data;
+  const schemaWarn = validateSchemaVersion(data);
   if (!data || !Array.isArray(data.ipos)) {
-    throw new Error(schemaErr || 'Unable to load live data.json');
+    throw new Error(schemaWarn || 'Data refreshing — unable to reach live feed right now.');
   }
   return {
     data,
     meta,
     history: Array.isArray(history) ? history : [],
     analytics,
+    trackRecord: Array.isArray(trackRecord) ? trackRecord : [],
+    schemaWarn,
+    swCache: dataRes.swCache
   };
 }
 
@@ -68,11 +80,14 @@ export function parseNum(v: unknown): number {
   return m ? parseFloat(m[0]) : 0;
 }
 
-export function formatAgeIst(lastUpdatedStr: string | undefined): { label: string; level: 'fresh' | 'warn' | 'stale' } {
-  if (!lastUpdatedStr) return { label: 'Age unknown', level: 'stale' };
+export function formatAgeIst(
+  lastUpdatedStr: string | undefined,
+  nowMs: number = Date.now()
+): { label: string; level: 'fresh' | 'warn' | 'stale' } {
+  if (!lastUpdatedStr) return { label: 'Sync pending', level: 'stale' };
   const parsed = Date.parse(lastUpdatedStr.replace(' IST', ' GMT+0530'));
-  if (!Number.isFinite(parsed)) return { label: 'Age unknown', level: 'stale' };
-  const mins = Math.max(0, Math.floor((Date.now() - parsed) / 60000));
+  if (!Number.isFinite(parsed)) return { label: 'Sync pending', level: 'stale' };
+  const mins = Math.max(0, Math.floor((nowMs - parsed) / 60000));
   const label = mins < 60 ? `${mins}m ago` : `${Math.floor(mins / 60)}h ${mins % 60}m ago`;
   if (mins > 90) return { label, level: 'stale' };
   if (mins > 35) return { label, level: 'warn' };

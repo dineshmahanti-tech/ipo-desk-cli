@@ -1,8 +1,9 @@
-const CACHE_NAME = "ipo-desk-v6";
+const CACHE_NAME = "ipo-desk-v7";
 const CRITICAL_JSON_FILES = [
   "data.json",
   "history.json",
   "track_record.json",
+  "analytics.json",
   "meta.json",
   "briefing.json"
 ];

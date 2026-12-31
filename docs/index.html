@@ -103,6 +103,9 @@
             <span id="freshness-pill" class="font-bold text-emerald-500 tabular-nums"></span>
             <span id="updated-at" class="font-semibold text-slate-700 dark:text-slate-300">Loading...</span>
           </button>
+          <button type="button" id="refresh-live-btn" onclick="refreshLiveNow()" title="Refresh Live Data" aria-label="Refresh live IPO data" class="w-9 h-9 rounded-xl bg-slate-100/80 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.07] flex items-center justify-center text-sm hover:border-emerald-400/50 transition cursor-pointer">
+            <span id="refresh-live-icon">↻</span>
+          </button>
           <button type="button" onclick="openCmdPalette()" title="Command Palette (Ctrl+K)" class="h-9 px-2.5 rounded-xl bg-slate-100/80 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.07] flex items-center gap-1.5 text-[11px] font-bold hover:border-emerald-400/50 transition cursor-pointer">
             <span>⌘</span><span class="hidden sm:inline">Search</span>
           </button>
@@ -1889,6 +1892,21 @@
       pill.textContent = (inMarket && ageMin > 35) ? `${ageText} (delayed)` : ageText;
     }
 
+    let isRefreshingLive = false;
+    async function refreshLiveNow() {
+      if (isRefreshingLive) return;
+      isRefreshingLive = true;
+      const icon = document.getElementById('refresh-live-icon');
+      if (icon) icon.classList.add('animate-spin', 'inline-block');
+      try {
+        await loadDashboard();
+        showToast('Checked for latest IST snapshot');
+      } finally {
+        isRefreshingLive = false;
+        if (icon) icon.classList.remove('animate-spin');
+      }
+    }
+
     async function loadDashboard() {
       try {
         const [dataRes, histRes, metaRes, briefRes, trRes, anRes] = await Promise.all([
@@ -1900,14 +1918,18 @@
           fetchFreshJson('analytics.json').catch(() => null),
         ]);
         const swHeader = dataRes.headers.get('X-SW-Cache') || '';
-        dashboardData = await dataRes.json();
-        const sv = String(dashboardData?.schema_version || '');
-        if (!dashboardData || !Array.isArray(dashboardData.ipos)) {
-          throw new Error('Unexpected data.json shape — displaying fallback notice.');
+        if (!dataRes.ok) {
+          throw new Error(`Feed HTTP ${dataRes.status}`);
         }
+        const nextData = await dataRes.json();
+        const sv = String(nextData?.schema_version || '');
+        if (!nextData || !Array.isArray(nextData.ipos)) {
+          throw new Error('Unexpected data.json shape — displaying last verified snapshot.');
+        }
+        dashboardData = nextData;
         if (sv && !sv.startsWith('2.')) {
           dashboardData.fetch_status = 'partial';
-          dashboardData.error_message = `Schema version ${sv} differs from supported v2.x; refresh shortly.`;
+          dashboardData.error_message = `Schema v${sv} differs from supported v2.x — showing last verified snapshot.`;
         }
         if (histRes && histRes.ok) historyData = await histRes.json();
         if (metaRes && metaRes.ok) metaData = await metaRes.json();
@@ -1930,7 +1952,14 @@
         renderChart();
       } catch (err) {
         console.error('Dashboard load failed:', err);
-        updateSyncBanner({ status: 'stale', fetch_status: 'failed', error_message: err.message }, 'offline');
+        const banner = document.getElementById('sync-banner');
+        if (dashboardData && Array.isArray(dashboardData.ipos) && banner) {
+          banner.className = 'mb-4 rounded-2xl px-4 py-2.5 text-xs font-semibold border flex items-center justify-between gap-3 bg-amber-500/10 border-amber-500/30 text-amber-800 dark:text-amber-300';
+          banner.innerHTML = '<span>Data refreshing — showing last verified snapshot.</span><button type="button" onclick="refreshLiveNow()" class="underline font-bold cursor-pointer">Retry</button>';
+          banner.classList.remove('hidden');
+        } else {
+          updateSyncBanner({ status: 'stale', fetch_status: 'failed', error_message: err.message }, 'offline');
+        }
       }
     }
 
@@ -1946,6 +1975,13 @@
       setInterval(loadDashboard, 300000);
       setInterval(() => { if (dashboardData?.last_updated_ist) updateLiveDataAgeBadge(dashboardData.last_updated_ist); }, 60000);
       setInterval(refreshCountdowns, 1000);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          if (dashboardData?.last_updated_ist) updateLiveDataAgeBadge(dashboardData.last_updated_ist);
+          loadDashboard();
+        }
+      });
+      window.addEventListener('online', () => loadDashboard());
 
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('./sw.js').then(reg => {

@@ -154,11 +154,26 @@ export interface AnalyticsPayload {
   calibration_note?: string;
 }
 
+export interface TrackRecordEntry {
+  name: string;
+  list_date?: string;
+  issue_price?: number | string;
+  listing_price?: number | string;
+  previous_verdict?: string;
+  actual_gain_pct?: number;
+  hit?: boolean;
+  anchor_lockin_30d?: string;
+  anchor_lockin_90d?: string;
+}
+
 export interface DeskBundle {
   data: DashboardPayload;
   meta: MetaPayload | null;
   history: HistorySnapshot[];
   analytics: AnalyticsPayload | null;
+  trackRecord: TrackRecordEntry[];
+  schemaWarn: string | null;
+  swCache: string;
 }
 
 export const REGISTRARS = [

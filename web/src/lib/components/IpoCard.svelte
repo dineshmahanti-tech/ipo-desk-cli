@@ -113,20 +113,20 @@
 
     <div class="grid grid-cols-3 gap-1.5 bg-slate-100/80 dark:bg-black/30 rounded-xl p-2.5 mb-2.5 border border-slate-200/70 dark:border-white/[0.06] text-center">
       <div class="min-w-0">
-        <div class="text-[9px] uppercase tracking-wider text-slate-500">Lot</div>
+        <div class="text-[9px] uppercase tracking-wider text-slate-600 dark:text-slate-300">Lot</div>
         <div class="tabular-mono text-xs font-bold truncate">{lotMissing ? 'N/A' : ipo.lot_cost}</div>
       </div>
       <div class="min-w-0">
-        <div class="text-[9px] uppercase tracking-wider text-slate-500">GMP</div>
+        <div class="text-[9px] uppercase tracking-wider text-slate-600 dark:text-slate-300">GMP</div>
         <div class="tabular-mono text-xs font-bold text-emerald-500 truncate">{ipo.gmp_text || 'N/A'}</div>
       </div>
       <div class="min-w-0">
-        <div class="text-[9px] uppercase tracking-wider text-slate-500">Sub</div>
+        <div class="text-[9px] uppercase tracking-wider text-slate-600 dark:text-slate-300">Sub</div>
         <div class="tabular-mono text-xs font-bold truncate">{ipo.sub_total || '0x'}</div>
       </div>
     </div>
 
-    <div class="flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400 tabular-mono mb-2.5">
+    <div class="flex items-center justify-between gap-2 text-[11px] text-slate-600 dark:text-slate-300 tabular-mono mb-2.5">
       <span class="truncate">{isClosed ? `Allot: ${ipo.allotment_date || 'TBD'}` : ipo.close_date || 'TBD'}</span>
       <span class="truncate">{ipo.retail_odds_label || 'Odds N/A'}</span>
       <span class="font-bold {(ipo.ev_per_pan ?? 0) > 0 ? 'text-emerald-400' : ''}">EV ₹{Number(ipo.ev_per_pan || 0).toLocaleString('en-IN')}</span>

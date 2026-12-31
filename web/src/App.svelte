@@ -24,6 +24,8 @@
   let meta = $state<MetaPayload | null>(null);
   let history = $state<HistorySnapshot[]>([]);
   let analytics = $state<AnalyticsPayload | null>(null);
+  let refreshWarn = $state('');
+  let nowMs = $state(Date.now());
 
   let selectedIpo = $state<IpoEntry | null>(null);
   let cmdOpen = $state(false);
@@ -33,7 +35,7 @@
   let tracked = $state<string[]>([]);
   let compared = $state<string[]>([]);
 
-  const ageInfo = $derived(formatAgeIst(data?.last_updated_ist));
+  const ageInfo = $derived(formatAgeIst(data?.last_updated_ist, nowMs));
   const schemaWarn = $derived(data ? validateSchemaVersion(data) : null);
   const eveningBoost = $derived(isEveningAllotmentIst());
 
@@ -101,8 +103,14 @@
       meta = b.meta;
       history = b.history;
       analytics = b.analytics;
+      nowMs = Date.now();
+      refreshWarn = b.swCache === 'stale' ? 'Data refreshing — showing last verified snapshot.' : '';
     } catch (e) {
-      errorMsg = e instanceof Error ? e.message : 'Failed to load data';
+      if (data) {
+        refreshWarn = 'Data refreshing — showing last verified snapshot.';
+      } else {
+        errorMsg = e instanceof Error ? e.message : 'Unable to reach live IPO feed right now.';
+      }
     } finally {
       loading = false;
     }
@@ -117,7 +125,15 @@
 
     refresh();
     const timer = setInterval(refresh, 300000);
+    const clock = setInterval(() => (nowMs = Date.now()), 60000);
 
+    const onVis = () => {
+      if (document.visibilityState === 'visible') {
+        nowMs = Date.now();
+        refresh();
+      }
+    };
+    const onOnline = () => refresh();
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
@@ -129,9 +145,14 @@
         healthOpen = false;
       }
     };
+    document.addEventListener('visibilitychange', onVis);
+    window.addEventListener('online', onOnline);
     window.addEventListener('keydown', onKey);
     return () => {
       clearInterval(timer);
+      clearInterval(clock);
+      document.removeEventListener('visibilitychange', onVis);
+      window.removeEventListener('online', onOnline);
       window.removeEventListener('keydown', onKey);
     };
   });
@@ -140,14 +161,23 @@
 <div class="w-full max-w-6xl mx-auto px-3 sm:px-4 py-3 sm:py-5 pb-24 lg:pb-10 min-w-0">
   <HeaderBar
     {dark}
+    refreshing={loading}
     ageLabel={ageInfo.label}
     ageLevel={ageInfo.level}
     updatedIst={data?.last_updated_ist || ''}
+    onRefresh={refresh}
     onToggleTheme={toggleTheme}
     onOpenCmd={() => (cmdOpen = true)}
     onOpenAlerts={() => (alertsOpen = true)}
     onOpenHealth={() => (healthOpen = true)}
   />
+
+  {#if refreshWarn}
+    <div class="glass-panel rounded-xl px-3.5 py-2 mb-3 text-xs text-amber-300 border border-amber-500/30 bg-amber-500/10 flex items-center justify-between gap-2">
+      <span>{refreshWarn}</span>
+      <button type="button" onclick={refresh} class="underline font-bold cursor-pointer">Retry</button>
+    </div>
+  {/if}
 
   {#if schemaWarn}
     <div class="glass-panel rounded-xl px-3.5 py-2 mb-3 text-xs text-amber-300 border border-amber-500/30 bg-amber-500/10">
@@ -155,14 +185,14 @@
     </div>
   {/if}
 
-  <!-- KPI Strip -->
-  <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 mb-4 text-xs">
-    <div class="glass-panel rounded-xl p-2.5"><div class="text-[10px] text-slate-500">Open Now</div><div class="tabular-mono text-sm font-black">{data?.summary?.open_count ?? 0}</div></div>
-    <div class="glass-panel rounded-xl p-2.5"><div class="text-[10px] text-slate-500">Closing Today</div><div class="tabular-mono text-sm font-black text-amber-400">{data?.summary?.closing_today_count ?? 0}</div></div>
-    <div class="glass-panel rounded-xl p-2.5"><div class="text-[10px] text-slate-500">Allotment Queue</div><div class="tabular-mono text-sm font-black text-sky-400">{data?.summary?.allotment_count ?? 0}</div></div>
-    <div class="glass-panel rounded-xl p-2.5"><div class="text-[10px] text-slate-500">Model Hit Rate</div><div class="tabular-mono text-sm font-black text-emerald-400">{analytics?.hit_rate_pct ?? data?.summary?.track_record?.hit_rate_pct ?? 'N/A'}%</div></div>
-    <div class="glass-panel rounded-xl p-2.5"><div class="text-[10px] text-slate-500">GMP Error</div><div class="tabular-mono text-sm font-black text-amber-400">{typeof analytics?.avg_gmp_error_pct === 'number' ? `±${analytics.avg_gmp_error_pct}%` : 'N/A'}</div></div>
-    <div class="glass-panel rounded-xl p-2.5"><div class="text-[10px] text-slate-500">Market Mood</div><div class="text-xs font-black truncate">{data?.market_mood || 'NEUTRAL'}</div></div>
+  <!-- KPI Strip (reserved min-height prevents CLS) -->
+  <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 mb-4 text-xs min-h-[168px] sm:min-h-[110px] lg:min-h-[56px]">
+    <div class="glass-panel rounded-xl p-2.5"><div class="text-[10px] text-slate-600 dark:text-slate-300">Open Now</div><div class="tabular-mono text-sm font-black">{data?.summary?.open_count ?? '—'}</div></div>
+    <div class="glass-panel rounded-xl p-2.5"><div class="text-[10px] text-slate-600 dark:text-slate-300">Closing Today</div><div class="tabular-mono text-sm font-black text-amber-400">{data?.summary?.closing_today_count ?? '—'}</div></div>
+    <div class="glass-panel rounded-xl p-2.5"><div class="text-[10px] text-slate-600 dark:text-slate-300">Allotment Queue</div><div class="tabular-mono text-sm font-black text-sky-400">{data?.summary?.allotment_count ?? '—'}</div></div>
+    <div class="glass-panel rounded-xl p-2.5"><div class="text-[10px] text-slate-600 dark:text-slate-300">Model Hit Rate</div><div class="tabular-mono text-sm font-black text-emerald-400">{analytics?.hit_rate_pct ?? data?.summary?.track_record?.hit_rate_pct ?? 'N/A'}%</div></div>
+    <div class="glass-panel rounded-xl p-2.5"><div class="text-[10px] text-slate-600 dark:text-slate-300">GMP Error</div><div class="tabular-mono text-sm font-black text-amber-400">{typeof analytics?.avg_gmp_error_pct === 'number' ? `±${analytics.avg_gmp_error_pct}%` : 'N/A'}</div></div>
+    <div class="glass-panel rounded-xl p-2.5"><div class="text-[10px] text-slate-600 dark:text-slate-300">Market Mood</div><div class="text-xs font-black truncate">{data?.market_mood || 'NEUTRAL'}</div></div>
   </div>
 
   <!-- Desktop Nav -->
@@ -173,12 +203,12 @@
       ['allot', 'AllotHub'],
       ['track', 'Track Record'],
       ['compare', `Compare (${compared.length})`],
-      ['apps', 'Tracked']
+      ['apps', 'Saved']
     ] as [id, label]}
       <button
         type="button"
         onclick={() => (tab = id as Tab)}
-        class="px-3.5 py-2 rounded-xl transition cursor-pointer {tab === id ? 'bg-emerald-500 text-slate-950' : 'glass-panel hover:border-emerald-400/50'}"
+        class="px-3.5 py-2 rounded-xl pill-ease cursor-pointer {tab === id ? 'bg-emerald-500 text-slate-950' : 'glass-panel hover:border-emerald-400/50'}"
       >
         {label}
       </button>
@@ -191,10 +221,13 @@
         <div class="glass-panel rounded-2xl h-48 animate-pulse"></div>
       {/each}
     </div>
-  {:else if errorMsg}
-    <div class="glass-panel rounded-2xl p-6 text-center text-rose-400 text-sm">{errorMsg}</div>
+  {:else if errorMsg && !data}
+    <div class="glass-panel rounded-2xl p-6 text-center text-rose-400 text-sm space-y-2">
+      <div>{errorMsg}</div>
+      <button type="button" onclick={refresh} class="px-3.5 py-1.5 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold cursor-pointer">Try Again</button>
+    </div>
   {:else if tab === 'live'}
-    <div class="space-y-4">
+    <div class="tab-panel space-y-4">
       <div class="flex flex-wrap items-center gap-2 text-xs">
         <input
           bind:value={search}
@@ -226,8 +259,8 @@
           {/each}
         </div>
       {:else}
-        <div class="glass-panel rounded-xl px-3.5 py-2.5 text-xs text-slate-400 text-center">
-          No IPOs open for bidding right now — showing <strong class="text-slate-200">{closedIpos.length}</strong> awaiting allotment below.
+        <div class="glass-panel rounded-xl px-3.5 py-2.5 text-xs text-slate-600 dark:text-slate-300 text-center">
+          No {boardFilter === 'all' ? '' : boardFilter === 'sme' ? 'SME ' : 'Mainboard '}IPOs open right now — showing <strong class="text-slate-900 dark:text-slate-100">{closedIpos.length}</strong> awaiting allotment below.
         </div>
       {/if}
 
