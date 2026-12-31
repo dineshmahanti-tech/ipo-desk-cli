@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -6,11 +7,14 @@ ROOT = Path(__file__).resolve().parent.parent
 def test_docs_and_changelog_polish():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert "```mermaid" in readme
-    assert "115%20Passing" in readme
+    assert re.search(r"\d+%20Passing", readme)
+    assert "iloveipo.pages.dev" in readme
     assert "CHANGELOG.md" in readme
     assert (ROOT / "CHANGELOG.md").exists()
     assert (ROOT / "docs" / "robots.txt").exists()
     assert (ROOT / "web" / "public" / "robots.txt").exists()
+    assert (ROOT / "web" / "public" / "_headers").exists()
+    assert (ROOT / "web" / "public" / "manifest.webmanifest").exists()
 
 
 def test_frontend_schema_guard_copy5_and_evening_highlight():

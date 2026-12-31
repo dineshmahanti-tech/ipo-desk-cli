@@ -143,7 +143,7 @@ export function downloadPngCard(name: string, board: string, verdict: string, sc
 
   ctx.fillStyle = '#10b981';
   ctx.font = 'bold 28px sans-serif';
-  ctx.fillText('IPO DESK V5 · DECISION CARD', 96, 128);
+  ctx.fillText('ILOVEIPO · DECISION CARD', 96, 128);
   ctx.fillStyle = '#94a3b8';
   ctx.font = '24px sans-serif';
   ctx.fillText(`${board} · ${updatedIst}`, 96, 168);

@@ -97,7 +97,7 @@
   function toggleTheme() {
     dark = !dark;
     document.documentElement.classList.toggle('dark', dark);
-    localStorage.setItem('ipo_v5_theme', dark ? 'dark' : 'light');
+    localStorage.setItem('iloveipo_theme', dark ? 'dark' : 'light');
   }
 
   function toggleTrack(name: string) {
@@ -183,7 +183,7 @@
   }
 
   onMount(() => {
-    const savedTheme = localStorage.getItem('ipo_v5_theme');
+    const savedTheme = localStorage.getItem('iloveipo_theme') ?? localStorage.getItem('ipo_v5_theme');
     dark = savedTheme !== 'light';
     document.documentElement.classList.toggle('dark', dark);
     try { tracked = JSON.parse(localStorage.getItem('tracked_ipos') || '[]'); } catch { tracked = []; }
