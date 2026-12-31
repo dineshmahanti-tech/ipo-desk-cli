@@ -1,12 +1,12 @@
 {
   "schema_version": "2.0",
-  "last_updated_ist": "31 Dec 2026, 01:06 PM IST",
+  "last_updated_ist": "31 Dec 2026, 01:36 PM IST",
   "status": "live",
   "fetch_status": "ok",
   "source_url": "https://ipoji.com/ipo-subscription-status",
   "error_message": null,
   "market_mood": "MIXED / CAREFUL",
-  "market_mood_plain": "Nifty 50 is choppy (-0.2% 5D). Stick to quality demand and avoid hype.",
+  "market_mood_plain": "Nifty 50 is choppy (-0.5% 5D). Stick to quality demand and avoid hype.",
   "summary": {
     "open_count": 0,
     "closing_today_count": 0,
@@ -90,13 +90,13 @@
     }
   ],
   "agent_meta": {
-    "last_run_ist": "31 Dec 2026, 01:06 PM IST",
+    "last_run_ist": "31 Dec 2026, 01:36 PM IST",
     "state_hash": "f1340cd0f4816ad2",
     "changed": false,
     "change_reasons": [],
     "budget_cap": 4,
     "calls_used": 0,
-    "tokens_saved_runs": 1,
+    "tokens_saved_runs": 2,
     "provider_used": "gemini:gemini-3.1-flash-lite",
     "model_used": "gemini-3.1-flash-lite",
     "ai_status": "skipped_unchanged",
@@ -176,37 +176,50 @@
       "data_warnings": [],
       "data_confidence": "medium",
       "source_conflicts": [],
-      "crowd_mood": "Neutral (0 mentions)",
+      "crowd_mood": "Cautious (3 mentions)",
       "sentiment_data": {
-        "mood": "Neutral",
-        "mentions": 0,
-        "sources": [],
-        "summary": "No recent chatter found — awaiting broader market discussion."
+        "mood": "Cautious",
+        "mentions": 3,
+        "sources": [
+          {
+            "title": "Oswal Cables Ltd IPO - Date, Price, GMP, Details - Value Research",
+            "url": "https://news.google.com/rss/articles/CBMickFVX3lxTE9sQ2J4R09YemNnZUM3bzg0aEZtZGJUeExHbnRfUWh1WXdGaVN2SF9EM3RwUXc3eW1Yak54TWZzcDlpUWRyVzRVcTdBbkxkMENkX3hzR0hQNlNFZGtQQ1MxY082RmJBbkRvb2dQalhsX1IzZw?oc=5"
+          },
+          {
+            "title": "Oswal Cables IPO Price Band Rs 100-106: Dates, Lot Size, GMP, Review - Univest",
+            "url": "https://news.google.com/rss/articles/CBMi4wFBVV95cUxNYzd4TXZQUFhLVFh6M0tKQlZiU19RcnRFTjN2Q0x6WWVGRlF0anU3aWFpNlNNa3ZhUXhtb3hadUR6R0l1Sl9mRGdJdG1TVjQtZjNacmRfSVBVZW1QSlpPSGR4TjNOQU5lMHo3RXhQb05vY2c2WFJZQXhNVTRlcWhrNGdxeUxwWTZza2dlOGZCeW9DeXRSN0NMWnJySmNNU3lVc21sWlBsbEFheUJoNmFseWdGZWJWcG90QUtNdEFrcHlva3F4SWlORlNXcGgxcWVvanhQQXJETG04NkZOZ19iLVRFaw?oc=5"
+          },
+          {
+            "title": "Oswal Cables IPO Day 2: Subscription Status, Price Band Rs 100 to Rs 106, Lot Size, Financials and Risks - Univest",
+            "url": "https://news.google.com/rss/articles/CBMi6gFBVV95cUxOZWphaFRZN2pQLWdvUHJ0N3pEdElpNHYzcVZhUm1uQkRlN2dhbnhNbWxNMWR5SzREWFppTWNYUVFCbnlFcHRPQ2tZOU03UUk3b2JXQ1JNY016dDkxdTJVOWpZdWJYVVRoVlp6d2RwNGMwRTUxenNKWTZuazg2ZEwzdWJzRUJNRGlMMXNSd3l5LUcySWg5YlNiRjJVVUFCc1AxZUlTMjJwQ19GRHJwZ2VkbkZrMnBuR2JvMFdFcXRXcVJMTk54UFh4d1J1bDF3RzZvNGV6U3RFUlhzVWJsbkpHUS03QnJUanZ2Rmc?oc=5"
+          }
+        ],
+        "summary": "Discussions highlight valuation concerns or sluggish grey market momentum."
       },
-      "score_out_of_5": "2.6/5",
-      "score_num": 2.6,
+      "score_out_of_5": "2.3/5",
+      "score_num": 2.3,
       "confidence_reason": "Low QIB + thin GMP",
       "breakdown": {
         "gmp": 0.04,
         "qib": 0.15,
         "nii": 0.97,
         "retail": 1.0,
-        "sentiment": 0.45
+        "sentiment": 0.15
       },
       "exit_guidance": "Thin/flat listing buffer: prioritize capital protection and exit quickly if below issue price.",
       "ai_bull_case": "Decent QIB participation suggests institutional interest in the cable manufacturing sector.",
-      "ai_bear_case": "Negligible GMP indicates lack of listing day excitement and potential for flat returns.",
+      "ai_bear_case": "Negligible GMP and low overall score indicate a lack of listing day momentum.",
       "ai_judge_verdict": "Skip",
-      "ai_summary": "The risk-reward profile is unattractive due to stagnant GMP and low market sentiment. Avoid capital lock-up for minimal expected gains.",
+      "ai_summary": "The risk-to-reward ratio is unattractive given the stagnant GMP and cautious market sentiment.",
       "ai_risk_flags": [
         "Low GMP",
-        "Neutral crowd mood"
+        "Cautious sentiment"
       ],
-      "ai_exit_plan": "Avoid applying; if allotted, exit at cost on listing day.",
-      "ai_confidence": "medium",
+      "ai_exit_plan": "Avoid participation.",
+      "ai_confidence": "high",
       "ai_verified": true,
       "ai_provider": "gemini:gemini-3.1-flash-lite",
-      "ai_updated_at_ist": "31 Dec 2026, 01:06 PM IST",
+      "ai_updated_at_ist": "31 Dec 2026, 01:36 PM IST",
       "smart_money_signal": "HNI-Driven (Low QIB)",
       "anchor_lockin_30d": "30 Jan 2027",
       "anchor_lockin_90d": "31 Mar 2027",
@@ -240,7 +253,7 @@
       },
       "qib_velocity_per_hr": 0.04,
       "is_late_surge": false,
-      "fetched_at_ist": "31 Dec 2026, 01:06 PM IST",
+      "fetched_at_ist": "31 Dec 2026, 01:36 PM IST",
       "source_url": "https://ipoji.com/ipo-subscription-status",
       "fetch_status": "ok"
     },
@@ -316,37 +329,50 @@
       "data_warnings": [],
       "data_confidence": "medium",
       "source_conflicts": [],
-      "crowd_mood": "Neutral (0 mentions)",
+      "crowd_mood": "Cautious (3 mentions)",
       "sentiment_data": {
-        "mood": "Neutral",
-        "mentions": 0,
-        "sources": [],
-        "summary": "No recent chatter found — awaiting broader market discussion."
+        "mood": "Cautious",
+        "mentions": 3,
+        "sources": [
+          {
+            "title": "Transline Technologies IPO Day 2: Subscription Status, Price Band Rs 252 to Rs 265, Lot Size, Financials and Risks - Univest",
+            "url": "https://news.google.com/rss/articles/CBMi9gFBVV95cUxQYXlFZWgxZEU5VzlmdUYyS3h5TjZKa3BlS29ucHRtdTFlVzhLQ1lQZEFqUVNsZEpnNTVxSmpTYlZrS3puRkRSb0xoWnl1VG5Uc2Nsc2VnVlZOSEQ2LS1scUUyZUNVeGVVcnRiN09zQndCN0dZNE83am5nQXFRSTVKcl9tUHA2TFBrMUZrVHRuUnVDdURiQ0VDbzl6MkxjamoyalpOaWJuTEtqemFyLTVBekhaeThQRFBKZzR0RnhxZVJzaUZpU3g2Z1JIazI1aTZhNEZXSGVFT1BKMTVrZF9GYTlVbkswVWdSMFhsS21vS25VOTJWdnc?oc=5"
+          },
+          {
+            "title": "Transline Technologies IPO Price Band Rs 252-265: Date, Lot Size, GMP - Univest",
+            "url": "https://news.google.com/rss/articles/CBMi2AFBVV95cUxPWDJRTVdSaGVaRzJEdEFDZURoVUEzMThaeDNQVWQ5c3FjRzFFaGpoM19sdzN6VURpQlVKYjFwLUJsUVJ6U25pNGQ1S2VtTWtYS2hUdkVhZE9FN3lKaTA3ZTYtUmpTTnNITUhmTUw4Zms3X3BZZk02b1VlTF90emNrcVJYSjFqRjZhVjdIc3pzeUc4eldpZkpHSV9ZRXJ1T3g1Y1FVSWVMSTkwQU9nYVFkNmNWTnZpNzNMaW1jY2xjSHAzSUlRR3A5NVdMZnZHeUdWSWJDa1c2QmQ?oc=5"
+          },
+          {
+            "title": "Upcoming IPO! Transline Technologies files draft papers with Sebi; details - Business Standard",
+            "url": "https://news.google.com/rss/articles/CBMi1gFBVV95cUxPeW9wTm9BUzJwSlZ1dVJSVmhMT2d4dU9nbnJaa0JjTVlaSUNBWjN3b2d5QTJDZG9DMDBSdDZtd0NhMy0tbENPMDljQ0YxbkplUmt6dG1WQl9UT1pMR010ckNfS005M1VTTGtMZlRQZVQ4cnJ1WVBJbnRMQy1qbFVvem12TjdjVnNwbHlGQmpoaGhNcUVESEJqbEU4TWM3Tk44TzcyNE9ZdXh1cXRxNmtoMUlZZjdPaG9URVhfWGdEc0NmLXp2YUtPNjZWTHc5Q2Y0cWtFZW1n0gHbAUFVX3lxTE81LUNUa3MxejF3dzNzcmMxY1B3Ul96dUw3YUdsWE5yemY4SUtCR003OE9teU1NdW5BbTBFX2NEWThaUFlvRUJuODg2bko4T05xN3Q5dW1Bc18yX2xmRmNWc1lUT0tRVDBvRjh6SV9nSExkVlZlU3JOQnIxQUJUMHU2RHVBLWRsNFNFbXoxTXM1bTRvOVVMX1FVTmxJQVBoY25FOFFPN2RsNy1oWlNfTUtLZjVILTJoUUR3R25VejMyX1BLWEpNOW5ZRXVaMjdPYzZXaUlIcU96a1hIYw?oc=5"
+          }
+        ],
+        "summary": "Discussions highlight valuation concerns or sluggish grey market momentum."
       },
-      "score_out_of_5": "2.3/5",
-      "score_num": 2.3,
+      "score_out_of_5": "2.2/5",
+      "score_num": 2.2,
       "confidence_reason": "Low QIB + thin GMP + 100% OFS",
       "breakdown": {
         "gmp": 0.03,
         "qib": 0.16,
         "nii": 1.0,
         "retail": 1.0,
-        "sentiment": 0.1
+        "sentiment": 0.0
       },
       "exit_guidance": "Thin/flat listing buffer: prioritize capital protection and exit quickly if below issue price.",
-      "ai_bull_case": "Strong NII subscription levels indicate speculative interest in the stock.",
-      "ai_bear_case": "The 100% OFS structure signals an exit strategy for existing promoters rather than growth capital.",
+      "ai_bull_case": "Strong NII subscription levels indicate speculative interest in the offering.",
+      "ai_bear_case": "The 100% OFS structure signals an exit strategy for existing shareholders rather than growth capital.",
       "ai_judge_verdict": "Skip",
-      "ai_summary": "The 100% OFS is a major red flag that outweighs the moderate subscription numbers.",
+      "ai_summary": "Pure OFS issues carry high exit risk for retail investors with minimal upside potential.",
       "ai_risk_flags": [
         "100% OFS",
         "Low GMP"
       ],
-      "ai_exit_plan": "Skip the IPO entirely.",
+      "ai_exit_plan": "Avoid participation.",
       "ai_confidence": "high",
       "ai_verified": true,
       "ai_provider": "gemini:gemini-3.1-flash-lite",
-      "ai_updated_at_ist": "31 Dec 2026, 01:06 PM IST",
+      "ai_updated_at_ist": "31 Dec 2026, 01:36 PM IST",
       "smart_money_signal": "bNII Smart Money",
       "anchor_lockin_30d": "30 Jan 2027",
       "anchor_lockin_90d": "31 Mar 2027",
@@ -381,7 +407,7 @@
       },
       "qib_velocity_per_hr": 0.03,
       "is_late_surge": false,
-      "fetched_at_ist": "31 Dec 2026, 01:06 PM IST",
+      "fetched_at_ist": "31 Dec 2026, 01:36 PM IST",
       "source_url": "https://ipoji.com/ipo-subscription-status",
       "fetch_status": "ok"
     },
@@ -457,37 +483,42 @@
       "data_warnings": [],
       "data_confidence": "medium",
       "source_conflicts": [],
-      "crowd_mood": "Neutral (0 mentions)",
+      "crowd_mood": "Mixed (1 mentions)",
       "sentiment_data": {
-        "mood": "Neutral",
-        "mentions": 0,
-        "sources": [],
-        "summary": "No recent chatter found — awaiting broader market discussion."
+        "mood": "Mixed",
+        "mentions": 1,
+        "sources": [
+          {
+            "title": "Shriram Food Industry Limited IPO draws 2.82x demand - Multibagg AI",
+            "url": "https://news.google.com/rss/articles/CBMigAFBVV95cUxNbXZFYlFMS2tmaWJuR09YckdIeW93ME9nekxKaEh5N29ueEFRTFJTaFdRd1pDTC1sYkFleGFyOUVNa2d3b1BucUk3LUxOVG03dmUwSld4VlBFck95T2FyejV6bHNseEIyV0ZJVHdqa19XMFhhajNrMVZKS2s5LWtTWQ?oc=5"
+          }
+        ],
+        "summary": "Opinions are divided; investors are weighing growth potential against pricing risks."
       },
-      "score_out_of_5": "3.2/5",
-      "score_num": 3.2,
+      "score_out_of_5": "3.3/5",
+      "score_num": 3.3,
       "confidence_reason": "Strong QIB + flat GMP + 5% circuit",
       "breakdown": {
         "gmp": 0.0,
         "qib": 1.0,
         "nii": 1.0,
         "retail": 1.0,
-        "sentiment": 0.25
+        "sentiment": 0.3
       },
       "exit_guidance": "Small issue (<₹250 Cr) with 5% circuit cap: monitor order book closely on Day 1.",
-      "ai_bull_case": "High subscription levels across all categories show strong retail and institutional demand.",
-      "ai_bear_case": "The 5% circuit limit and zero GMP suggest a lack of secondary market liquidity and upside potential.",
+      "ai_bull_case": "High subscription levels across all categories suggest strong retail and institutional demand.",
+      "ai_bear_case": "The 5% circuit limit and zero GMP make this a liquidity trap with no immediate listing gains.",
       "ai_judge_verdict": "Skip",
-      "ai_summary": "Despite high subscription, the 5% circuit restriction and zero GMP make this a liquidity trap.",
+      "ai_summary": "Despite high subscription, the lack of GMP and restrictive circuit limits make this a poor short-term trade.",
       "ai_risk_flags": [
         "5% Circuit",
         "Zero GMP"
       ],
-      "ai_exit_plan": "Skip to avoid liquidity constraints.",
+      "ai_exit_plan": "Avoid participation.",
       "ai_confidence": "high",
       "ai_verified": true,
       "ai_provider": "gemini:gemini-3.1-flash-lite",
-      "ai_updated_at_ist": "31 Dec 2026, 01:06 PM IST",
+      "ai_updated_at_ist": "31 Dec 2026, 01:36 PM IST",
       "smart_money_signal": "Institutional-Led",
       "anchor_lockin_30d": "30 Jan 2027",
       "anchor_lockin_90d": "31 Mar 2027",
@@ -522,7 +553,7 @@
       },
       "qib_velocity_per_hr": 0.29,
       "is_late_surge": false,
-      "fetched_at_ist": "31 Dec 2026, 01:06 PM IST",
+      "fetched_at_ist": "31 Dec 2026, 01:36 PM IST",
       "source_url": "https://ipoji.com/ipo-subscription-status",
       "fetch_status": "ok"
     },
@@ -595,38 +626,46 @@
       "source_conflicts": [
         "Board mismatch (Mainboard vs SME) across sources — verify RHP/exchange"
       ],
-      "crowd_mood": "Neutral (0 mentions)",
+      "crowd_mood": "Mixed (2 mentions)",
       "sentiment_data": {
-        "mood": "Neutral",
-        "mentions": 0,
-        "sources": [],
-        "summary": "No recent chatter found — awaiting broader market discussion."
+        "mood": "Mixed",
+        "mentions": 2,
+        "sources": [
+          {
+            "title": "Indian IPO GMP Updates Put Conceptia at ₹50 Premium Today - Multibagg AI",
+            "url": "https://news.google.com/rss/articles/CBMihAFBVV95cUxOSWxuZ3UzaGloVlNZdXFTcjVSd2pMdlJEY3RtbmRiVC1FdW9vbjB5NTQ4eHlyNU04bXFOdWxuWEtrSTQyb2Y2YVhBamt6QnVWRUdNQTRlQjliOFBVZ0V0Wk9Ia0xORk1vcnZhR2NsdFZvaHpsaXlwMGJwYnowMnh2SS1IUFc?oc=5"
+          },
+          {
+            "title": "Conceptia Technologies IPO Price Band Rs 77-81: Date, Lot, GMP - Univest",
+            "url": "https://news.google.com/rss/articles/CBMizgFBVV95cUxQRzVPTG0xc2RzTDRuWTlvX0ZnVWRsV2xjQ1gxRWZ6Y3czQ2cyclBKV2VWX3lLQUVSWVFpaGRpUkRsaW1OVW5YbXhOUTBYSDUzMjByaFYzd0RGN1hfTlB3Z1dFLXJGVjYzaHZIbjRwMktBV0FGbWkyZU9ieTZqZjY4cUpDaU5UcE5tUGVwYVhVS2JwVVRuSjZZWndEU1Rhbk1nR2xRbTVCNWp2ZUJwMXdPdk1hLVdWMnZ6Wm1GWXVBbWIyajhhOVFqS2lkdFZfQQ?oc=5"
+          }
+        ],
+        "summary": "Opinions are divided; investors are weighing growth potential against pricing risks."
       },
-      "score_out_of_5": "3.7/5",
-      "score_num": 3.7,
+      "score_out_of_5": "3.8/5",
+      "score_num": 3.8,
       "confidence_reason": "Strong QIB + healthy GMP",
       "breakdown": {
         "gmp": 1.0,
         "qib": 0.7,
         "nii": 1.0,
         "retail": 0.55,
-        "sentiment": 0.45
+        "sentiment": 0.5
       },
       "exit_guidance": "SME high-beta: book partial/full on listing spike if volume thins; watch 5% circuit lock.",
-      "ai_bull_case": "Massive subscription numbers and high GMP reflect extreme market hype.",
-      "ai_bear_case": "The extreme oversubscription in the SME segment creates significant allotment risk and potential for post-listing volatility.",
+      "ai_bull_case": "Massive subscription numbers and high GMP indicate significant listing day excitement.",
+      "ai_bear_case": "Extreme retail oversubscription and SME liquidity risks create a high probability of a post-listing correction.",
       "ai_judge_verdict": "Watch till 4 PM",
-      "ai_summary": "High reward potential is offset by extreme SME liquidity risks and the danger of a crowded trade.",
+      "ai_summary": "While the GMP is attractive, the extreme retail crowding and SME volatility make this a high-risk gamble.",
       "ai_risk_flags": [
         "SME Liquidity Risk",
-        "Crowded Retail",
-        "5% Circuit"
+        "Extreme Retail Crowding"
       ],
-      "ai_exit_plan": "Book profits immediately if listed at a premium.",
-      "ai_confidence": "low",
+      "ai_exit_plan": "Book profits immediately if listing gains exceed 50%.",
+      "ai_confidence": "medium",
       "ai_verified": true,
       "ai_provider": "gemini:gemini-3.1-flash-lite",
-      "ai_updated_at_ist": "31 Dec 2026, 01:06 PM IST",
+      "ai_updated_at_ist": "31 Dec 2026, 01:36 PM IST",
       "smart_money_signal": "Small-Bucket QIB",
       "anchor_lockin_30d": "30 Jan 2027",
       "anchor_lockin_90d": "31 Mar 2027",
@@ -656,7 +695,7 @@
       },
       "qib_velocity_per_hr": 0.0,
       "is_late_surge": false,
-      "fetched_at_ist": "31 Dec 2026, 01:06 PM IST",
+      "fetched_at_ist": "31 Dec 2026, 01:36 PM IST",
       "source_url": "https://ipoji.com/ipo-subscription-status",
       "fetch_status": "ok"
     }
