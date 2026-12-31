@@ -135,7 +135,7 @@ jobs:
               except Exception:
                   pass
           summary = (
-              "### IPO Desk Sync Summary\n"
+              "### ILoveIPO Sync Summary\n"
               f"- **triggered_by:** `{os.getenv('TRIGGERED_BY', 'unknown')}`\n"
               f"- **started_at_ist:** `{os.getenv('STARTED_AT_IST', 'unknown')}`\n"
               f"- **fetch_status:** `{fetch_status}`\n"

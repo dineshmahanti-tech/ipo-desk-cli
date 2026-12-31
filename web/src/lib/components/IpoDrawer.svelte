@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Copy, Download, ExternalLink, X } from 'lucide-svelte';
   import { downloadPngCard, isEveningAllotmentIst, parseNum } from '../api';
+  import { DP_CHARGES_RS, STCG_TAX_RATE } from '../config';
   import type { IpoEntry } from '../types';
   import { REGISTRARS } from '../types';
 
@@ -76,15 +77,15 @@
   const lotCost = $derived(ipo ? Number(ipo.lot_cost_num || parseNum(ipo.lot_cost) || 0) : 0);
   const netAfterTax = $derived.by(() => {
     const gross = (lotCost * simPct) / 100;
-    const beforeTax = gross - 40;
-    const tax = beforeTax > 0 ? beforeTax * 0.2 : 0;
+    const beforeTax = gross - DP_CHARGES_RS;
+    const tax = beforeTax > 0 ? beforeTax * STCG_TAX_RATE : 0;
     return Math.round(beforeTax - tax);
   });
   const breakEven = $derived.by(() => {
     if (!ipo) return 'N/A';
     const cp = parseNum(ipo.cutoff_price);
     const sh = Number(ipo.shares || 0);
-    return cp > 0 && sh > 0 ? `₹${(cp + 40 / sh).toFixed(2)}` : 'N/A';
+    return cp > 0 && sh > 0 ? `₹${(cp + DP_CHARGES_RS / sh).toFixed(2)}` : 'N/A';
   });
   const localizedSummary = $derived.by(() => {
     if (!ipo) return '';

@@ -12,6 +12,9 @@ export const NTFY_URL = `https://ntfy.sh/${NTFY_TOPIC}`;
 
 export const SUPPORTED_SCHEMA_MAJOR = '2';
 
+export const DP_CHARGES_RS = 40;
+export const STCG_TAX_RATE = 0.2;
+
 export function getCustomDataBaseUrl(): string {
   return String(import.meta.env.VITE_DATA_BASE_URL || '').replace(/\/+$/, '');
 }

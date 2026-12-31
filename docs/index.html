@@ -417,6 +417,8 @@
     let myApps = JSON.parse(localStorage.getItem('my_ipo_apps') || '[]');
     let toastTimer = null;
 
+    const DP_CHARGES_RS = 40;
+    const STCG_TAX_RATE = 0.2;
     const REGISTRAR_FALLBACKS = [
       { label: 'KFinTech', url: 'https://kosmic.kfintech.com/ipostatus/' },
       { label: 'MUFG / Link Intime', url: 'https://in.mpms.mufg.com/Initial_Offer/public-issues.html' },
@@ -1382,7 +1384,7 @@
             const bears = Array.isArray(cb.red_flags) ? cb.red_flags : [];
             const srcs = Array.isArray(cb.sources) ? cb.sources : [];
             if (!bull.length && !bears.length && !srcs.length) {
-              return `<div class="bg-slate-50 dark:bg-slate-950/40 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 text-xs"><div class="font-bold mb-0.5">🎥 Community &amp; Reviews</div><div class="text-slate-500">${escapeHtml(cb.summary || 'No reviews found yet')}</div></div>`;
+              return `<div class="bg-slate-50 dark:bg-slate-950/40 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 text-xs"><div class="font-bold mb-0.5">🎥 Community &amp; Reviews</div><div class="text-slate-500">${escapeHtml(cb.summary || 'Brokerage reviews & Reddit chatter typically pick up 1–2 days before bidding opens.')}</div></div>`;
             }
             return `<div class="bg-slate-50 dark:bg-slate-950/40 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 text-xs space-y-1.5">
               <div class="font-bold">🎥 Community &amp; Reviews</div>
@@ -1476,8 +1478,8 @@
       const slider = document.getElementById('profit-sim-slider');
       if (slider) slider.value = String(pct);
       const gross = (lotCost * pct) / 100;
-      const beforeTax = gross - 40;
-      const tax = beforeTax > 0 ? beforeTax * 0.20 : 0;
+      const beforeTax = gross - DP_CHARGES_RS;
+      const tax = beforeTax > 0 ? beforeTax * STCG_TAX_RATE : 0;
       const net = Math.round(beforeTax - tax);
       const pctEl = document.getElementById('sim-pct-label');
       const netEl = document.getElementById('sim-net-label');

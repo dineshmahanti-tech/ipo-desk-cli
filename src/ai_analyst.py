@@ -479,6 +479,8 @@ def run_ai_analysis(
     failover (OpenRouter / Groq / Ollama). NEVER mutates numeric IPO fields.
     Always records attempt telemetry so health UI never stalls on misleading "Never".
     """
+    from src.sources.reviews import EMPTY_REVIEWS_MESSAGE
+
     ai_cfg = _load_ai_rules()
     now = (now_ist or datetime.now(IST)).astimezone(IST)
     now_iso = now.isoformat()
@@ -649,6 +651,8 @@ def fetch_community_buzz(
     Cached per IPO for 24h (`community_cache_ttl_seconds`) in `meta["community_cache"]`.
     Never scrapes Reddit directly or uses Reddit RSS/Data API.
     """
+    from src.sources.reviews import EMPTY_REVIEWS_MESSAGE
+
     ai_cfg = _load_ai_rules()
     now = (now_ist or datetime.now(IST)).astimezone(IST)
     ttl = int(ai_cfg.get("community_cache_ttl_seconds") or 86400)
@@ -683,7 +687,7 @@ def fetch_community_buzz(
                 "bullish": [],
                 "red_flags": [],
                 "sources": [],
-                "summary": "No reviews found yet",
+                "summary": EMPTY_REVIEWS_MESSAGE,
                 "fetched_at_ist": now.strftime("%d %b %Y, %I:%M %p IST"),
                 "fetched_at_iso": now.isoformat(),
             }
@@ -703,7 +707,7 @@ def fetch_community_buzz(
                 "bullish": buzz["bullish"],
                 "red_flags": buzz["red_flags"],
                 "sources": buzz["sources"],
-                "summary": "" if has_any else "No reviews found yet",
+                "summary": "" if has_any else EMPTY_REVIEWS_MESSAGE,
                 "fetched_at_ist": now.strftime("%d %b %Y, %I:%M %p IST"),
                 "fetched_at_iso": now.isoformat(),
             }
@@ -713,7 +717,7 @@ def fetch_community_buzz(
                 "bullish": [],
                 "red_flags": [],
                 "sources": [],
-                "summary": "No reviews found yet",
+                "summary": EMPTY_REVIEWS_MESSAGE,
                 "fetched_at_ist": now.strftime("%d %b %Y, %I:%M %p IST"),
                 "fetched_at_iso": now.isoformat(),
             }

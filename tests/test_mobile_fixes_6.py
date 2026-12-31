@@ -37,7 +37,7 @@ def test_community_buzz_graceful_fallback_and_24h_cache(monkeypatch):
     ipos = [{"name": "Tiny SME Co", "lifecycle_stage": "open", "is_sme": True}]
     meta = {}
     res = fetch_community_buzz(ipos, meta=meta, now_ist=datetime(2026, 12, 31, 12, 0, tzinfo=IST))
-    assert res["tiny sme co"]["summary"] == "No reviews found yet"
+    assert res["tiny sme co"]["summary"] == "Brokerage reviews & Reddit chatter typically pick up 1–2 days before bidding opens."
     assert res["tiny sme co"]["sources"] == []
 
 
