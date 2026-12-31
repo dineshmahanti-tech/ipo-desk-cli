@@ -135,6 +135,26 @@ def run_guards(staged_only: bool = False) -> List[str]:
 
     json_targets = [f for f in CRITICAL_JSON_FILES if (not staged_only or f in targets)]
     issues.extend(check_json_syntax(json_targets))
+
+    data_path = ROOT / "docs" / "data.json"
+    if "docs/data.json" in json_targets and data_path.exists():
+        try:
+            parsed = json.loads(data_path.read_text(encoding="utf-8"))
+            if not isinstance(parsed, dict) or str(parsed.get("schema_version") or "") != "2.0":
+                issues.append("schema_version_invalid: docs/data.json expected '2.0'")
+            else:
+                for req_key in ("last_updated_ist", "ipos"):
+                    if req_key not in parsed:
+                        issues.append(f"missing_required_key: docs/data.json missing {req_key}")
+                for ipo in parsed.get("ipos") or []:
+                    stage = str(ipo.get("lifecycle_stage") or "").lower()
+                    if stage in ("allotment_pending", "allotment_out", "listed"):
+                        for txt_key in ("plain_reason", "summary_en"):
+                            low = str(ipo.get(txt_key) or "").lower()
+                            if any(tok in low for tok in ("before 4:15 pm", "jumps in before", "watch today if big money")):
+                                issues.append(f"stale_intraday_copy: {ipo.get('name')} ({stage}) in {txt_key}")
+        except (OSError, json.JSONDecodeError):
+            pass
     return issues
 
 

@@ -27,7 +27,8 @@ def compute_summary_fingerprint(ipo: Dict[str, Any]) -> str:
     qib = float(ipo.get("sub_qib") or 0.0)
     total = _parse_sub_total(ipo.get("sub_total"))
     gmp_pct = float(ipo.get("gmp_pct") or 0.0)
-    return f"{stage}|q{round(qib / 0.25)}|t{round(total / 0.5)}|g{round(gmp_pct / 2.0)}"
+    consensus_verdict = str(((ipo.get("community_buzz") or {}).get("consensus") or {}).get("verdict") or "pending").strip().lower()
+    return f"{stage}|q{round(qib / 0.25)}|t{round(total / 0.5)}|g{round(gmp_pct / 2.0)}|c{consensus_verdict}"
 
 
 def is_stale_intraday_copy(text: str, stage: str) -> bool:

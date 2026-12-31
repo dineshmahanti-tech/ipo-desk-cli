@@ -3,11 +3,13 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
 from src.ai_router import route_llm_json
 
+logger = logging.getLogger(__name__)
 IST = timezone(timedelta(hours=5, minutes=30))
 DEFAULT_MAX_LLM_CALLS = 4
 
@@ -268,21 +270,32 @@ def generate_cognitive_analysis(
     Generate validated `cognitive_analysis` matching schemas/cognitive_analysis.schema.json.
     Never mutates numeric IPO fields; falls back cleanly to deterministic debate.
     """
+    from src.cognitive_guard import (
+        build_fact_packet,
+        detect_contradictions,
+        verify_numbers_against_fact_packet,
+    )
     from src.validators import validate_cognitive_analysis
 
+    fact_packet = build_fact_packet(ipo)
+    contradictions = detect_contradictions(fact_packet)
     fallback = build_deterministic_cognitive_analysis(ipo, lessons_memory=lessons_memory, now_ist=now_ist)
+    if contradictions:
+        merged_bear = list(contradictions) + list(fallback["bear_thesis"])
+        fallback["bear_thesis"] = merged_bear[:3]
     if not use_llm:
         return fallback
 
     now = (now_ist or datetime.now(IST)).astimezone(IST)
     prompt = (
         "Act as a Bull vs Bear vs Capital Allocator Judge for this Indian IPO. "
-        "Do NOT alter any numeric facts. Apply this lesson memory: "
-        f"{lessons_memory}\n"
+        "Use ONLY numbers present in the immutable FACT_PACKET — never invent figures. "
+        f"Contradictions detected: {contradictions or 'None'}. "
+        f"Lesson memory: {lessons_memory}\n"
         "Respond strictly with JSON matching keys: bull_thesis (1-3 strings), "
         "bear_thesis (1-3 strings), decision_judge ({verdict: STRONG_APPLY|SPECULATIVE_APPLY|WAIT_FOR_DATA|SKIP, "
         "conviction_pct: 0-100 int, reasoning_narrative, what_would_change_my_mind, missing_evidence: []}).\n"
-        f"IPO: {json.dumps(ipo, ensure_ascii=False)}"
+        f"FACT_PACKET: {json.dumps(fact_packet, ensure_ascii=False)}"
     )
     res = route_llm_json(prompt, meta=meta, deterministic_fallback=fallback)
     raw = dict(res.get("data") or {})
@@ -290,5 +303,21 @@ def generate_cognitive_analysis(
     raw["provider_used"] = res.get("provider_used", "deterministic")
     raw["generated_at_ist"] = now.strftime("%d %b %Y, %I:%M %p IST")
     if validate_cognitive_analysis(raw):
+        return fallback
+    texts_to_check = (
+        list(raw.get("bull_thesis") or [])
+        + list(raw.get("bear_thesis") or [])
+        + [
+            str((raw.get("decision_judge") or {}).get("reasoning_narrative") or ""),
+            str((raw.get("decision_judge") or {}).get("what_would_change_my_mind") or ""),
+        ]
+    )
+    hallucinated = verify_numbers_against_fact_packet(texts_to_check, fact_packet)
+    if hallucinated:
+        logger.warning(
+            "Anti-hallucination gate rejected LLM output for %s (unverified numbers: %s); falling back to deterministic.",
+            fact_packet.get("name"),
+            hallucinated,
+        )
         return fallback
     return raw
