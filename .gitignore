@@ -211,6 +211,7 @@ tempCodeRunnerFile.py
 # Runtime backups and atomic swap temp files
 *.bak
 *.tmp
+qa_screenshots/
 
 # Ruff stuff:
 .ruff_cache/

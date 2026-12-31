@@ -36,7 +36,7 @@ def capture(url: str, out_file: Path, width: int, height: int) -> None:
             f"--user-data-dir={profile_dir}",
             f"--window-size={width},{height}",
             "--virtual-time-budget=10000",
-            f"--screenshot={out_file}",
+            f"--screenshot={out_file.resolve()}",
             url,
         ]
         subprocess.run(cmd, check=True, timeout=60)

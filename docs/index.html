@@ -1111,7 +1111,8 @@
             ${ipo.gmp_warning ? `<div class="text-[11px] text-amber-700 dark:text-amber-300 font-semibold">⚠️ ${escapeHtml(ipo.gmp_warning)}</div>` : ''}
           </div>
           <div class="bg-slate-50 dark:bg-slate-950/40 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 space-y-2">
-            <div class="flex justify-between items-center"><h4 class="text-xs font-bold uppercase text-slate-500">Score Breakdown</h4><span class="text-xs font-black text-emerald-500">${escapeHtml(ipo.score_out_of_5)}</span></div>
+            <div class="flex justify-between items-center gap-2 flex-wrap"><h4 class="text-xs font-bold uppercase text-slate-500">Score Breakdown</h4><span class="text-xs font-black text-emerald-500">${escapeHtml(ipo.score_out_of_5)}</span></div>
+            ${ipo.confidence_reason ? `<div class="text-[11px] font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-900 rounded-lg px-2.5 py-1">${escapeHtml(ipo.confidence_reason)}</div>` : ''}
             ${renderBreakdownBars(ipo.breakdown)}
           </div>
           ${ipo.anchor_lockin_30d ? `<div class="bg-slate-50 dark:bg-slate-950/40 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 text-xs flex flex-wrap justify-between gap-2"><span><strong>Anchor 30D Unlock:</strong> ${escapeHtml(ipo.anchor_lockin_30d)}</span><span><strong>Anchor 90D Unlock:</strong> ${escapeHtml(ipo.anchor_lockin_90d || 'TBD')}</span></div>` : ''}
@@ -1135,6 +1136,7 @@
               <button type="button" id="modal-ask-ai" class="px-3 py-1.5 rounded-xl bg-indigo-500/20 border border-indigo-500/30 text-indigo-700 dark:text-indigo-300 font-bold cursor-pointer">🤖 Ask AI Prompt</button>
               <button type="button" id="modal-copy-name" class="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-bold cursor-pointer">📋 Copy Name</button>
             </div>
+            <div class="w-full text-[10px] text-slate-500">Mobile tip: tap <strong>Copy Name</strong> and paste inside Groww / Zerodha Kite app search.</div>
           </div>
         </div>
       `;
