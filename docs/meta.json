@@ -1,14 +1,14 @@
 {
-  "last_run_ist": "31 Dec 2026, 09:21 AM IST",
+  "last_run_ist": "31 Dec 2026, 09:33 AM IST",
   "fetch_status": "ok",
   "source_url": "https://ipoji.com/ipo-subscription-status",
   "error_message": null,
   "invariant_warnings_count": 0,
-  "ai_status": "error",
-  "ai_last_reason": "gemini-2.5-flash: HTTP Error 404: Not Found | gemini-3.5-flash: The read operation timed out | gemini-3.6-flash: The read operation timed out | gemini-3.7-flash: The read operation timed out | gemini-3.8-flash: HTTP Error 503: Service Unavailable | gemini-flash-latest: The read operation timed out",
-  "ai_last_run_ist": null,
-  "ai_provider": null,
-  "ai_top_pick": "",
+  "ai_status": "degraded",
+  "ai_last_reason": "gemini:gemini-2.5-flash [HTTP 404]: HTTP Error 404: Not Found | gemini:gemini-2.5-flash-lite [HTTP 404]: HTTP Error 404: Not Found",
+  "ai_last_run_ist": "31 Dec 2026, 09:33 AM IST",
+  "ai_provider": "gemini:gemini-3.1-flash-lite",
+  "ai_top_pick": "None",
   "sources_health": {
     "subscriptions": {
       "status": "ok",
@@ -72,11 +72,91 @@
   "gmp_matched_count": 0,
   "cmp_updated_count": 0,
   "last_alerts_count": 0,
-  "nifty_5d_pct": -0.71,
+  "nifty_5d_pct": -0.6,
   "allotment_flipped_count": 0,
   "feed_zero_streak": {
     "subscriptions": 0,
-    "gmp": 1,
+    "gmp": 2,
     "calendar": 0
-  }
+  },
+  "ai_model_cache": {
+    "fetched_at_iso": "2026-12-31T09:33:54.898127+05:30",
+    "fetched_at_ist": "31 Dec 2026, 09:33 AM IST",
+    "ttl_seconds": 86400,
+    "models": [
+      {
+        "model": "gemini-2.5-flash",
+        "api_version": "v1beta"
+      },
+      {
+        "model": "gemini-2.5-flash-lite",
+        "api_version": "v1beta"
+      },
+      {
+        "model": "gemini-3.1-flash-lite",
+        "api_version": "v1beta"
+      },
+      {
+        "model": "gemini-3.5-flash",
+        "api_version": "v1beta"
+      },
+      {
+        "model": "gemini-3.5-flash-lite",
+        "api_version": "v1beta"
+      },
+      {
+        "model": "gemini-3.6-flash",
+        "api_version": "v1beta"
+      }
+    ]
+  },
+  "last_ai_attempt_ist": "31 Dec 2026, 09:33 AM IST",
+  "ai_last_run_iso": "2026-12-31T09:33:54.898127+05:30",
+  "last_ai_success_ist": "31 Dec 2026, 09:33 AM IST",
+  "last_ai_success_iso": "2026-12-31T09:33:54.898127+05:30",
+  "ai_last_fingerprint": "bd3d5638e0a9a1c8",
+  "model_used": "gemini-3.1-flash-lite",
+  "last_alerted_state": {
+    "ai_status": "degraded",
+    "gmp_zero": true,
+    "ipos": {
+      "oswal cables": {
+        "stage": "allotment_pending",
+        "allot": "Pending",
+        "qib_ge_10": false,
+        "gmp_pct": 1.9
+      },
+      "transline technologies": {
+        "stage": "allotment_pending",
+        "allot": "Pending",
+        "qib_ge_10": false,
+        "gmp_pct": 1.5
+      },
+      "shriram food industry": {
+        "stage": "allotment_pending",
+        "allot": "Pending",
+        "qib_ge_10": true,
+        "gmp_pct": 0.0
+      },
+      "conceptia technologies": {
+        "stage": "allotment_pending",
+        "allot": "Pending",
+        "qib_ge_10": true,
+        "gmp_pct": 0.0
+      },
+      "twinkle papers": {
+        "stage": "open",
+        "allot": "Pending",
+        "qib_ge_10": false,
+        "gmp_pct": 0.0
+      },
+      "sri priyanka geo commex": {
+        "stage": "open",
+        "allot": "Pending",
+        "qib_ge_10": true,
+        "gmp_pct": 0.0
+      }
+    }
+  },
+  "last_alerted_state_hash": "2ebf68fc8d896a4e"
 }

@@ -1,11 +1,11 @@
 {
-  "last_updated_ist": "31 Dec 2026, 09:21 AM IST",
+  "last_updated_ist": "31 Dec 2026, 09:33 AM IST",
   "status": "live",
   "fetch_status": "ok",
   "source_url": "https://ipoji.com/ipo-subscription-status",
   "error_message": null,
   "market_mood": "MIXED / CAREFUL",
-  "market_mood_plain": "Nifty 50 is choppy (-0.7% 5D). Stick to quality demand and avoid hype.",
+  "market_mood_plain": "Nifty 50 is choppy (-0.6% 5D). Stick to quality demand and avoid hype.",
   "summary": {
     "open_count": 2,
     "closing_today_count": 0,
@@ -13,7 +13,7 @@
     "allotment_count": 4,
     "top_ev_name": "Oswal Cables",
     "top_ev_value": 48.0,
-    "ai_top_pick": "",
+    "ai_top_pick": "None",
     "track_record": {
       "total": 4,
       "hits": 3,
@@ -189,16 +189,19 @@
         "sentiment": 0.15
       },
       "exit_guidance": "Thin/flat listing buffer: prioritize capital protection and exit quickly if below issue price.",
-      "ai_bull_case": null,
-      "ai_bear_case": null,
-      "ai_judge_verdict": null,
-      "ai_summary": null,
-      "ai_risk_flags": [],
-      "ai_exit_plan": null,
-      "ai_confidence": null,
-      "ai_verified": null,
-      "ai_provider": null,
-      "ai_updated_at_ist": null,
+      "ai_bull_case": "Decent QIB interest and moderate retail participation suggest some institutional support.",
+      "ai_bear_case": "Negligible GMP indicates lack of listing day excitement.",
+      "ai_judge_verdict": "Skip",
+      "ai_summary": "The risk-to-reward ratio is unattractive given the low GMP and cautious market sentiment.",
+      "ai_risk_flags": [
+        "Low GMP",
+        "Cautious sentiment"
+      ],
+      "ai_exit_plan": "Exit on listing if any minor premium exists.",
+      "ai_confidence": "medium",
+      "ai_verified": true,
+      "ai_provider": "gemini:gemini-3.1-flash-lite",
+      "ai_updated_at_ist": "31 Dec 2026, 09:33 AM IST",
       "smart_money_signal": "HNI-Driven (Low QIB)",
       "anchor_lockin_30d": "30 Jan 2027",
       "anchor_lockin_90d": "31 Mar 2027",
@@ -222,7 +225,7 @@
         ],
         "updated_at_ist": "30 Dec 2026, 04:47 PM IST"
       },
-      "fetched_at_ist": "31 Dec 2026, 09:21 AM IST",
+      "fetched_at_ist": "31 Dec 2026, 09:33 AM IST",
       "source_url": "https://ipoji.com/ipo-subscription-status",
       "fetch_status": "ok"
     },
@@ -323,16 +326,19 @@
         "sentiment": 0.15
       },
       "exit_guidance": "Thin/flat listing buffer: prioritize capital protection and exit quickly if below issue price.",
-      "ai_bull_case": null,
-      "ai_bear_case": null,
-      "ai_judge_verdict": null,
-      "ai_summary": null,
-      "ai_risk_flags": [],
-      "ai_exit_plan": null,
-      "ai_confidence": null,
-      "ai_verified": null,
-      "ai_provider": null,
-      "ai_updated_at_ist": null,
+      "ai_bull_case": "Strong NII subscription levels suggest speculative interest.",
+      "ai_bear_case": "The 100% OFS structure signals an exit for existing shareholders rather than growth capital.",
+      "ai_judge_verdict": "Skip",
+      "ai_summary": "High NII subscription is offset by the 100% OFS red flag and poor GMP.",
+      "ai_risk_flags": [
+        "100% OFS",
+        "Low GMP"
+      ],
+      "ai_exit_plan": "Avoid participation.",
+      "ai_confidence": "high",
+      "ai_verified": true,
+      "ai_provider": "gemini:gemini-3.1-flash-lite",
+      "ai_updated_at_ist": "31 Dec 2026, 09:33 AM IST",
       "smart_money_signal": "bNII Smart Money",
       "anchor_lockin_30d": "30 Jan 2027",
       "anchor_lockin_90d": "31 Mar 2027",
@@ -357,7 +363,7 @@
         ],
         "updated_at_ist": "30 Dec 2026, 04:47 PM IST"
       },
-      "fetched_at_ist": "31 Dec 2026, 09:21 AM IST",
+      "fetched_at_ist": "31 Dec 2026, 09:33 AM IST",
       "source_url": "https://ipoji.com/ipo-subscription-status",
       "fetch_status": "ok"
     },
@@ -454,16 +460,19 @@
         "sentiment": 0.3
       },
       "exit_guidance": "Small issue (<₹250 Cr) with 5% circuit cap: monitor order book closely on Day 1.",
-      "ai_bull_case": null,
-      "ai_bear_case": null,
-      "ai_judge_verdict": null,
-      "ai_summary": null,
-      "ai_risk_flags": [],
-      "ai_exit_plan": null,
-      "ai_confidence": null,
-      "ai_verified": null,
-      "ai_provider": null,
-      "ai_updated_at_ist": null,
+      "ai_bull_case": "Strong subscription numbers across all categories suggest high retail demand.",
+      "ai_bear_case": "Zero GMP and a 5% circuit limit make this a liquidity trap.",
+      "ai_judge_verdict": "Skip",
+      "ai_summary": "Despite high subscription, the lack of GMP and small-cap circuit constraints limit upside potential.",
+      "ai_risk_flags": [
+        "5% Circuit",
+        "Zero GMP"
+      ],
+      "ai_exit_plan": "Avoid participation.",
+      "ai_confidence": "high",
+      "ai_verified": true,
+      "ai_provider": "gemini:gemini-3.1-flash-lite",
+      "ai_updated_at_ist": "31 Dec 2026, 09:33 AM IST",
       "smart_money_signal": "Institutional-Led",
       "anchor_lockin_30d": "30 Jan 2027",
       "anchor_lockin_90d": "31 Mar 2027",
@@ -488,7 +497,7 @@
         ],
         "updated_at_ist": "30 Dec 2026, 04:47 PM IST"
       },
-      "fetched_at_ist": "31 Dec 2026, 09:21 AM IST",
+      "fetched_at_ist": "31 Dec 2026, 09:33 AM IST",
       "source_url": "https://ipoji.com/ipo-subscription-status",
       "fetch_status": "ok"
     },
@@ -560,43 +569,38 @@
       "source_conflicts": [
         "Board mismatch (Mainboard vs SME) across sources — verify RHP/exchange"
       ],
-      "crowd_mood": "Mixed (2 mentions)",
+      "crowd_mood": "Neutral (0 mentions)",
       "sentiment_data": {
-        "mood": "Mixed",
-        "mentions": 2,
-        "sources": [
-          {
-            "title": "Indian IPO GMP Updates Put Conceptia at ₹50 Premium Today - Multibagg AI",
-            "url": "https://news.google.com/rss/articles/CBMihAFBVV95cUxOSWxuZ3UzaGloVlNZdXFTcjVSd2pMdlJEY3RtbmRiVC1FdW9vbjB5NTQ4eHlyNU04bXFOdWxuWEtrSTQyb2Y2YVhBamt6QnVWRUdNQTRlQjliOFBVZ0V0Wk9Ia0xORk1vcnZhR2NsdFZvaHpsaXlwMGJwYnowMnh2SS1IUFc?oc=5"
-          },
-          {
-            "title": "Conceptia Technologies IPO Price Band Rs 77-81: Date, Lot, GMP - Univest",
-            "url": "https://news.google.com/rss/articles/CBMizgFBVV95cUxQRzVPTG0xc2RzTDRuWTlvX0ZnVWRsV2xjQ1gxRWZ6Y3czQ2cyclBKV2VWX3lLQUVSWVFpaGRpUkRsaW1OVW5YbXhOUTBYSDUzMjByaFYzd0RGN1hfTlB3Z1dFLXJGVjYzaHZIbjRwMktBV0FGbWkyZU9ieTZqZjY4cUpDaU5UcE5tUGVwYVhVS2JwVVRuSjZZWndEU1Rhbk1nR2xRbTVCNWp2ZUJwMXdPdk1hLVdWMnZ6Wm1GWXVBbWIyajhhOVFqS2lkdFZfQQ?oc=5"
-          }
-        ],
-        "summary": "Opinions are divided; investors are weighing growth potential against pricing risks."
+        "mood": "Neutral",
+        "mentions": 0,
+        "sources": [],
+        "summary": "No recent chatter found — awaiting broader market discussion."
       },
-      "score_out_of_5": "2.8/5",
-      "score_num": 2.8,
+      "score_out_of_5": "2.7/5",
+      "score_num": 2.7,
       "confidence_reason": "Strong QIB + flat GMP",
       "breakdown": {
         "gmp": 0.0,
         "qib": 0.7,
         "nii": 1.0,
         "retail": 0.55,
-        "sentiment": 0.5
+        "sentiment": 0.45
       },
       "exit_guidance": "SME liquidity risk: avoid chasing open; strict stop-loss if allotted and flat/negative.",
-      "ai_bull_case": null,
-      "ai_bear_case": null,
-      "ai_judge_verdict": null,
-      "ai_summary": null,
-      "ai_risk_flags": [],
-      "ai_exit_plan": null,
-      "ai_confidence": null,
-      "ai_verified": null,
-      "ai_provider": null,
-      "ai_updated_at_ist": null,
+      "ai_bull_case": "Massive oversubscription indicates extreme retail frenzy.",
+      "ai_bear_case": "Extreme retail crowding and zero GMP suggest a high probability of a listing day trap.",
+      "ai_judge_verdict": "Skip",
+      "ai_summary": "The massive oversubscription is a classic sign of a retail trap in a low-liquidity SME stock.",
+      "ai_risk_flags": [
+        "SME Liquidity Risk",
+        "Crowded Retail",
+        "Zero GMP"
+      ],
+      "ai_exit_plan": "Avoid participation.",
+      "ai_confidence": "high",
+      "ai_verified": true,
+      "ai_provider": "gemini:gemini-3.1-flash-lite",
+      "ai_updated_at_ist": "31 Dec 2026, 09:33 AM IST",
       "smart_money_signal": "Institutional-Led",
       "anchor_lockin_30d": "30 Jan 2027",
       "anchor_lockin_90d": "31 Mar 2027",
@@ -616,7 +620,7 @@
         ],
         "updated_at_ist": "30 Dec 2026, 05:19 PM IST"
       },
-      "fetched_at_ist": "31 Dec 2026, 09:21 AM IST",
+      "fetched_at_ist": "31 Dec 2026, 09:33 AM IST",
       "source_url": "https://ipoji.com/ipo-subscription-status",
       "fetch_status": "ok"
     },
@@ -659,8 +663,8 @@
       "retail_odds_label": "Very high (~100%)",
       "net_gain_per_lot": 0.0,
       "ev_per_pan": 0.0,
-      "delta_qib": null,
-      "delta_gmp_pct": null,
+      "delta_qib": 0.0,
+      "delta_gmp_pct": 0.0,
       "registrar": null,
       "allotment_status": "Pending",
       "allotment_url": null,
@@ -707,16 +711,20 @@
         "sentiment": 0.3
       },
       "exit_guidance": "Small issue (<₹250 Cr) with 5% circuit cap: monitor order book closely on Day 1.",
-      "ai_bull_case": null,
-      "ai_bear_case": null,
-      "ai_judge_verdict": null,
-      "ai_summary": null,
-      "ai_risk_flags": [],
-      "ai_exit_plan": null,
-      "ai_confidence": null,
-      "ai_verified": null,
-      "ai_provider": null,
-      "ai_updated_at_ist": null,
+      "ai_bull_case": "None identified.",
+      "ai_bear_case": "Extremely poor subscription levels and zero GMP indicate no market interest.",
+      "ai_judge_verdict": "Skip",
+      "ai_summary": "The IPO has failed to attract meaningful subscription interest.",
+      "ai_risk_flags": [
+        "Low Subscription",
+        "Zero GMP",
+        "5% Circuit"
+      ],
+      "ai_exit_plan": "Avoid participation.",
+      "ai_confidence": "high",
+      "ai_verified": true,
+      "ai_provider": "gemini:gemini-3.1-flash-lite",
+      "ai_updated_at_ist": "31 Dec 2026, 09:33 AM IST",
       "smart_money_signal": "Balanced",
       "anchor_lockin_30d": null,
       "anchor_lockin_90d": null,
@@ -736,7 +744,7 @@
         ],
         "updated_at_ist": "31 Dec 2026, 09:21 AM IST"
       },
-      "fetched_at_ist": "31 Dec 2026, 09:21 AM IST",
+      "fetched_at_ist": "31 Dec 2026, 09:33 AM IST",
       "source_url": "https://ipoji.com/ipo-subscription-status",
       "fetch_status": "ok"
     },
@@ -779,8 +787,8 @@
       "retail_odds_label": "Very high (~100%)",
       "net_gain_per_lot": 0.0,
       "ev_per_pan": 0.0,
-      "delta_qib": null,
-      "delta_gmp_pct": null,
+      "delta_qib": 0.0,
+      "delta_gmp_pct": 0.0,
       "registrar": null,
       "allotment_status": "Pending",
       "allotment_url": null,
@@ -827,16 +835,20 @@
         "sentiment": 0.3
       },
       "exit_guidance": "Small issue (<₹250 Cr) with 5% circuit cap: monitor order book closely on Day 1.",
-      "ai_bull_case": null,
-      "ai_bear_case": null,
-      "ai_judge_verdict": null,
-      "ai_summary": null,
-      "ai_risk_flags": [],
-      "ai_exit_plan": null,
-      "ai_confidence": null,
-      "ai_verified": null,
-      "ai_provider": null,
-      "ai_updated_at_ist": null,
+      "ai_bull_case": "Moderate QIB interest provides a slight floor.",
+      "ai_bear_case": "Retail and NII interest is virtually non-existent, signaling a lack of demand.",
+      "ai_judge_verdict": "Skip",
+      "ai_summary": "Poor retail participation and zero GMP make this a high-risk, low-reward proposition.",
+      "ai_risk_flags": [
+        "Low Subscription",
+        "Zero GMP",
+        "5% Circuit"
+      ],
+      "ai_exit_plan": "Avoid participation.",
+      "ai_confidence": "high",
+      "ai_verified": true,
+      "ai_provider": "gemini:gemini-3.1-flash-lite",
+      "ai_updated_at_ist": "31 Dec 2026, 09:33 AM IST",
       "smart_money_signal": "Strong QIB",
       "anchor_lockin_30d": null,
       "anchor_lockin_90d": null,
@@ -856,7 +868,7 @@
         ],
         "updated_at_ist": "31 Dec 2026, 09:21 AM IST"
       },
-      "fetched_at_ist": "31 Dec 2026, 09:21 AM IST",
+      "fetched_at_ist": "31 Dec 2026, 09:33 AM IST",
       "source_url": "https://ipoji.com/ipo-subscription-status",
       "fetch_status": "ok"
     }
