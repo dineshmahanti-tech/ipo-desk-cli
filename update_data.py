@@ -148,6 +148,7 @@ class IpoEntry(BaseModel):
     is_listing_today: bool = False
     listing_playbook: str = ""
     rhp_digest: Dict[str, Any] = Field(default_factory=dict)
+    community_buzz: Dict[str, Any] = Field(default_factory=dict)
     fetched_at_ist: str = ""
     source_url: str = ""
     fetch_status: str = "ok"
@@ -637,6 +638,14 @@ def main() -> int:
             meta["ai_last_reason"] = ai_result.get("reason", "")
             if ai_result.get("last_ai_success_ist"):
                 meta["last_ai_success_ist"] = ai_result["last_ai_success_ist"]
+
+        # Cached Google-Search-grounded YouTube/web reviewer buzz (zero Reddit scraping)
+        from src.ai_analyst import fetch_community_buzz
+        buzz_map = fetch_community_buzz(existing["ipos"], meta=meta, now_ist=now_dt)
+        for ipo in existing["ipos"]:
+            b_entry = buzz_map.get(str(ipo.get("name") or "").strip().lower())
+            if b_entry:
+                ipo["community_buzz"] = b_entry
 
         track_records = sync_track_record(existing.get("recent_listings", []))
         enrich_track_record_postmortems(track_records)

@@ -17,9 +17,15 @@ ai:
     - v1
   model_cache_ttl_seconds: 86400
   preferred_model_patterns:
+    - 3.1-flash-lite
+    - 3.5-flash
+    - 3.6-flash
     - flash
     - pro
   excluded_model_patterns:
+    - 1.5-flash
+    - 2.0-flash
+    - 2.5-flash
     - tts
     - image
     - thinking
@@ -32,6 +38,8 @@ ai:
   max_retries: 2
   retry_base_delay_seconds: 1.0
   interval_minutes: 30
+  enable_search_grounding: true
+  community_cache_ttl_seconds: 86400
   openai_compat_default_model: llama-3.3-70b-versatile
   openrouter_default_model: google/gemma-3-27b-it:free
 

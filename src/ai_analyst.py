@@ -194,7 +194,15 @@ def _configured_gemini_override_models() -> List[str]:
     return [m.strip() for m in raw.split(",") if m.strip()]
 
 
-def _rank_model(name: str, preferred: List[str], excluded: List[str]) -> Tuple[int, int, int, str]:
+def _extract_version_tuple(name: str) -> Tuple[int, int]:
+    """Extract numeric (major, minor) version from model IDs so newer models rank higher."""
+    m = re.search(r"(\d+)(?:\.(\d+))?", name)
+    if not m:
+        return (0, 0)
+    return (int(m.group(1)), int(m.group(2) or 0))
+
+
+def _rank_model(name: str, preferred: List[str], excluded: List[str]) -> Tuple[int, int, int, int, int, str]:
     nl = name.lower()
     is_excl = 1 if any(p.lower() in nl for p in excluded) else 0
     is_preview = 1 if any(k in nl for k in ("exp", "preview")) else 0
@@ -203,7 +211,8 @@ def _rank_model(name: str, preferred: List[str], excluded: List[str]) -> Tuple[i
         if pat.lower() in nl:
             pref_idx = idx
             break
-    return (is_excl, is_preview, pref_idx, name)
+    maj, mn = _extract_version_tuple(nl)
+    return (is_excl, is_preview, pref_idx, -maj, -mn, name)
 
 
 def _discover_gemini_models(
@@ -555,3 +564,129 @@ def run_ai_analysis(
         "reason": " | ".join(errors) or "no_providers_available",
         "insights": {},
     }
+
+
+def _call_gemini_grounded(
+    prompt: str,
+    api_key: str,
+    model: str,
+    api_version: str = "v1beta",
+    timeout: int = 18,
+) -> Dict[str, Any]:
+    """Call Gemini with Google Search grounding (no Reddit scraping/API)."""
+    url = f"https://generativelanguage.googleapis.com/{api_version}/models/{model}:generateContent"
+    payload = {
+        "contents": [{"parts": [{"text": prompt}]}],
+        "tools": [{"google_search": {}}],
+        "generationConfig": {"temperature": 0.2},
+    }
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        raw = json.loads(resp.read().decode("utf-8"))
+    cand = (raw.get("candidates") or [{}])[0]
+    parts = (cand.get("content") or {}).get("parts") or []
+    text = " ".join(str(p.get("text") or "") for p in parts)
+    parsed = _extract_json(text) or {}
+
+    sources: List[Dict[str, str]] = []
+    grounding = cand.get("groundingMetadata") or {}
+    for ch in (grounding.get("groundingChunks") or [])[:5]:
+        web = ch.get("web") or {}
+        u = str(web.get("uri") or "").strip()
+        if u.startswith(("http://", "https://")) and "reddit.com" not in u.lower():
+            sources.append({"title": str(web.get("title") or u)[:70], "url": u})
+    return {
+        "bullish": [str(x)[:140] for x in (parsed.get("bullish") or [])][:3],
+        "red_flags": [str(x)[:140] for x in (parsed.get("red_flags") or [])][:3],
+        "sources": sources,
+    }
+
+
+def fetch_community_buzz(
+    ipos: List[Dict[str, Any]],
+    meta: Dict[str, Any],
+    now_ist: Optional[datetime] = None,
+) -> Dict[str, Dict[str, Any]]:
+    """
+    Fetch AI-synthesized YouTube & public web reviewer buzz via Gemini Google Search grounding.
+    Cached per IPO for 24h (`community_cache_ttl_seconds`) in `meta["community_cache"]`.
+    Never scrapes Reddit directly or uses Reddit RSS/Data API.
+    """
+    ai_cfg = _load_ai_rules()
+    now = (now_ist or datetime.now(IST)).astimezone(IST)
+    ttl = int(ai_cfg.get("community_cache_ttl_seconds") or 86400)
+    gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
+    cache = dict(meta.get("community_cache") or {}) if isinstance(meta.get("community_cache"), dict) else {}
+    enabled = bool(ai_cfg.get("enable_search_grounding", True))
+    model_used = str(meta.get("model_used") or "").strip()
+
+    results: Dict[str, Dict[str, Any]] = {}
+    for ipo in ipos:
+        stage = str(ipo.get("lifecycle_stage") or "")
+        if stage not in ("open", "closing_today", "allotment_pending", "allotment_out"):
+            continue
+        name = str(ipo.get("name") or "").strip()
+        if not name:
+            continue
+        key = name.lower()
+        cached = cache.get(key)
+        if isinstance(cached, dict) and cached.get("fetched_at_iso"):
+            try:
+                fdt = datetime.fromisoformat(str(cached["fetched_at_iso"]))
+                if fdt.tzinfo is None:
+                    fdt = fdt.replace(tzinfo=IST)
+                if (now - fdt).total_seconds() < ttl:
+                    results[key] = cached
+                    continue
+            except ValueError:
+                pass
+
+        if not (enabled and gemini_key and model_used):
+            fallback = {
+                "bullish": [],
+                "red_flags": [],
+                "sources": [],
+                "summary": "No reviews found yet",
+                "fetched_at_ist": now.strftime("%d %b %Y, %I:%M %p IST"),
+                "fetched_at_iso": now.isoformat(),
+            }
+            results[key] = fallback
+            continue
+
+        board = "SME" if ipo.get("is_sme") else "Mainboard"
+        prompt = (
+            f"Summarize public YouTube IPO review videos and Indian broker notes (do NOT use Reddit) "
+            f"for the Indian {board} IPO '{name}'. Respond strictly in JSON:\n"
+            '{"bullish": ["<short point>"], "red_flags": ["<short warning>"]}'
+        )
+        try:
+            buzz = _call_gemini_grounded(prompt, gemini_key, model=model_used)
+            has_any = bool(buzz["bullish"] or buzz["red_flags"] or buzz["sources"])
+            entry = {
+                "bullish": buzz["bullish"],
+                "red_flags": buzz["red_flags"],
+                "sources": buzz["sources"],
+                "summary": "" if has_any else "No reviews found yet",
+                "fetched_at_ist": now.strftime("%d %b %Y, %I:%M %p IST"),
+                "fetched_at_iso": now.isoformat(),
+            }
+        except Exception as exc:
+            logger.debug("Community buzz lookup failed for %s: %s", name, _sanitize_error(exc))
+            entry = {
+                "bullish": [],
+                "red_flags": [],
+                "sources": [],
+                "summary": "No reviews found yet",
+                "fetched_at_ist": now.strftime("%d %b %Y, %I:%M %p IST"),
+                "fetched_at_iso": now.isoformat(),
+            }
+        cache[key] = entry
+        results[key] = entry
+
+    meta["community_cache"] = cache
+    return results
