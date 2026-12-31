@@ -1,4 +1,5 @@
 import logging
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
@@ -13,6 +14,8 @@ REGISTRAR_URLS = {
     "kfintech": "https://kosmic.kfintech.com/ipostatus/",
     "mufg": "https://in.mpms.mufg.com/Initial_Offer/public-issues.html",
     "bigshare": "https://www.bigshareonline.com/ipo_allotment.html",
+    "skyline": "https://www.skylinerta.com/ipo.php",
+    "maashitla": "https://maashitla.com/allotment-status/public-issues",
 }
 
 
@@ -21,7 +24,6 @@ def detect_live_allotment_in_html(ipo_name: str, html: str) -> bool:
     key = normalize_ipo_name(ipo_name)
     if not key or not html:
         return False
-    # Check using the primary distinctive word + second word when available
     tokens = [t for t in key.split() if len(t) >= 3]
     if not tokens:
         return False
@@ -37,14 +39,15 @@ def check_allotment_statuses(
     timeout: int = 5,
 ) -> int:
     """
-    On or after each IPO's allotment date, check its registrar URL (cached per URL
-    within a single run) and flip allotment_status to 'Live' when detected.
-    Returns number of IPOs flipped to Live.
+    On or after each IPO's allotment date, concurrently fetch unique registrar URLs
+    and flip allotment_status to 'Live' when detected. Returns count flipped to Live.
     """
     now = (now_ist or datetime.now(IST)).astimezone(IST)
     today = now.date()
-    html_cache: Dict[str, str] = {}
-    flipped = 0
+
+    pending: List[tuple[Dict[str, Any], str]] = []
+    unique_urls: List[str] = []
+    seen_urls = set()
 
     for ipo in ipos:
         if ipo.get("allotment_status") == "Live":
@@ -55,10 +58,24 @@ def check_allotment_statuses(
         url = str(ipo.get("allotment_url") or "").strip()
         if not url.startswith(("http://", "https://")):
             continue
-        if url not in html_cache:
-            body, _ = fetch_url_text(url, timeout=timeout, retries=0)
-            html_cache[url] = body or ""
-        if detect_live_allotment_in_html(str(ipo.get("name") or ""), html_cache[url]):
+        pending.append((ipo, url))
+        if url not in seen_urls:
+            seen_urls.add(url)
+            unique_urls.append(url)
+
+    if not pending:
+        return 0
+
+    html_cache: Dict[str, str] = {}
+    with ThreadPoolExecutor(max_workers=min(4, len(unique_urls))) as pool:
+        futures = {u: pool.submit(fetch_url_text, u, timeout=timeout, retries=0) for u in unique_urls}
+        for u, fut in futures.items():
+            body, _ = fut.result()
+            html_cache[u] = body or ""
+
+    flipped = 0
+    for ipo, url in pending:
+        if detect_live_allotment_in_html(str(ipo.get("name") or ""), html_cache.get(url, "")):
             ipo["allotment_status"] = "Live"
             ipo["lifecycle_stage"] = "allotment_out"
             flipped += 1

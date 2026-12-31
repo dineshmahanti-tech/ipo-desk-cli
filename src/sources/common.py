@@ -2,7 +2,27 @@ import logging
 import time
 import urllib.parse
 import urllib.request
-from typing import Dict, Optional, Tuple
+from pathlib import Path
+from typing import Dict, List, Optional, Tuple
+
+RULES_PATH = Path(__file__).resolve().parent.parent.parent / "rules.yaml"
+
+
+def load_source_urls(key: str, default: List[str]) -> List[str]:
+    """Load source URL list from rules.yaml (`sources.<key>`), falling back to `default`."""
+    try:
+        import yaml  # type: ignore
+
+        if RULES_PATH.exists():
+            raw = yaml.safe_load(RULES_PATH.read_text(encoding="utf-8")) or {}
+            vals = (raw.get("sources") or {}).get(key)
+            if isinstance(vals, list) and vals:
+                cleaned = [str(u).strip() for u in vals if str(u).strip()]
+                if cleaned:
+                    return cleaned
+    except Exception as exc:
+        logger.debug("Could not load sources.%s from rules.yaml: %s", key, exc)
+    return list(default)
 
 logger = logging.getLogger(__name__)
 

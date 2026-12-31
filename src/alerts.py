@@ -3,6 +3,7 @@ import json
 import logging
 import os
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -350,16 +351,20 @@ def dispatch_alerts(
     dispatched_keys: List[str] = []
 
     for ev in events:
-        delivered = False
+        tasks = []
         if ntfy_topic:
-            delivered = send_ntfy_alert(ntfy_topic, ev["title"], ev["message"]) or delivered
+            tasks.append(lambda e=ev: send_ntfy_alert(ntfy_topic, e["title"], e["message"]))
         if tg_token and tg_chat:
-            delivered = send_telegram_alert(tg_token, tg_chat, ev["title"], ev["message"]) or delivered
+            tasks.append(lambda e=ev: send_telegram_alert(tg_token, tg_chat, e["title"], e["message"]))
         if discord_url:
-            delivered = send_webhook_alert(discord_url, ev["title"], ev["message"], kind="discord") or delivered
+            tasks.append(lambda e=ev: send_webhook_alert(discord_url, e["title"], e["message"], kind="discord"))
         if slack_url:
-            delivered = send_webhook_alert(slack_url, ev["title"], ev["message"], kind="slack") or delivered
-        if delivered:
+            tasks.append(lambda e=ev: send_webhook_alert(slack_url, e["title"], e["message"], kind="slack"))
+        if not tasks:
+            continue
+        with ThreadPoolExecutor(max_workers=len(tasks)) as pool:
+            results = list(pool.map(lambda fn: fn(), tasks))
+        if any(results):
             sent.append(ev["key"])
             dispatched_keys.append(ev["key"])
 

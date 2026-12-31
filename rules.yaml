@@ -44,3 +44,20 @@ alerts:
   default_quiet_hours_ist: "23:00-07:00"
   alert_on_pipeline_failure: true
   alert_on_zero_gmp: true
+
+sources:
+  gmp:
+    - https://www.investorgain.com/report/live-ipo-gmp/331/
+    - https://ipowatch.in/ipo-grey-market-premium-latest-ipo-gmp/
+    - https://ipoji.com/ipo-gmp
+  calendar:
+    - https://www.chittorgarh.com/report/ipo-in-india-list-main-board-sme/82/
+    - https://www.investorgain.com/report/live-ipo-gmp/331/
+    - https://ipowatch.in/upcoming-ipo-list/
+    - https://www.ipocentral.in/upcoming-ipos/
+  registrars:
+    kfintech: https://kosmic.kfintech.com/ipostatus/
+    mufg: https://in.mpms.mufg.com/Initial_Offer/public-issues.html
+    bigshare: https://www.bigshareonline.com/ipo_allotment.html
+    skyline: https://www.skylinerta.com/ipo.php
+    maashitla: https://maashitla.com/allotment-status/public-issues

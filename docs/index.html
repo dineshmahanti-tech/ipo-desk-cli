@@ -529,7 +529,7 @@
         return;
       }
       const best = [...active].sort((a, b) => (b.ev_per_pan || 0) - (a.ev_per_pan || 0))[0];
-      const lotCost = best.lot_cost_num || parseNum(best.lot_cost) || 15000;
+      const lotCost = best.lot_cost_num || parseNum(best.lot_cost) || 0;
       const maxAffordable = lotCost > 0 ? Math.floor(userBudget / lotCost) : 0;
       const recLots = Math.min(userPans, maxAffordable);
       if (recLots > 0 && (best.ev_per_pan || 0) > 0) {
