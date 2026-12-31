@@ -1,12 +1,12 @@
 {
-  "last_run_ist": "31 Dec 2026, 11:19 AM IST",
+  "last_run_ist": "31 Dec 2026, 12:30 PM IST",
   "fetch_status": "ok",
   "source_url": "https://ipoji.com/ipo-subscription-status",
   "error_message": null,
   "invariant_warnings_count": 0,
-  "ai_status": "degraded",
-  "ai_last_reason": "gemini:gemini-2.5-flash [HTTP 404]: HTTP Error 404: Not Found | gemini:gemini-2.5-flash-lite [HTTP 404]: HTTP Error 404: Not Found",
-  "ai_last_run_ist": "31 Dec 2026, 11:19 AM IST",
+  "ai_status": "ok",
+  "ai_last_reason": "",
+  "ai_last_run_ist": "31 Dec 2026, 12:30 PM IST",
   "ai_provider": "gemini:gemini-3.1-flash-lite",
   "ai_top_pick": "None",
   "sources_health": {
@@ -60,7 +60,7 @@
   "gmp_matched_count": 4,
   "cmp_updated_count": 0,
   "last_alerts_count": 0,
-  "nifty_5d_pct": -0.69,
+  "nifty_5d_pct": -0.84,
   "allotment_flipped_count": 0,
   "feed_zero_streak": {
     "subscriptions": 0,
@@ -90,14 +90,14 @@
       }
     ]
   },
-  "last_ai_attempt_ist": "31 Dec 2026, 11:19 AM IST",
-  "ai_last_run_iso": "2026-12-31T11:19:57.847476+05:30",
-  "last_ai_success_ist": "31 Dec 2026, 11:19 AM IST",
-  "last_ai_success_iso": "2026-12-31T11:19:57.847476+05:30",
+  "last_ai_attempt_ist": "31 Dec 2026, 12:30 PM IST",
+  "ai_last_run_iso": "2026-12-31T12:30:18.647014+05:30",
+  "last_ai_success_ist": "31 Dec 2026, 12:30 PM IST",
+  "last_ai_success_iso": "2026-12-31T12:30:18.647014+05:30",
   "ai_last_fingerprint": "2ba234ba353bf123",
   "model_used": "gemini-3.1-flash-lite",
   "last_alerted_state": {
-    "ai_status": "degraded",
+    "ai_status": "ok",
     "gmp_zero": false,
     "ipos": {
       "oswal cables": {
@@ -126,5 +126,56 @@
       }
     }
   },
-  "last_alerted_state_hash": "58485c912c6a03c5"
+  "last_alerted_state_hash": "3c794d7d65e9bec3",
+  "community_cache": {
+    "oswal cables": {
+      "bullish": [],
+      "red_flags": [],
+      "sources": [],
+      "summary": "No reviews found yet",
+      "fetched_at_ist": "31 Dec 2026, 12:30 PM IST",
+      "fetched_at_iso": "2026-12-31T12:30:18.647014+05:30"
+    },
+    "transline technologies": {
+      "bullish": [],
+      "red_flags": [],
+      "sources": [],
+      "summary": "No reviews found yet",
+      "fetched_at_ist": "31 Dec 2026, 12:30 PM IST",
+      "fetched_at_iso": "2026-12-31T12:30:18.647014+05:30"
+    },
+    "shriram food industry": {
+      "bullish": [],
+      "red_flags": [],
+      "sources": [],
+      "summary": "No reviews found yet",
+      "fetched_at_ist": "31 Dec 2026, 12:30 PM IST",
+      "fetched_at_iso": "2026-12-31T12:30:18.647014+05:30"
+    },
+    "conceptia technologies": {
+      "bullish": [],
+      "red_flags": [],
+      "sources": [],
+      "summary": "No reviews found yet",
+      "fetched_at_ist": "31 Dec 2026, 12:30 PM IST",
+      "fetched_at_iso": "2026-12-31T12:30:18.647014+05:30"
+    }
+  },
+  "agent_meta": {
+    "last_run_ist": "31 Dec 2026, 12:30 PM IST",
+    "state_hash": "f1340cd0f4816ad2",
+    "changed": true,
+    "change_reasons": [
+      "initial_snapshot"
+    ],
+    "budget_cap": 4,
+    "calls_used": 0,
+    "tokens_saved_runs": 0,
+    "provider_used": "gemini:gemini-3.1-flash-lite",
+    "model_used": "gemini-3.1-flash-lite",
+    "ai_status": "ok",
+    "cutoff_brief": [],
+    "health_diagnosis": "",
+    "weekly_retro": ""
+  }
 }

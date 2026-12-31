@@ -1,0 +1,29 @@
+{
+  "ipos": {
+    "oswal cables": {
+      "stage": "allotment_pending",
+      "qib_ge_10": false,
+      "gmp_pct": 1.0,
+      "verdict": "WAIT / SKIP"
+    },
+    "transline technologies": {
+      "stage": "allotment_pending",
+      "qib_ge_10": false,
+      "gmp_pct": 1.0,
+      "verdict": "SKIP FOR NOW"
+    },
+    "shriram food industry": {
+      "stage": "allotment_pending",
+      "qib_ge_10": true,
+      "gmp_pct": 0.0,
+      "verdict": "SKIP / SMALL CAP"
+    },
+    "conceptia technologies": {
+      "stage": "allotment_pending",
+      "qib_ge_10": true,
+      "gmp_pct": 64.0,
+      "verdict": "WAIT / SKIP"
+    }
+  },
+  "degraded_sources": []
+}
