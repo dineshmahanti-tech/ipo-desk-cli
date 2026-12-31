@@ -89,12 +89,18 @@
   const localizedSummary = $derived.by(() => {
     if (!ipo) return '';
     if (lang === 'te') {
-      return `${ipo.name}: నిర్ణయం ${ipo.verdict} (${ipo.score_out_of_5 || ''}). GMP: ${ipo.gmp_text || 'N/A'} · మొత్తం సబ్‌స్క్రిప్షన్: ${ipo.sub_total || '0x'}.`;
+      return (
+        ipo.summary_te ||
+        `${ipo.name}: నిర్ణయం ${ipo.verdict} (${ipo.score_out_of_5 || ''}). GMP: ${ipo.gmp_text || 'N/A'} · మొత్తం సబ్‌స్క్రిప్షన్: ${ipo.sub_total || '0x'}.`
+      );
     }
     if (lang === 'hi') {
-      return `${ipo.name}: निर्णय ${ipo.verdict} (${ipo.score_out_of_5 || ''})। GMP: ${ipo.gmp_text || 'N/A'} · कुल सब्सक्रिप्शन: ${ipo.sub_total || '0x'}।`;
+      return (
+        ipo.summary_hi ||
+        `${ipo.name}: निर्णय ${ipo.verdict} (${ipo.score_out_of_5 || ''})। GMP: ${ipo.gmp_text || 'N/A'} · कुल सब्सक्रिप्शन: ${ipo.sub_total || '0x'}।`
+      );
     }
-    return ipo.plain_reason || 'Review official RHP financials before applying.';
+    return ipo.summary_en || ipo.plain_reason || 'Review official RHP financials before applying.';
   });
 
   function saveCard() {
@@ -248,16 +254,47 @@
       {/if}
 
       {#if ipo.community_buzz}
-        <div class="bg-slate-100/70 dark:bg-white/[0.03] rounded-2xl p-3.5 border border-slate-200/70 dark:border-white/[0.07] text-xs space-y-1">
-          <div class="font-bold">Community &amp; Reviews</div>
+        <div class="bg-slate-100/70 dark:bg-white/[0.03] rounded-2xl p-3.5 border border-slate-200/70 dark:border-white/[0.07] text-xs space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="font-bold">Community &amp; Reviews</div>
+            {#if ipo.community_buzz.consensus && ipo.community_buzz.consensus.total_mentions > 0}
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                {ipo.community_buzz.consensus.verdict} · {ipo.community_buzz.consensus.bullish_pct}% Bull / {ipo.community_buzz.consensus.bearish_pct}% Bear
+              </span>
+            {/if}
+          </div>
+          {#if ipo.community_buzz.consensus && ipo.community_buzz.consensus.total_mentions > 0}
+            <div class="h-2 rounded-full overflow-hidden flex bg-slate-300/30 dark:bg-white/10">
+              <div class="bg-emerald-500 h-full" style="width:{ipo.community_buzz.consensus.bullish_pct}%"></div>
+              <div class="bg-amber-400 h-full" style="width:{ipo.community_buzz.consensus.neutral_pct}%"></div>
+              <div class="bg-rose-500 h-full" style="width:{ipo.community_buzz.consensus.bearish_pct}%"></div>
+            </div>
+            <p class="text-[11px] text-slate-300">{ipo.community_buzz.consensus.summary}</p>
+          {/if}
           {#if (ipo.community_buzz.bullish || []).length}
             <p><span class="text-emerald-400 font-bold">Bullish:</span> {ipo.community_buzz.bullish?.join(' · ')}</p>
           {/if}
           {#if (ipo.community_buzz.red_flags || []).length}
             <p><span class="text-rose-400 font-bold">Red Flags:</span> {ipo.community_buzz.red_flags?.join(' · ')}</p>
           {/if}
-          {#if !(ipo.community_buzz.bullish || []).length && !(ipo.community_buzz.red_flags || []).length}
-            <p class="text-slate-500">{ipo.community_buzz.summary || 'No reviews found yet'}</p>
+          {#if (ipo.community_buzz.sources || []).length}
+            <div class="flex flex-wrap gap-1.5 pt-1">
+              {#each ipo.community_buzz.sources || [] as src}
+                <a
+                  href={src.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/5 border border-white/10 hover:border-emerald-400 text-[10px] font-semibold"
+                >
+                  <span class="uppercase text-slate-400">{src.pillar || 'web'}</span>
+                  <span class="truncate max-w-[160px]">{src.title}</span>
+                  <ExternalLink class="w-2.5 h-2.5 shrink-0" />
+                </a>
+              {/each}
+            </div>
+          {/if}
+          {#if !(ipo.community_buzz.bullish || []).length && !(ipo.community_buzz.red_flags || []).length && !(ipo.community_buzz.sources || []).length}
+            <p class="text-slate-400">{ipo.community_buzz.summary || 'Brokerage reviews & Reddit chatter typically pick up 1–2 days before bidding opens.'}</p>
           {/if}
         </div>
       {/if}

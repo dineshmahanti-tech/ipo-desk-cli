@@ -1,26 +1,28 @@
 <script lang="ts">
-  import { Bell, Moon, RefreshCw, Search, Sun } from 'lucide-svelte';
+  import { Bell, Moon, RefreshCw, Sun } from 'lucide-svelte';
 
   let {
     dark,
     refreshing = false,
+    refreshTooltip = 'Reload latest snapshot',
+    refreshStatusText = '',
     ageLabel,
     ageLevel,
     updatedIst,
     onRefresh,
     onToggleTheme,
-    onOpenCmd,
     onOpenAlerts,
     onOpenHealth
   }: {
     dark: boolean;
     refreshing?: boolean;
+    refreshTooltip?: string;
+    refreshStatusText?: string;
     ageLabel: string;
     ageLevel: 'fresh' | 'warn' | 'stale';
     updatedIst: string;
     onRefresh: () => void;
     onToggleTheme: () => void;
-    onOpenCmd: () => void;
     onOpenAlerts: () => void;
     onOpenHealth: () => void;
   } = $props();
@@ -41,12 +43,24 @@
       </div>
       <div class="min-w-0">
         <div class="flex items-center gap-1.5 sm:gap-2">
-          <h1 class="text-base sm:text-lg font-extrabold tracking-tight truncate">IPO Desk</h1>
-          <span class="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">V5</span>
-          <span class="w-2 h-2 rounded-full shrink-0 {dotClass}"></span>
-          <button type="button" onclick={onOpenHealth} class="md:hidden tabular-mono text-[10px] font-bold {pillColor} cursor-pointer truncate">{ageLabel}</button>
+          <h1 class="inline-flex items-center gap-1 text-base sm:text-lg font-extrabold tracking-tight whitespace-nowrap">
+            <span>I</span>
+            <svg
+              class="w-4 h-4 sm:w-[18px] sm:h-[18px] text-rose-500 shrink-0"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+            </svg>
+            <span>IPO</span>
+          </h1>
+          <span class="w-2 h-2 rounded-full shrink-0 {dotClass}" aria-label="Live feed status"></span>
+          <button type="button" onclick={onOpenHealth} class="md:hidden tabular-mono text-[10px] font-bold {pillColor} cursor-pointer truncate">
+            {refreshStatusText || ageLabel}
+          </button>
         </div>
-        <p class="text-[10px] text-slate-600 dark:text-slate-300 truncate">Mainboard &amp; SME Decision OS · IST</p>
+        <p class="text-[10px] text-slate-600 dark:text-slate-300 truncate">Bid smarter. Skip the hype.</p>
       </div>
     </div>
 
@@ -56,15 +70,15 @@
         onclick={onOpenHealth}
         class="hidden md:flex flex-col items-end px-3 py-1.5 rounded-xl bg-slate-100/80 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.07] hover:border-emerald-400/50 pill-ease cursor-pointer"
       >
-        <span class="tabular-mono text-[10px] font-bold {pillColor}">{ageLabel}</span>
+        <span class="tabular-mono text-[10px] font-bold {pillColor}">{refreshStatusText || ageLabel}</span>
         <span class="text-[10px] text-slate-600 dark:text-slate-300">{updatedIst || 'Syncing...'}</span>
       </button>
 
       <button
         type="button"
         onclick={onRefresh}
-        aria-label="Refresh live IPO data"
-        title="Refresh Live Data"
+        aria-label={refreshTooltip}
+        title={refreshTooltip}
         class="w-9 h-9 rounded-xl bg-slate-100/80 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.07] hover:border-emerald-400/50 flex items-center justify-center pill-ease cursor-pointer"
       >
         <RefreshCw class="w-3.5 h-3.5 {refreshing ? 'animate-spin text-emerald-400' : ''}" />
@@ -72,17 +86,8 @@
 
       <button
         type="button"
-        onclick={onOpenCmd}
-        class="h-9 px-2.5 rounded-xl bg-slate-100/80 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.07] hover:border-emerald-400/50 flex items-center gap-1.5 text-xs font-bold pill-ease cursor-pointer"
-        title="Command Palette (Ctrl+K)"
-      >
-        <Search class="w-3.5 h-3.5" />
-        <span class="hidden sm:inline">⌘K</span>
-      </button>
-
-      <button
-        type="button"
         onclick={onOpenAlerts}
+        aria-label="Mobile Push Alerts"
         class="w-9 h-9 rounded-xl bg-slate-100/80 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.07] hover:border-emerald-400/50 flex items-center justify-center pill-ease cursor-pointer"
         title="Alerts"
       >
@@ -92,6 +97,7 @@
       <button
         type="button"
         onclick={onToggleTheme}
+        aria-label="Toggle color theme"
         class="w-9 h-9 rounded-xl bg-slate-100/80 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.07] hover:border-emerald-400/50 flex items-center justify-center pill-ease cursor-pointer"
         title="Toggle Theme"
       >

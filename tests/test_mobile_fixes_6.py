@@ -44,8 +44,9 @@ def test_community_buzz_graceful_fallback_and_24h_cache(monkeypatch):
 def test_index_html_all_6_mobile_fixes_present():
     html = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
     assert "Manual Trigger (Optional — for mobile)" in html
-    assert "Easy 1-Minute Push (ntfy App — Free)" in html
-    assert "Advanced / Developer Setup" in html
+    assert "2-Step Free Setup (ntfy App)" in html
+    assert "iloveipo-alerts" in html
+    assert "Advanced / Developer Setup" not in html
     assert 'id="chart-show-past"' in html
     assert 'id="chart-board-filter"' in html
     assert "ageMin > 35" in html

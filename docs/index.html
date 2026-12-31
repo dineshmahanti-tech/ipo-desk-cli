@@ -1664,19 +1664,14 @@
         </label>
       `).join('');
       document.getElementById('alerts-content').innerHTML = `
-        <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 space-y-1 text-[11px]">
-          <div class="font-bold">📱 Easy 1-Minute Push (ntfy App — Free)</div>
+        <p class="text-xs text-slate-600 dark:text-slate-300">Get instant pings for <strong>Day-3 spikes, closing reminders, allotment &amp; listing-day alerts</strong>.</p>
+        <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 space-y-2 text-[11px]">
+          <div class="font-bold">📱 2-Step Free Setup (ntfy App)</div>
           <div>1. Install the free <strong>ntfy</strong> app on Android / iOS.</div>
-          <div>2. Tap <strong>+</strong> and subscribe to your private topic name.</div>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
-          <div class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800">
-            <div class="font-bold mb-0.5">✈️ Telegram (Optional)</div>
-            <div class="text-slate-500">Get instant IPO alerts in a private Telegram chat — no paid SMS needed.</div>
-          </div>
-          <div class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800">
-            <div class="font-bold mb-0.5">💬 Discord / Slack (Optional)</div>
-            <div class="text-slate-500">Forward updates to a personal or family channel for free.</div>
+          <div>2. Subscribe to topic <code class="px-1.5 py-0.5 rounded bg-slate-900 text-emerald-300 font-mono">iloveipo-alerts</code>.</div>
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button type="button" onclick="navigator.clipboard?.writeText('iloveipo-alerts').then(() => showToast('Topic iloveipo-alerts copied!'))" class="px-2.5 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-800 font-bold cursor-pointer">Copy Topic</button>
+            <a href="https://ntfy.sh/iloveipo-alerts" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-bold">Open in ntfy ↗</a>
           </div>
         </div>
         <div class="space-y-1.5">${toggles}</div>
@@ -1684,19 +1679,7 @@
           <span class="font-bold">Quiet Hours (IST)</span>
           <input type="text" value="${escapeHtml(prefs.quiet_hours)}" onchange="saveAlertPref('quiet_hours', this.value)" placeholder="23:00-07:00" class="w-28 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1 text-xs font-mono text-right" />
         </div>
-        <details class="p-3 rounded-xl bg-slate-100 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800 text-[11px]">
-          <summary class="font-bold cursor-pointer select-none">Advanced / Developer Setup</summary>
-          <div class="mt-2 space-y-2">
-            <div>GitHub Actions Secrets: <code>NTFY_TOPIC</code> · <code>TELEGRAM_BOT_TOKEN</code> + <code>TELEGRAM_CHAT_ID</code> · <code>DISCORD_WEBHOOK_URL</code> / <code>SLACK_WEBHOOK_URL</code> · <code>ALERT_QUIET_HOURS_IST</code></div>
-            <div class="flex items-center justify-between">
-              <span class="font-bold">Sample Payload Preview</span>
-              <button type="button" onclick="navigator.clipboard?.writeText(JSON.stringify(buildSampleAlertPayload(), null, 2)).then(() => showToast('Sample alert payload copied!'))" class="px-2.5 py-1 rounded-lg bg-emerald-500 text-slate-950 font-bold text-[10px] cursor-pointer">Copy JSON</button>
-            </div>
-            <pre id="alert-preview-json" class="p-2.5 rounded-xl bg-slate-950 text-emerald-300 text-[10px] overflow-x-auto max-h-36"></pre>
-          </div>
-        </details>
       `;
-      renderAlertPreview();
       document.getElementById('alerts-modal').classList.remove('hidden');
     }
     function closeAlertsModal() { document.getElementById('alerts-modal').classList.add('hidden'); }

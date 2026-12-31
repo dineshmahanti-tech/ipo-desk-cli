@@ -72,6 +72,10 @@ class IpoEntry(BaseModel):
     badge_color: str
     verdict_locked: bool = False
     plain_reason: str
+    summary_fingerprint: str = ""
+    summary_en: str = ""
+    summary_te: str = ""
+    summary_hi: str = ""
     issue_size: str
     issue_size_cr: float = 0.0
     fresh_pct: int = Field(ge=0, le=100)
@@ -668,13 +672,38 @@ def main() -> int:
             if ai_result.get("last_ai_success_ist"):
                 meta["last_ai_success_ist"] = ai_result["last_ai_success_ist"]
 
-        # Cached Google-Search-grounded YouTube/web reviewer buzz (zero Reddit scraping)
+        # Cached Google-Search-grounded + 3-pillar public reviews (Brokerages + YouTube + Reddit)
         from src.ai_analyst import fetch_community_buzz
+        from src.sources.reviews import fetch_multi_source_reviews
+        from src.summary_gen import refresh_ipo_summaries
         buzz_map = fetch_community_buzz(existing["ipos"], meta=meta, now_ist=now_dt)
+        rev_cache = dict(meta.get("reviews_cache") or {}) if isinstance(meta.get("reviews_cache"), dict) else {}
         for ipo in existing["ipos"]:
-            b_entry = buzz_map.get(str(ipo.get("name") or "").strip().lower())
-            if b_entry:
+            refresh_ipo_summaries(ipo)
+            key = str(ipo.get("name") or "").strip().lower()
+            b_entry = buzz_map.get(key)
+            has_grounded = bool(b_entry and (b_entry.get("bullish") or b_entry.get("red_flags") or b_entry.get("sources")))
+            if has_grounded:
                 ipo["community_buzz"] = b_entry
+                continue
+            cached_rev = rev_cache.get(key)
+            cache_fresh = False
+            if isinstance(cached_rev, dict) and cached_rev.get("fetched_at_iso"):
+                try:
+                    fdt = datetime.fromisoformat(str(cached_rev["fetched_at_iso"]))
+                    if fdt.tzinfo is None:
+                        fdt = fdt.replace(tzinfo=IST)
+                    if (now_dt - fdt).total_seconds() < 21600:  # 6h TTL
+                        cache_fresh = True
+                except ValueError:
+                    cache_fresh = False
+            if cache_fresh:
+                ipo["community_buzz"] = cached_rev
+            else:
+                multi = fetch_multi_source_reviews(str(ipo.get("name") or ""), now_ist=now_dt, timeout=5)
+                rev_cache[key] = multi
+                ipo["community_buzz"] = multi
+        meta["reviews_cache"] = rev_cache
 
         track_records = sync_track_record(existing.get("recent_listings", []))
         for tr_rec in track_records:

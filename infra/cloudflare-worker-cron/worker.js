@@ -1,29 +1,46 @@
 /**
- * Cloudflare Worker Cron Trigger & Optional Telegram Bot Webhook for ipo-desk-cli
+ * Cloudflare Worker Cron Trigger, Authenticated Live Refresh & Bot Webhook for ILoveIPO (ipo-desk-cli)
  * - Scheduled: fires GitHub `workflow_dispatch` on odd minutes (no native cron throttling).
+ * - POST /trigger-refresh: public rate-limited refresh (2-min cooldown, strict Origin CORS).
  * - POST /trigger: authenticated manual workflow dispatch (requires Bearer TRIGGER_SECRET).
  * - POST /telegram: optional webhook handling /live, /gmp, /allot using live Pages JSON.
- * - POST /ask: Workers AI copilot over live Pages JSON (CORS-enabled).
- * - POST /why: cognitive Bull/Bear/Judge memo lookup (CORS-enabled).
+ * - POST /ask: Workers AI copilot over live JSON (strict Origin CORS).
+ * - POST /why: cognitive Bull/Bear/Judge memo lookup (strict Origin CORS).
  * - GET /status: health + adaptive polling cadence in minutes.
  *
  * Worker secrets:
- *   wrangler secret put GH_PAT                  (fine-grained PAT: Actions Read & Write)
+ *   wrangler secret put GITHUB_TOKEN            (or GH_PAT; fine-grained PAT: Actions Read & Write)
  *   wrangler secret put TRIGGER_SECRET          (random token guarding POST /trigger)
  *   wrangler secret put TELEGRAM_BOT_TOKEN      (optional)
  *   wrangler secret put TELEGRAM_WEBHOOK_SECRET (optional; verifies Telegram header)
  */
 
-const CORS_HEADERS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization"
-};
+const ALLOWED_ORIGINS = new Set([
+  "https://iloveipo.pages.dev",
+  "https://dineshmahanti-tech.github.io",
+  "http://localhost:5173",
+  "http://127.0.0.1:5173"
+]);
 
-function jsonResponse(body, status = 200, extraHeaders = {}) {
+const REFRESH_COOLDOWN_MS = 2 * 60 * 1000;
+let lastRefreshDispatchMs = 0;
+
+function corsHeadersFor(request) {
+  const origin = request.headers.get("Origin") || "";
+  const allowed = ALLOWED_ORIGINS.has(origin) ? origin : "https://iloveipo.pages.dev";
+  return {
+    "Access-Control-Allow-Origin": allowed,
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization",
+    "Vary": "Origin"
+  };
+}
+
+function jsonResponse(body, status = 200, request = null, extraHeaders = {}) {
+  const cors = request ? corsHeadersFor(request) : { "Access-Control-Allow-Origin": "https://iloveipo.pages.dev" };
   return new Response(JSON.stringify(body), {
     status,
-    headers: { "Content-Type": "application/json", ...CORS_HEADERS, ...extraHeaders }
+    headers: { "Content-Type": "application/json", ...cors, ...extraHeaders }
   });
 }
 
@@ -50,19 +67,38 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") {
-      return new Response(null, { status: 204, headers: CORS_HEADERS });
+      return new Response(null, { status: 204, headers: corsHeadersFor(request) });
+    }
+    if (request.method === "POST" && url.pathname === "/trigger-refresh") {
+      const now = Date.now();
+      const elapsed = now - lastRefreshDispatchMs;
+      if (lastRefreshDispatchMs > 0 && elapsed < REFRESH_COOLDOWN_MS) {
+        const retryAfter = Math.ceil((REFRESH_COOLDOWN_MS - elapsed) / 1000);
+        return jsonResponse(
+          { ok: false, status: "cooldown", retry_after_s: retryAfter },
+          429,
+          request,
+          { "Retry-After": String(retryAfter) }
+        );
+      }
+      const ok = await dispatchWorkflow(env, true);
+      if (ok) {
+        lastRefreshDispatchMs = now;
+        return jsonResponse({ ok: true, status: "dispatched", cooldown_s: 120 }, 202, request);
+      }
+      return jsonResponse({ ok: false, status: "dispatch_failed" }, 502, request);
     }
     if (request.method === "POST" && url.pathname === "/trigger") {
       if (!env.TRIGGER_SECRET) {
-        return jsonResponse({ error: "TRIGGER_SECRET not configured" }, 503);
+        return jsonResponse({ error: "TRIGGER_SECRET not configured" }, 503, request);
       }
       const auth = request.headers.get("Authorization") || "";
       const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
       if (!timingSafeEqual(token, env.TRIGGER_SECRET)) {
-        return jsonResponse({ error: "Unauthorized" }, 401);
+        return jsonResponse({ error: "Unauthorized" }, 401, request);
       }
       const ok = await dispatchWorkflow(env, true);
-      return jsonResponse({ ok }, ok ? 200 : 502);
+      return jsonResponse({ ok }, ok ? 200 : 502, request);
     }
     if (request.method === "POST" && url.pathname === "/telegram") {
       return handleTelegramWebhook(request, env);
@@ -74,9 +110,9 @@ export default {
       return handleWhyDebate(request, env);
     }
     if (request.method === "GET" && url.pathname === "/status") {
-      return jsonResponse({ ok: true, adaptive_poll_minutes: getAdaptivePollMinutes() }, 200);
+      return jsonResponse({ ok: true, adaptive_poll_minutes: getAdaptivePollMinutes() }, 200, request);
     }
-    return new Response("ipo-desk-cli cron & bot worker alive", { status: 200 });
+    return new Response("ILoveIPO cron & bot worker alive", { status: 200 });
   }
 };
 
@@ -99,9 +135,10 @@ async function dispatchWorkflow(env, forceRun) {
   const repo = env.GH_REPO || "ipo-desk-cli";
   const workflow = env.GH_WORKFLOW || "update-ipo.yml";
   const ref = env.GH_REF || "main";
+  const token = env.GITHUB_TOKEN || env.GH_PAT;
 
-  if (!env.GH_PAT) {
-    console.error("Missing GH_PAT secret");
+  if (!token) {
+    console.error("Missing GITHUB_TOKEN / GH_PAT secret");
     return false;
   }
 
@@ -111,8 +148,8 @@ async function dispatchWorkflow(env, forceRun) {
       method: "POST",
       headers: {
         "Accept": "application/vnd.github+json",
-        "Authorization": `Bearer ${env.GH_PAT}`,
-        "User-Agent": "ipo-desk-cloudflare-cron/1.0",
+        "Authorization": `Bearer ${token}`,
+        "User-Agent": "iloveipo-cloudflare-cron/2.0",
         "X-GitHub-Api-Version": "2022-11-28",
         "Content-Type": "application/json"
       },
@@ -150,7 +187,7 @@ async function handleTelegramWebhook(request, env) {
   const text = String(msg?.text || "").trim().toLowerCase();
   if (!chatId || !text) return new Response("ok");
 
-  const dataUrl = `https://dineshmahanti-tech.github.io/ipo-desk-cli/data.json?v=${Date.now()}`;
+  const dataUrl = `https://raw.githubusercontent.com/dineshmahanti-tech/ipo-desk-cli/main/docs/data.json?v=${Date.now()}`;
   const data = await fetchWithTimeout(dataUrl, { cf: { cacheTtl: 0 } }, 6000)
     .then((r) => (r.ok ? r.json() : null))
     .catch(() => null);
@@ -181,14 +218,14 @@ async function handleTelegramWebhook(request, env) {
 
 async function handleAskCopilot(request, env) {
   if (!env.AI) {
-    return jsonResponse({ error: "Workers AI binding `AI` not configured" }, 503);
+    return jsonResponse({ error: "Workers AI binding `AI` not configured" }, 503, request);
   }
   const body = await request.json().catch(() => ({}));
   const question = String(body?.question || "").trim().slice(0, 300);
   if (!question) {
-    return jsonResponse({ error: "Missing question" }, 400);
+    return jsonResponse({ error: "Missing question" }, 400, request);
   }
-  const dataUrl = `https://dineshmahanti-tech.github.io/ipo-desk-cli/data.json?v=${Date.now()}`;
+  const dataUrl = `https://raw.githubusercontent.com/dineshmahanti-tech/ipo-desk-cli/main/docs/data.json?v=${Date.now()}`;
   const data = await fetchWithTimeout(dataUrl, { cf: { cacheTtl: 0 } }, 6000)
     .then((r) => (r.ok ? r.json() : null))
     .catch(() => null);
@@ -202,20 +239,20 @@ async function handleAskCopilot(request, env) {
       { role: "user", content: `IPOs: ${JSON.stringify(compact)}\n\nQuestion: ${question}` }
     ]
   });
-  return jsonResponse({ answer: out?.response || "No response", updated_ist: data?.last_updated_ist || "" }, 200);
+  return jsonResponse({ answer: out?.response || "No response", updated_ist: data?.last_updated_ist || "" }, 200, request);
 }
 
 async function handleWhyDebate(request, env) {
   const body = await request.json().catch(() => ({}));
   const targetName = String(body?.name || "").trim().toLowerCase();
-  const dataUrl = `https://dineshmahanti-tech.github.io/ipo-desk-cli/data.json?v=${Date.now()}`;
+  const dataUrl = `https://raw.githubusercontent.com/dineshmahanti-tech/ipo-desk-cli/main/docs/data.json?v=${Date.now()}`;
   const data = await fetchWithTimeout(dataUrl, { cf: { cacheTtl: 0 } }, 6000)
     .then((r) => (r.ok ? r.json() : null))
     .catch(() => null);
   const ipos = Array.isArray(data?.ipos) ? data.ipos : [];
   const ipo = ipos.find((i) => String(i.name || "").toLowerCase().includes(targetName)) || ipos[0];
   if (!ipo) {
-    return jsonResponse({ error: "No matching IPO found" }, 404);
+    return jsonResponse({ error: "No matching IPO found" }, 404, request);
   }
   const memo = ipo.cognitive_analysis || {
     bull_thesis: [ipo.plain_reason || "Review RHP details before bidding."],
@@ -228,9 +265,9 @@ async function handleWhyDebate(request, env) {
       what_would_change_my_mind: "Material shift in QIB demand or GMP spread.",
       missing_evidence: []
     },
-    lessons_applied: "Grounded in live deterministic IPO Desk metrics.",
+    lessons_applied: "Grounded in live deterministic ILoveIPO metrics.",
     provider_used: "deterministic",
     generated_at_ist: data?.last_updated_ist || ""
   };
-  return jsonResponse({ name: ipo.name, cognitive_analysis: memo }, 200);
+  return jsonResponse({ name: ipo.name, cognitive_analysis: memo }, 200, request);
 }

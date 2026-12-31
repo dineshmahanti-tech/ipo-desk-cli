@@ -1,8 +1,28 @@
+export interface ReviewItem {
+  title: string;
+  url: string;
+  source: string;
+  sentiment: 'Bullish' | 'Neutral' | 'Bearish' | string;
+  pillar: 'brokerage' | 'youtube' | 'reddit' | string;
+  score?: number;
+}
+
 export interface CommunityBuzz {
   bullish?: string[];
   red_flags?: string[];
-  sources?: Array<{ title: string; url: string }>;
+  sources?: Array<{ title: string; url: string; pillar?: string }>;
   summary?: string;
+  consensus?: {
+    bullish_pct: number;
+    neutral_pct: number;
+    bearish_pct: number;
+    verdict: string;
+    summary: string;
+    total_mentions: number;
+  };
+  brokerage_reviews?: ReviewItem[];
+  youtube_reviews?: ReviewItem[];
+  reddit_chatter?: ReviewItem[];
 }
 
 export type CognitiveVerdict = 'STRONG_APPLY' | 'SPECULATIVE_APPLY' | 'WAIT_FOR_DATA' | 'SKIP';
@@ -63,6 +83,10 @@ export interface IpoEntry {
   net_gain_per_lot?: number;
   ev_per_pan?: number;
   plain_reason?: string;
+  summary_fingerprint?: string;
+  summary_en?: string;
+  summary_te?: string;
+  summary_hi?: string;
   exit_guidance?: string;
   red_flags?: string[];
   breakdown?: Record<string, number>;
