@@ -2,13 +2,64 @@ import hashlib
 import json
 import logging
 import os
+import random
 import re
+import time
+import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
-from typing import Any, Dict, List, Optional
+from pathlib import Path
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 logger = logging.getLogger(__name__)
 IST = timezone(timedelta(hours=5, minutes=30))
+
+RULES_PATH = Path(__file__).resolve().parent.parent / "rules.yaml"
+
+
+def _load_ai_rules() -> Dict[str, Any]:
+    """Load AI configuration from rules.yaml with safe structural defaults (no retired model names)."""
+    defaults: Dict[str, Any] = {
+        "api_versions": ["v1beta", "v1"],
+        "model_cache_ttl_seconds": 86400,
+        "preferred_model_patterns": ["flash", "pro"],
+        "excluded_model_patterns": ["tts", "image", "thinking", "embedding", "imagen", "veo", "aqa"],
+        "max_discovered_models": 6,
+        "request_timeout_seconds": 15,
+        "max_retries": 2,
+        "retry_base_delay_seconds": 1.0,
+        "interval_minutes": 30,
+        "openai_compat_default_model": "llama-3.3-70b-versatile",
+        "openrouter_default_model": "google/gemma-3-27b-it:free",
+    }
+    try:
+        import yaml  # type: ignore
+
+        if RULES_PATH.exists():
+            raw = yaml.safe_load(RULES_PATH.read_text(encoding="utf-8")) or {}
+            ai_cfg = raw.get("ai")
+            if isinstance(ai_cfg, dict):
+                defaults.update({k: v for k, v in ai_cfg.items() if v is not None})
+    except Exception as exc:
+        logger.debug("Could not load ai config from rules.yaml: %s", exc)
+    return defaults
+
+
+def _sanitize_error(err: Any, max_len: int = 160) -> str:
+    """Strip any potential API keys/tokens from error messages before logging or persisting."""
+    text = str(err or "")
+    text = re.sub(r"(key|token|bearer|secret|password)\s*[=:]\s*[A-Za-z0-9._\-]+", r"\1=***", text, flags=re.I)
+    text = re.sub(r"AIza[0-9A-Za-z\-_]{10,}", "AIza***", text)
+    text = re.sub(r"gsk_[0-9A-Za-z\-_]{10,}", "gsk_***", text)
+    text = re.sub(r"sk-[0-9A-Za-z\-_]{10,}", "sk-***", text)
+    return text.strip()[:max_len]
+
+
+def _extract_http_code(exc: Exception) -> Optional[int]:
+    if isinstance(exc, urllib.error.HTTPError):
+        return int(exc.code)
+    m = re.search(r"HTTP Error (\d{3})", str(exc))
+    return int(m.group(1)) if m else None
 
 
 def compute_ipos_fingerprint(ipos: List[Dict[str, Any]]) -> str:
@@ -31,7 +82,7 @@ def compute_ipos_fingerprint(ipos: List[Dict[str, Any]]) -> str:
 def check_ai_hallucination(ai_text: str, ipo: Dict[str, Any]) -> bool:
     """
     Lightweight numeric groundedness check: flags True (verified) unless the AI text
-    mentions a suspiciously large percentage (> 10%) that matches none of the IPO's known numbers.
+    mentions a suspiciously large percentage (>= 10%) that matches none of the IPO's known numbers.
     """
     if not ai_text:
         return True
@@ -57,7 +108,7 @@ def should_run_ai(
     interval_minutes: int = 30,
 ) -> bool:
     """Return True if at least `interval_minutes` have elapsed since the last AI run."""
-    last_iso = meta.get("ai_last_run_iso")
+    last_iso = meta.get("ai_last_run_iso") or meta.get("last_ai_success_iso")
     if not last_iso:
         return True
     try:
@@ -128,51 +179,151 @@ def _extract_json(text: str) -> Optional[Dict[str, Any]]:
     return None
 
 
-GEMINI_MODELS = [
-    "gemini-2.5-flash",
-    "gemini-2.0-flash",
-    "gemini-2.5-flash-lite",
-    "gemini-1.5-flash",
-]
+def _configured_gemini_api_versions(cfg: Dict[str, Any]) -> List[str]:
+    env_ver = os.getenv("GEMINI_API_VERSION", "").strip()
+    if env_ver:
+        return [env_ver]
+    vers = cfg.get("api_versions") or ["v1beta", "v1"]
+    return [str(v).strip() for v in vers if str(v).strip()] or ["v1beta", "v1"]
 
 
-def _discover_gemini_models(api_key: str, timeout: int = 8) -> List[str]:
+def _configured_gemini_override_models() -> List[str]:
+    raw = os.getenv("GEMINI_MODELS_OVERRIDE", "").strip()
+    if not raw:
+        return []
+    return [m.strip() for m in raw.split(",") if m.strip()]
+
+
+def _rank_model(name: str, preferred: List[str], excluded: List[str]) -> Tuple[int, int, int, str]:
+    nl = name.lower()
+    is_excl = 1 if any(p.lower() in nl for p in excluded) else 0
+    is_preview = 1 if any(k in nl for k in ("exp", "preview")) else 0
+    pref_idx = len(preferred)
+    for idx, pat in enumerate(preferred):
+        if pat.lower() in nl:
+            pref_idx = idx
+            break
+    return (is_excl, is_preview, pref_idx, name)
+
+
+def _discover_gemini_models(
+    api_key: str,
+    meta: Optional[Dict[str, Any]] = None,
+    now_ist: Optional[datetime] = None,
+    timeout: int = 8,
+    cfg: Optional[Dict[str, Any]] = None,
+) -> List[Dict[str, str]]:
     """
-    Query Google's ListModels API for the exact Flash/Pro models enabled on this key
-    supporting generateContent. Falls back to GEMINI_MODELS on any error.
+    Dynamically discover Gemini models supporting `generateContent` via ListModels
+    across configured API versions (e.g., v1beta, v1) with a 24h TTL cache stored in meta.
+    Returns a list of {"model": <name>, "api_version": <v1beta|v1>} entries.
+    No hardcoded deprecated model names are embedded in runtime code.
     """
-    url = "https://generativelanguage.googleapis.com/v1beta/models"
-    req = urllib.request.Request(url, headers={"x-goog-api-key": api_key})
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            raw = json.loads(resp.read().decode("utf-8"))
-        candidates: List[str] = []
-        for m in raw.get("models") or []:
-            methods = m.get("supportedGenerationMethods") or []
-            if "generateContent" not in methods:
-                continue
-            name = str(m.get("name") or "")
-            if name.startswith("models/"):
-                name = name[len("models/"):]
-            if "gemini" in name.lower():
-                candidates.append(name)
-        if not candidates:
-            return list(GEMINI_MODELS)
-        # Prefer flash models first (faster + generous free quota), avoid experimental/tts/image variants
-        def _rank(n: str) -> tuple:
-            nl = n.lower()
-            is_flash = 0 if "flash" in nl else 1
-            is_special = 1 if any(x in nl for x in ("tts", "image", "thinking", "exp", "preview", "lite")) else 0
-            return (is_special, is_flash, n)
-        candidates.sort(key=_rank)
-        return candidates[:6]
-    except Exception as exc:
-        logger.debug("Gemini ListModels discovery failed: %s", exc)
-        return list(GEMINI_MODELS)
+    ai_cfg = cfg or _load_ai_rules()
+    override = _configured_gemini_override_models()
+    versions = _configured_gemini_api_versions(ai_cfg)
+    if override:
+        return [{"model": m, "api_version": versions[0]} for m in override]
+
+    now = (now_ist or datetime.now(IST)).astimezone(IST)
+    ttl_seconds = int(ai_cfg.get("model_cache_ttl_seconds") or 86400)
+    if meta is not None:
+        cache = meta.get("ai_model_cache")
+        if isinstance(cache, dict) and cache.get("models") and cache.get("fetched_at_iso"):
+            try:
+                fetched_dt = datetime.fromisoformat(str(cache["fetched_at_iso"]))
+                if fetched_dt.tzinfo is None:
+                    fetched_dt = fetched_dt.replace(tzinfo=IST)
+                if (now - fetched_dt).total_seconds() < ttl_seconds:
+                    cached = [
+                        {"model": str(x["model"]), "api_version": str(x.get("api_version") or versions[0])}
+                        for x in cache["models"]
+                        if isinstance(x, dict) and x.get("model")
+                    ]
+                    if cached:
+                        return cached
+            except (ValueError, TypeError):
+                pass
+
+    preferred = [str(p) for p in (ai_cfg.get("preferred_model_patterns") or ["flash", "pro"])]
+    excluded = [str(p) for p in (ai_cfg.get("excluded_model_patterns") or [])]
+    max_models = int(ai_cfg.get("max_discovered_models") or 6)
+
+    discovered: List[Dict[str, str]] = []
+    seen_models = set()
+
+    for ver in versions:
+        url = f"https://generativelanguage.googleapis.com/{ver}/models"
+        req = urllib.request.Request(url, headers={"x-goog-api-key": api_key})
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                raw = json.loads(resp.read().decode("utf-8"))
+            for m in raw.get("models") or []:
+                methods = m.get("supportedGenerationMethods") or []
+                if "generateContent" not in methods:
+                    continue
+                name = str(m.get("name") or "").strip()
+                if name.startswith("models/"):
+                    name = name[len("models/"):]
+                if not name or "gemini" not in name.lower():
+                    continue
+                if any(ex.lower() in name.lower() for ex in excluded):
+                    continue
+                if name in seen_models:
+                    continue
+                seen_models.add(name)
+                discovered.append({"model": name, "api_version": ver})
+        except Exception as exc:
+            logger.debug("Gemini ListModels (%s) discovery failed: %s", ver, _sanitize_error(exc))
+
+    discovered.sort(key=lambda item: _rank_model(item["model"], preferred, excluded))
+    result = discovered[:max_models]
+
+    if meta is not None and result:
+        meta["ai_model_cache"] = {
+            "fetched_at_iso": now.isoformat(),
+            "fetched_at_ist": now.strftime("%d %b %Y, %I:%M %p IST"),
+            "ttl_seconds": ttl_seconds,
+            "models": result,
+        }
+    return result
 
 
-def _call_gemini(prompt: str, api_key: str, timeout: int = 15, model: str = "gemini-2.0-flash") -> Dict[str, Any]:
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+def _call_with_retry(
+    fn: Callable[[], Dict[str, Any]],
+    max_retries: int = 2,
+    base_delay: float = 1.0,
+) -> Dict[str, Any]:
+    """
+    Execute a provider call with exponential backoff + jitter on 429/5xx.
+    Immediately re-raises 404/retired or non-retryable client errors so failover skips fast.
+    """
+    attempt = 0
+    while True:
+        try:
+            return fn()
+        except Exception as exc:
+            code = _extract_http_code(exc)
+            if code in (400, 401, 403, 404, 410):
+                raise
+            retryable = code in (429, 500, 502, 503, 504) or isinstance(exc, (TimeoutError, urllib.error.URLError))
+            if not retryable or attempt >= max_retries:
+                raise
+            delay = base_delay * (2 ** attempt) + random.uniform(0.05, 0.35)
+            time.sleep(delay)
+            attempt += 1
+
+
+def _call_gemini(
+    prompt: str,
+    api_key: str,
+    timeout: int = 15,
+    model: str = "",
+    api_version: str = "v1beta",
+) -> Dict[str, Any]:
+    if not model:
+        raise ValueError("Gemini model name is required")
+    url = f"https://generativelanguage.googleapis.com/{api_version}/models/{model}:generateContent"
     payload = {
         "contents": [{"parts": [{"text": prompt}]}],
         "generationConfig": {"temperature": 0.2, "responseMimeType": "application/json"},
@@ -195,21 +346,32 @@ def _call_gemini(prompt: str, api_key: str, timeout: int = 15, model: str = "gem
     return parsed
 
 
-def _call_groq(prompt: str, api_key: str, timeout: int = 15) -> Dict[str, Any]:
-    url = "https://api.groq.com/openai/v1/chat/completions"
-    payload = {
-        "model": "llama-3.3-70b-versatile",
+def _call_openai_compat(
+    prompt: str,
+    base_url: str,
+    api_key: str,
+    model: str,
+    timeout: int = 15,
+    provider_label: str = "openai-compat",
+) -> Dict[str, Any]:
+    """Generic adapter for Groq, OpenRouter, OpenAI-compatible APIs, or local Ollama."""
+    url = base_url.rstrip("/")
+    if not url.endswith("/chat/completions"):
+        url = f"{url}/chat/completions"
+    payload: Dict[str, Any] = {
+        "model": model,
         "messages": [{"role": "user", "content": prompt}],
         "temperature": 0.2,
-        "response_format": {"type": "json_object"},
     }
+    if "groq.com" in url or "api.openai.com" in url:
+        payload["response_format"] = {"type": "json_object"}
+    headers = {"Content-Type": "application/json"}
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
     req = urllib.request.Request(
         url,
         data=json.dumps(payload).encode("utf-8"),
-        headers={
-            "Content-Type": "application/json",
-            "Authorization": f"Bearer {api_key}",
-        },
+        headers=headers,
         method="POST",
     )
     with urllib.request.urlopen(req, timeout=timeout) as resp:
@@ -217,31 +379,91 @@ def _call_groq(prompt: str, api_key: str, timeout: int = 15) -> Dict[str, Any]:
     text = raw["choices"][0]["message"]["content"]
     parsed = _extract_json(text)
     if not parsed:
-        raise ValueError("Groq returned non-JSON content")
+        raise ValueError(f"{provider_label} returned non-JSON content")
     return parsed
+
+
+def _call_groq(prompt: str, api_key: str, timeout: int = 15, model: str = "llama-3.3-70b-versatile") -> Dict[str, Any]:
+    return _call_openai_compat(
+        prompt=prompt,
+        base_url="https://api.groq.com/openai/v1",
+        api_key=api_key,
+        model=model,
+        timeout=timeout,
+        provider_label="Groq",
+    )
+
+
+def _normalize_insights(
+    result: Dict[str, Any],
+    ipos: List[Dict[str, Any]],
+    provider_name: str,
+    now_ist_str: str,
+) -> Dict[str, Dict[str, Any]]:
+    insights_map: Dict[str, Dict[str, Any]] = {}
+    ipo_by_name = {str(x.get("name") or "").strip().lower(): x for x in ipos}
+    for item in result.get("insights") or []:
+        if not isinstance(item, dict) or not item.get("name"):
+            continue
+        nm_key = str(item["name"]).strip().lower()
+        combined_text = " ".join([
+            str(item.get("ai_summary") or ""),
+            str(item.get("ai_bull_case") or ""),
+            str(item.get("ai_bear_case") or ""),
+        ])
+        is_verified = check_ai_hallucination(combined_text, ipo_by_name.get(nm_key, {}))
+        insights_map[nm_key] = {
+            "ai_bull_case": str(item.get("ai_bull_case") or "").strip(),
+            "ai_bear_case": str(item.get("ai_bear_case") or "").strip(),
+            "ai_judge_verdict": str(item.get("ai_judge_verdict") or "").strip(),
+            "ai_summary": str(item.get("ai_summary") or "").strip(),
+            "ai_risk_flags": [str(f) for f in (item.get("ai_risk_flags") or [])][:4],
+            "ai_exit_plan": str(item.get("ai_exit_plan") or "").strip(),
+            "ai_confidence": str(item.get("ai_confidence") or "medium").lower(),
+            "ai_verified": is_verified,
+            "ai_provider": provider_name,
+            "ai_updated_at_ist": now_ist_str,
+        }
+    return insights_map
 
 
 def run_ai_analysis(
     ipos: List[Dict[str, Any]],
     meta: Dict[str, Any],
     now_ist: Optional[datetime] = None,
-    interval_minutes: int = 30,
+    interval_minutes: Optional[int] = None,
     force: bool = False,
 ) -> Dict[str, Any]:
     """
-    Optionally call a free AI API (Gemini first, Groq fallback) every 30 minutes
-    to produce qualitative summaries, risk flags, and listing-day exit plans.
-    NEVER mutates numeric IPO fields. Gracefully skips when no API key is set.
+    Run dynamic multi-provider AI analysis with 24h cached Gemini discovery,
+    retry/jitter on 429/5xx, fast skip on 404/retired, and OpenAI-compatible
+    failover (OpenRouter / Groq / Ollama). NEVER mutates numeric IPO fields.
+    Always records attempt telemetry so health UI never stalls on misleading "Never".
     """
+    ai_cfg = _load_ai_rules()
+    now = (now_ist or datetime.now(IST)).astimezone(IST)
+    now_iso = now.isoformat()
+    now_str = now.strftime("%d %b %Y, %I:%M %p IST")
+    cooldown = int(interval_minutes if interval_minutes is not None else ai_cfg.get("interval_minutes") or 30)
+    timeout = int(ai_cfg.get("request_timeout_seconds") or 15)
+    max_retries = int(ai_cfg.get("max_retries") or 2)
+    base_delay = float(ai_cfg.get("retry_base_delay_seconds") or 1.0)
+
     if not ipos:
         return {"status": "skipped", "reason": "no_active_ipos", "insights": {}}
 
     gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
     groq_key = os.getenv("GROQ_API_KEY", "").strip()
-    if not gemini_key and not groq_key:
+    openrouter_key = os.getenv("OPENROUTER_API_KEY", "").strip()
+    compat_base = os.getenv("OPENAI_COMPAT_BASE_URL", "").strip()
+    compat_key = os.getenv("OPENAI_COMPAT_API_KEY", "").strip()
+    compat_model = os.getenv("OPENAI_COMPAT_MODEL", "").strip() or str(ai_cfg.get("openai_compat_default_model") or "llama-3.3-70b-versatile")
+
+    has_any_provider = bool(gemini_key or groq_key or openrouter_key or compat_base)
+    if not has_any_provider:
         return {"status": "skipped", "reason": "no_api_key_configured", "insights": {}}
 
-    if not force and not should_run_ai(meta, now_ist=now_ist, interval_minutes=interval_minutes):
+    if not force and not should_run_ai(meta, now_ist=now, interval_minutes=cooldown):
         return {"status": "skipped", "reason": "cooldown_active", "insights": {}}
 
     fingerprint = compute_ipos_fingerprint(ipos)
@@ -249,54 +471,87 @@ def run_ai_analysis(
         return {"status": "skipped", "reason": "unchanged_data_quota_saved", "insights": {}}
 
     prompt = _build_prompt(ipos)
-    now = (now_ist or datetime.now(IST)).astimezone(IST)
     errors: List[str] = []
+    providers: List[Tuple[str, str, Callable[[], Dict[str, Any]]]] = []
 
-    providers = []
     if gemini_key:
-        for mdl in _discover_gemini_models(gemini_key):
-            providers.append((mdl, lambda m=mdl: _call_gemini(prompt, gemini_key, model=m)))
-    if groq_key:
-        providers.append(("groq-llama-3.3-70b", lambda: _call_groq(prompt, groq_key)))
+        discovered = _discover_gemini_models(gemini_key, meta=meta, now_ist=now, cfg=ai_cfg)
+        if isinstance(discovered, list):
+            for entry in discovered:
+                if isinstance(entry, dict):
+                    mdl = str(entry.get("model") or "").strip()
+                    ver = str(entry.get("api_version") or "v1beta").strip()
+                else:
+                    mdl = str(entry).strip()
+                    ver = "v1beta"
+                if mdl:
+                    providers.append((
+                        f"gemini:{mdl}",
+                        mdl,
+                        lambda m=mdl, v=ver: _call_gemini(prompt, gemini_key, timeout=timeout, model=m, api_version=v),
+                    ))
+        if not providers:
+            errors.append("gemini_discovery: no generateContent models available")
 
-    for provider_name, fn in providers:
+    if openrouter_key:
+        or_model = os.getenv("OPENROUTER_MODEL", "").strip() or str(ai_cfg.get("openrouter_default_model") or "google/gemma-3-27b-it:free")
+        providers.append((
+            f"openrouter:{or_model}",
+            or_model,
+            lambda m=or_model: _call_openai_compat(
+                prompt, "https://openrouter.ai/api/v1", openrouter_key, m, timeout=timeout, provider_label="OpenRouter"
+            ),
+        ))
+
+    if groq_key:
+        groq_model = os.getenv("GROQ_MODEL", "").strip() or str(ai_cfg.get("openai_compat_default_model") or "llama-3.3-70b-versatile")
+        providers.append((
+            f"groq:{groq_model}",
+            groq_model,
+            lambda m=groq_model: _call_groq(prompt, groq_key, timeout=timeout, model=m),
+        ))
+
+    if compat_base:
+        providers.append((
+            f"openai-compat:{compat_model}",
+            compat_model,
+            lambda: _call_openai_compat(
+                prompt, compat_base, compat_key, compat_model, timeout=timeout, provider_label="OpenAI-Compat"
+            ),
+        ))
+
+    for attempt_idx, (provider_name, model_used, fn) in enumerate(providers):
         try:
-            result = fn()
-            insights_map: Dict[str, Dict[str, Any]] = {}
-            ipo_by_name = {str(x.get("name") or "").strip().lower(): x for x in ipos}
-            for item in result.get("insights") or []:
-                if not isinstance(item, dict) or not item.get("name"):
-                    continue
-                nm_key = str(item["name"]).strip().lower()
-                combined_text = " ".join([
-                    str(item.get("ai_summary") or ""),
-                    str(item.get("ai_bull_case") or ""),
-                    str(item.get("ai_bear_case") or ""),
-                ])
-                is_verified = check_ai_hallucination(combined_text, ipo_by_name.get(nm_key, {}))
-                insights_map[nm_key] = {
-                    "ai_bull_case": str(item.get("ai_bull_case") or "").strip(),
-                    "ai_bear_case": str(item.get("ai_bear_case") or "").strip(),
-                    "ai_judge_verdict": str(item.get("ai_judge_verdict") or "").strip(),
-                    "ai_summary": str(item.get("ai_summary") or "").strip(),
-                    "ai_risk_flags": [str(f) for f in (item.get("ai_risk_flags") or [])][:4],
-                    "ai_exit_plan": str(item.get("ai_exit_plan") or "").strip(),
-                    "ai_confidence": str(item.get("ai_confidence") or "medium").lower(),
-                    "ai_verified": is_verified,
-                    "ai_provider": provider_name,
-                    "ai_updated_at_ist": now.strftime("%d %b %Y, %I:%M %p IST"),
-                }
+            result = _call_with_retry(fn, max_retries=max_retries, base_delay=base_delay)
+            insights_map = _normalize_insights(result, ipos, provider_name, now_str)
+            status = "degraded" if (attempt_idx > 0 or errors) else "ok"
             return {
-                "status": "ok",
+                "status": status,
                 "provider": provider_name,
+                "model_used": model_used,
                 "fingerprint": fingerprint,
-                "run_iso": now.isoformat(),
-                "run_ist": now.strftime("%d %b %Y, %I:%M %p IST"),
+                "run_iso": now_iso,
+                "run_ist": now_str,
+                "last_ai_attempt_ist": now_str,
+                "last_ai_success_ist": now_str,
+                "last_ai_success_iso": now_iso,
+                "reason": " | ".join(errors) if errors else "",
                 "top_pick": str(result.get("top_pick") or ""),
                 "insights": insights_map,
             }
         except Exception as exc:
-            logger.warning("AI provider %s failed: %s", provider_name, exc)
-            errors.append(f"{provider_name}: {exc}")
+            code = _extract_http_code(exc)
+            tag = f"HTTP {code}" if code else type(exc).__name__
+            clean = _sanitize_error(exc)
+            logger.warning("AI provider %s failed (%s): %s", provider_name, tag, clean)
+            errors.append(f"{provider_name} [{tag}]: {clean}")
 
-    return {"status": "error", "reason": " | ".join(errors), "insights": {}}
+    return {
+        "status": "failed",
+        "provider": "",
+        "model_used": "",
+        "last_ai_attempt_ist": now_str,
+        "last_ai_success_ist": str(meta.get("last_ai_success_ist") or meta.get("ai_last_run_ist") or ""),
+        "reason": " | ".join(errors) or "no_providers_available",
+        "insights": {},
+    }

@@ -604,7 +604,10 @@ def main() -> int:
 
         # Optional free AI Analyst (30-min cooldown, never modifies numeric fields)
         ai_result = run_ai_analysis(existing["ipos"], meta=meta, now_ist=now_dt, interval_minutes=30)
-        if ai_result.get("status") == "ok":
+        ai_status = ai_result.get("status", "skipped")
+        if ai_result.get("last_ai_attempt_ist"):
+            meta["last_ai_attempt_ist"] = ai_result["last_ai_attempt_ist"]
+        if ai_status in ("ok", "degraded"):
             insights_map = ai_result.get("insights", {})
             for ipo in existing["ipos"]:
                 ins = insights_map.get(ipo.get("name", "").strip().lower())
@@ -612,13 +615,19 @@ def main() -> int:
                     ipo.update(ins)
             meta["ai_last_run_iso"] = ai_result["run_iso"]
             meta["ai_last_run_ist"] = ai_result["run_ist"]
+            meta["last_ai_success_ist"] = ai_result.get("last_ai_success_ist") or ai_result["run_ist"]
+            meta["last_ai_success_iso"] = ai_result.get("last_ai_success_iso") or ai_result["run_iso"]
             meta["ai_last_fingerprint"] = ai_result.get("fingerprint", "")
             meta["ai_provider"] = ai_result["provider"]
-            meta["ai_status"] = "ok"
+            meta["model_used"] = ai_result.get("model_used", "")
+            meta["ai_status"] = ai_status
+            meta["ai_last_reason"] = ai_result.get("reason", "")
             meta["ai_top_pick"] = ai_result.get("top_pick", "")
         else:
-            meta["ai_status"] = ai_result.get("status", "skipped")
+            meta["ai_status"] = ai_status
             meta["ai_last_reason"] = ai_result.get("reason", "")
+            if ai_result.get("last_ai_success_ist"):
+                meta["last_ai_success_ist"] = ai_result["last_ai_success_ist"]
 
         track_records = sync_track_record(existing.get("recent_listings", []))
         enrich_track_record_postmortems(track_records)

@@ -10,3 +10,37 @@ scoring:
   small_cap_circuit_cr: 250.0
   max_ofs_pct_for_clean: 50.0
   dp_and_statutory_charges_rs: 40
+
+ai:
+  api_versions:
+    - v1beta
+    - v1
+  model_cache_ttl_seconds: 86400
+  preferred_model_patterns:
+    - flash
+    - pro
+  excluded_model_patterns:
+    - tts
+    - image
+    - thinking
+    - embedding
+    - imagen
+    - veo
+    - aqa
+  max_discovered_models: 6
+  request_timeout_seconds: 15
+  max_retries: 2
+  retry_base_delay_seconds: 1.0
+  interval_minutes: 30
+  openai_compat_default_model: llama-3.3-70b-versatile
+  openrouter_default_model: google/gemma-3-27b-it:free
+
+alerts:
+  qib_spike_threshold: 10.0
+  gmp_spike_pct_threshold: 15.0
+  gmp_drop_pct_threshold: -20.0
+  closing_reminder_minutes: 90
+  closing_cutoff_ist: "15:30"
+  default_quiet_hours_ist: "23:00-07:00"
+  alert_on_pipeline_failure: true
+  alert_on_zero_gmp: true

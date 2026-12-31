@@ -1,47 +1,164 @@
+import hashlib
+import json
 import logging
 import os
 import urllib.request
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 logger = logging.getLogger(__name__)
 IST = timezone(timedelta(hours=5, minutes=30))
+RULES_PATH = Path(__file__).resolve().parent.parent / "rules.yaml"
+
+
+def _load_alert_rules() -> Dict[str, Any]:
+    defaults: Dict[str, Any] = {
+        "qib_spike_threshold": 10.0,
+        "gmp_spike_pct_threshold": 15.0,
+        "gmp_drop_pct_threshold": -20.0,
+        "closing_reminder_minutes": 90,
+        "closing_cutoff_ist": "15:30",
+        "default_quiet_hours_ist": "23:00-07:00",
+        "alert_on_pipeline_failure": True,
+        "alert_on_zero_gmp": True,
+    }
+    try:
+        import yaml  # type: ignore
+
+        if RULES_PATH.exists():
+            raw = yaml.safe_load(RULES_PATH.read_text(encoding="utf-8")) or {}
+            cfg = raw.get("alerts")
+            if isinstance(cfg, dict):
+                defaults.update({k: v for k, v in cfg.items() if v is not None})
+    except Exception as exc:
+        logger.debug("Could not load alerts config from rules.yaml: %s", exc)
+    return defaults
+
+
+def _parse_hhmm_to_minutes(hhmm: str) -> Optional[int]:
+    try:
+        parts = str(hhmm).strip().split(":")
+        h, m = int(parts[0]), int(parts[1])
+        if 0 <= h <= 23 and 0 <= m <= 59:
+            return h * 60 + m
+    except (ValueError, IndexError):
+        return None
+    return None
+
+
+def is_quiet_hours_ist(now_ist: Optional[datetime] = None, quiet_range: str = "") -> bool:
+    """
+    Return True if `now_ist` falls inside an IST quiet range like '23:00-07:00'.
+    Properly handles windows that cross midnight.
+    """
+    rng = (quiet_range or "").strip()
+    if not rng or "-" not in rng:
+        return False
+    start_s, end_s = rng.split("-", 1)
+    start_m = _parse_hhmm_to_minutes(start_s)
+    end_m = _parse_hhmm_to_minutes(end_s)
+    if start_m is None or end_m is None or start_m == end_m:
+        return False
+    now = (now_ist or datetime.now(IST)).astimezone(IST)
+    cur_m = now.hour * 60 + now.minute
+    if start_m < end_m:
+        return start_m <= cur_m < end_m
+    # Window crosses midnight (e.g. 23:00-07:00)
+    return cur_m >= start_m or cur_m < end_m
+
+
+def compute_alert_state_snapshot(
+    ipos: List[Dict[str, Any]],
+    meta: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """Build a compact deterministic state snapshot for transition-based alert deduplication."""
+    m = meta or {}
+    sh = m.get("sources_health") or {}
+    gmp_count = int((sh.get("gmp") or {}).get("count") or 0) if "gmp" in sh else -1
+    snap_ipos: Dict[str, Dict[str, Any]] = {}
+    for ipo in ipos:
+        name = str(ipo.get("name") or "").strip()
+        if not name:
+            continue
+        snap_ipos[name.lower()] = {
+            "stage": str(ipo.get("lifecycle_stage") or ""),
+            "allot": str(ipo.get("allotment_status") or ""),
+            "qib_ge_10": float(ipo.get("sub_qib") or 0.0) >= 10.0,
+            "gmp_pct": round(float(ipo.get("gmp_pct") or 0.0), 1),
+        }
+    return {
+        "ai_status": str(m.get("ai_status") or ""),
+        "gmp_zero": gmp_count == 0,
+        "ipos": snap_ipos,
+    }
+
+
+def _snapshot_hash(snapshot: Dict[str, Any]) -> str:
+    raw = json.dumps(snapshot, sort_keys=True, ensure_ascii=False)
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16]
 
 
 def detect_alert_events(
     ipos: List[Dict[str, Any]],
     sent_alerts: List[str],
     now_ist: Optional[datetime] = None,
+    meta: Optional[Dict[str, Any]] = None,
+    last_state: Optional[Dict[str, Any]] = None,
+    rules: Optional[Dict[str, Any]] = None,
 ) -> List[Dict[str, str]]:
     """
-    Detect high-signal, deduplicated alert events across active IPOs:
-      - QIB crosses 10x
-      - Closing in <= 90 minutes (4:15 PM apply cutoff reminder)
-      - GMP drop >= 20%
-      - Allotment goes Live
+    Detect high-signal, state-diffed, deduplicated alert events:
+      1. New Mainboard/SME IPO opened
+      2. Day-3 3:30 PM IST closing / UPI mandate cutoff reminder
+      3. QIB or GMP spike (or sharp GMP drop) beyond threshold
+      4. Allotment / refund status transition
+      5. Pipeline or AI failure (`ai_status == "failed"` or `gmp == 0 rows`)
     """
+    cfg = rules or _load_alert_rules()
     now = (now_ist or datetime.now(IST)).astimezone(IST)
     today_tag = now.strftime("%Y-%m-%d")
     seen = set(sent_alerts or [])
+    prev_ipos = (last_state or {}).get("ipos") or {}
     events: List[Dict[str, str]] = []
+
+    qib_thr = float(cfg.get("qib_spike_threshold") or 10.0)
+    gmp_spike_thr = float(cfg.get("gmp_spike_pct_threshold") or 15.0)
+    gmp_drop_thr = float(cfg.get("gmp_drop_pct_threshold") or -20.0)
+    closing_mins = int(cfg.get("closing_reminder_minutes") or 90)
+    cutoff_mins = _parse_hhmm_to_minutes(str(cfg.get("closing_cutoff_ist") or "15:30"))
 
     for ipo in ipos:
         name = str(ipo.get("name") or "").strip()
         if not name:
             continue
         slug = name.lower().replace(" ", "-")
+        board = "SME" if ipo.get("is_sme") else "Mainboard"
+        stage = str(ipo.get("lifecycle_stage") or "")
+        prev = prev_ipos.get(name.lower()) or {}
 
-        # 1. QIB crossed 10x
-        qib = float(ipo.get("sub_qib") or 0.0)
-        key_qib = f"{today_tag}:qib10:{slug}"
-        if qib >= 10.0 and key_qib not in seen:
+        # 1. New Mainboard/SME IPO opened
+        key_open = f"{today_tag}:opened:{slug}"
+        if stage in ("open", "closing_today") and prev.get("stage") not in ("open", "closing_today") and key_open not in seen:
             events.append({
-                "key": key_qib,
-                "title": f"QIB Surge: {name} ({qib:.2f}x)",
-                "message": f"Institutional QIB crossed 10x ({qib:.2f}x). GMP: {ipo.get('gmp_text', 'N/A')} | Verdict: {ipo.get('verdict', '')}",
+                "key": key_open,
+                "type": "new_open",
+                "title": f"New {board} IPO Open: {name}",
+                "message": f"Lot: {ipo.get('lot_cost', 'N/A')} | GMP: {ipo.get('gmp_text', 'N/A')} | Verdict: {ipo.get('verdict', '')}",
             })
 
-        # 2. Closing in <= 90 minutes
+        # 2. QIB spike beyond threshold
+        qib = float(ipo.get("sub_qib") or 0.0)
+        key_qib = f"{today_tag}:qib10:{slug}"
+        if qib >= qib_thr and not prev.get("qib_ge_10") and key_qib not in seen:
+            events.append({
+                "key": key_qib,
+                "type": "qib_spike",
+                "title": f"QIB Surge: {name} ({qib:.2f}x)",
+                "message": f"Institutional QIB crossed {qib_thr:.0f}x ({qib:.2f}x). GMP: {ipo.get('gmp_text', 'N/A')} | Verdict: {ipo.get('verdict', '')}",
+            })
+
+        # 3. Day-3 3:30 PM IST closing / UPI mandate cutoff reminder
         cd_iso = ipo.get("countdown_target")
         if cd_iso:
             try:
@@ -49,38 +166,80 @@ def detect_alert_events(
                 if close_dt.tzinfo is None:
                     close_dt = close_dt.replace(tzinfo=IST)
                 mins_left = (close_dt - now).total_seconds() / 60.0
+                now_mins = now.hour * 60 + now.minute
+                in_cutoff_window = (0 < mins_left <= closing_mins) or (
+                    close_dt.date() == now.date() and cutoff_mins is not None and cutoff_mins <= now_mins < cutoff_mins + 90
+                )
                 key_close = f"{today_tag}:closing:{slug}"
-                if 0 < mins_left <= 90 and key_close not in seen:
+                if in_cutoff_window and key_close not in seen:
                     msg = (
-                        "New apply cutoff (~4:15 PM) passed — approve UPI mandate before 5:00 PM IST!"
-                        if mins_left <= 45
-                        else f"Closes in ~{int(mins_left)} min. Apply before ~4:15 PM IST; approve UPI mandate by 5:00 PM."
+                        "Day-3 3:30 PM+ IST window — broker apply cutoff (~4:15 PM) approaching/passed; approve UPI mandate before 5:00 PM IST!"
+                        if mins_left <= 90
+                        else f"Closes today (~{int(max(mins_left, 0))} min left). Apply before ~4:15 PM IST; approve UPI mandate by 5:00 PM."
                     )
                     events.append({
                         "key": key_close,
-                        "title": f"Closing Soon: {name}",
+                        "type": "closing_cutoff",
+                        "title": f"Day-3 Cutoff Reminder: {name}",
                         "message": msg,
                     })
             except ValueError:
                 pass
 
-        # 3. Sharp GMP drop (<= -20%)
+        # 4. GMP spike or sharp drop
         delta_gmp = ipo.get("delta_gmp_pct")
-        key_gmp = f"{today_tag}:gmpdrop:{slug}"
-        if delta_gmp is not None and float(delta_gmp) <= -20.0 and key_gmp not in seen:
-            events.append({
-                "key": key_gmp,
-                "title": f"GMP Drop Alert: {name} ({delta_gmp:+.1f}%)",
-                "message": f"GMP dropped sharply. Current: {ipo.get('gmp_text', 'N/A')} | Score: {ipo.get('score_out_of_5', '')}",
-            })
+        if delta_gmp is not None:
+            dg = float(delta_gmp)
+            key_gmp_spike = f"{today_tag}:gmpspike:{slug}"
+            key_gmp_drop = f"{today_tag}:gmpdrop:{slug}"
+            if dg >= gmp_spike_thr and key_gmp_spike not in seen:
+                events.append({
+                    "key": key_gmp_spike,
+                    "type": "gmp_spike",
+                    "title": f"GMP Spike: {name} ({dg:+.1f}%)",
+                    "message": f"GMP surged. Current: {ipo.get('gmp_text', 'N/A')} | Score: {ipo.get('score_out_of_5', '')}",
+                })
+            elif dg <= gmp_drop_thr and key_gmp_drop not in seen:
+                events.append({
+                    "key": key_gmp_drop,
+                    "type": "gmp_drop",
+                    "title": f"GMP Drop Alert: {name} ({dg:+.1f}%)",
+                    "message": f"GMP dropped sharply. Current: {ipo.get('gmp_text', 'N/A')} | Score: {ipo.get('score_out_of_5', '')}",
+                })
 
-        # 4. Allotment Live
+        # 5. Allotment / refund status transition
+        allot_status = str(ipo.get("allotment_status") or "")
         key_allot = f"{today_tag}:allot:{slug}"
-        if ipo.get("allotment_status") == "Live" and key_allot not in seen:
+        if allot_status == "Live" and prev.get("allot") != "Live" and key_allot not in seen:
             events.append({
                 "key": key_allot,
+                "type": "allotment_live",
                 "title": f"Allotment Live: {name}",
-                "message": f"Check registrar ({ipo.get('registrar') or 'TBD'}): {ipo.get('allotment_url') or 'See AllotHub'}",
+                "message": f"Check registrar ({ipo.get('registrar') or 'TBD'}): {ipo.get('allotment_url') or 'See AllotHub'} | Refund: {ipo.get('refund_date') or 'TBD'}",
+            })
+
+    # 6. Pipeline / AI failure alerts
+    m = meta or {}
+    ai_status = str(m.get("ai_status") or "")
+    if cfg.get("alert_on_pipeline_failure", True) and ai_status in ("failed", "error"):
+        key_ai = f"{today_tag}:ai_failed"
+        if (last_state or {}).get("ai_status") != ai_status and key_ai not in seen:
+            events.append({
+                "key": key_ai,
+                "type": "pipeline_failure",
+                "title": "IPO Desk AI Status: FAILED",
+                "message": f"All AI providers failed; deterministic scoring remains live. Reason: {str(m.get('ai_last_reason') or '')[:140]}",
+            })
+
+    sh = m.get("sources_health") or {}
+    if cfg.get("alert_on_zero_gmp", True) and "gmp" in sh and int((sh.get("gmp") or {}).get("count") or 0) == 0:
+        key_gmp_zero = f"{today_tag}:gmp_zero_rows"
+        if not (last_state or {}).get("gmp_zero") and key_gmp_zero not in seen:
+            events.append({
+                "key": key_gmp_zero,
+                "type": "pipeline_failure",
+                "title": "IPO Desk Feed Warning: gmp = 0 rows",
+                "message": "GMP feed returned 0 rows (partial sync). Existing persisted data was kept non-destructively.",
             })
 
     return events
@@ -106,24 +265,105 @@ def send_ntfy_alert(topic: str, title: str, message: str, timeout: int = 6) -> b
         return False
 
 
+def send_telegram_alert(bot_token: str, chat_id: str, title: str, message: str, timeout: int = 6) -> bool:
+    """Send a notification via Telegram Bot API."""
+    token = (bot_token or "").strip()
+    cid = (chat_id or "").strip()
+    if not token or not cid:
+        return False
+    url = f"https://api.telegram.org/bot{token}/sendMessage"
+    payload = {"chat_id": cid, "text": f"{title}\n{message}"}
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return 200 <= resp.status < 300
+    except Exception as exc:
+        logger.warning("Telegram alert failed for %s: %s", title, exc)
+        return False
+
+
+def send_webhook_alert(webhook_url: str, title: str, message: str, kind: str = "discord", timeout: int = 6) -> bool:
+    """Send a notification to a Discord or Slack webhook URL."""
+    url = (webhook_url or "").strip()
+    if not url:
+        return False
+    text = f"**{title}**\n{message}" if kind == "discord" else f"*{title}*\n{message}"
+    payload = {"content": text} if kind == "discord" else {"text": text}
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return 200 <= resp.status < 300
+    except Exception as exc:
+        logger.warning("%s webhook alert failed for %s: %s", kind, title, exc)
+        return False
+
+
 def dispatch_alerts(
     ipos: List[Dict[str, Any]],
     meta: Dict[str, Any],
     now_ist: Optional[datetime] = None,
 ) -> List[str]:
-    """Detect and send pending alerts if NTFY_TOPIC env var is set. Updates meta['sent_alerts']."""
-    topic = os.getenv("NTFY_TOPIC", "").strip()
-    if not topic:
+    """
+    Detect state-diffed alerts and dispatch to any configured env/secret channels
+    (ntfy.sh, Telegram, Discord, Slack). Persists `last_alerted_state` and `sent_alerts`.
+    """
+    ntfy_topic = os.getenv("NTFY_TOPIC", "").strip()
+    tg_token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+    tg_chat = os.getenv("TELEGRAM_CHAT_ID", "").strip()
+    discord_url = os.getenv("DISCORD_WEBHOOK_URL", "").strip()
+    slack_url = os.getenv("SLACK_WEBHOOK_URL", "").strip()
+
+    has_channel = bool(ntfy_topic or (tg_token and tg_chat) or discord_url or slack_url)
+    cfg = _load_alert_rules()
+    quiet_range = os.getenv("ALERT_QUIET_HOURS_IST", "").strip() or str(cfg.get("default_quiet_hours_ist") or "")
+    current_state = compute_alert_state_snapshot(ipos, meta=meta)
+    prev_state = meta.get("last_alerted_state") if isinstance(meta.get("last_alerted_state"), dict) else None
+
+    if not has_channel:
+        meta["last_alerted_state"] = current_state
+        meta["last_alerted_state_hash"] = _snapshot_hash(current_state)
+        return []
+
+    if is_quiet_hours_ist(now_ist=now_ist, quiet_range=quiet_range):
+        logger.info("Alerts suppressed during IST quiet hours (%s).", quiet_range)
         return []
 
     sent = list(meta.get("sent_alerts") or [])
-    events = detect_alert_events(ipos, sent, now_ist=now_ist)
+    events = detect_alert_events(
+        ipos,
+        sent,
+        now_ist=now_ist,
+        meta=meta,
+        last_state=prev_state,
+        rules=cfg,
+    )
     dispatched_keys: List[str] = []
 
     for ev in events:
-        if send_ntfy_alert(topic, ev["title"], ev["message"]):
+        delivered = False
+        if ntfy_topic:
+            delivered = send_ntfy_alert(ntfy_topic, ev["title"], ev["message"]) or delivered
+        if tg_token and tg_chat:
+            delivered = send_telegram_alert(tg_token, tg_chat, ev["title"], ev["message"]) or delivered
+        if discord_url:
+            delivered = send_webhook_alert(discord_url, ev["title"], ev["message"], kind="discord") or delivered
+        if slack_url:
+            delivered = send_webhook_alert(slack_url, ev["title"], ev["message"], kind="slack") or delivered
+        if delivered:
             sent.append(ev["key"])
             dispatched_keys.append(ev["key"])
 
     meta["sent_alerts"] = sent[-200:]
+    meta["last_alerted_state"] = current_state
+    meta["last_alerted_state_hash"] = _snapshot_hash(current_state)
     return dispatched_keys
