@@ -53,7 +53,7 @@
             <span id="theme-icon">🌙</span> <span id="theme-text">Dark</span>
           </button>
           <button type="button" onclick="openHealthModal()" class="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2 text-xs text-left hover:border-emerald-400 transition cursor-pointer">
-            <div class="text-[10px] text-slate-500">Last Sync (IST)</div>
+            <div class="text-[10px] text-slate-500 flex items-center justify-between gap-2"><span>Last Sync (IST)</span><span id="freshness-pill" class="font-bold"></span></div>
             <div id="updated-at" class="font-bold text-slate-800 dark:text-slate-200">Loading...</div>
           </button>
         </div>
@@ -124,7 +124,9 @@
           <button type="button" onclick="setFilter('green')" id="btn-green" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 border border-slate-300 dark:border-slate-700 cursor-pointer">Apply</button>
           <button type="button" onclick="setFilter('amber')" id="btn-amber" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 text-amber-600 dark:text-amber-400 border border-slate-300 dark:border-slate-700 cursor-pointer">Wait / Watch</button>
           <button type="button" onclick="setFilter('red')" id="btn-red" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 text-rose-600 dark:text-rose-400 border border-slate-300 dark:border-slate-700 cursor-pointer">Skip</button>
+          <button type="button" onclick="setFilter('institutional')" id="btn-institutional" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 border border-slate-300 dark:border-slate-700 cursor-pointer">🏦 QIB ≥10x</button>
           <button type="button" onclick="setFilter('tracked')" id="btn-tracked" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 text-sky-600 dark:text-sky-400 border border-slate-300 dark:border-slate-700 cursor-pointer">⭐ Tracked</button>
+          <button type="button" onclick="exportIposCsv()" class="ml-auto px-3 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 hover:border-emerald-400 cursor-pointer">📥 CSV</button>
         </div>
       </div>
 
@@ -193,8 +195,19 @@
     <section id="tab-track" class="tab-panel hidden space-y-4">
       <div id="track-stats" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
       <div class="glass-card rounded-2xl p-5">
-        <h2 class="text-base font-bold mb-1">Recent Listing Gain Tracker (Frozen Pre-Listing Verdicts)</h2>
-        <p class="text-xs text-slate-500 mb-4">GMP → Listing → Current CMP, % change vs listing, and verdict accuracy.</p>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-base font-bold mb-0.5">Recent Listing Gain Tracker (Frozen Pre-Listing Verdicts)</h2>
+            <p class="text-xs text-slate-500">GMP → Listing → Current CMP, % change vs listing, and verdict accuracy.</p>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="setTrackFilter('all')" id="tr-all" class="tr-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-500 text-slate-950 cursor-pointer">All</button>
+            <button type="button" onclick="setTrackFilter('hits')" id="tr-hits" class="tr-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 cursor-pointer">Hits</button>
+            <button type="button" onclick="setTrackFilter('misses')" id="tr-misses" class="tr-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 cursor-pointer">Misses</button>
+            <button type="button" onclick="setTrackFilter('apply')" id="tr-apply" class="tr-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 cursor-pointer">Apply</button>
+            <button type="button" onclick="setTrackFilter('skip')" id="tr-skip" class="tr-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 cursor-pointer">Skip</button>
+          </div>
+        </div>
         <div id="recent-listings" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
       </div>
     </section>
@@ -262,6 +275,7 @@
     let activeTab = 'live';
     let activeFilter = 'all';
     let activeBoard = 'all';
+    let activeTrackFilter = 'all';
     let currentMetric = 'qib';
     let trendChartInstance = null;
     let userBudget = 50000;
@@ -767,6 +781,7 @@
         if (activeFilter === 'green') return ipo.badge_color === 'green';
         if (activeFilter === 'amber') return ipo.badge_color === 'amber';
         if (activeFilter === 'red') return ipo.badge_color === 'red';
+        if (activeFilter === 'institutional') return Number(ipo.sub_qib || 0) >= 10;
         if (activeFilter === 'tracked') return trackedIpos.includes(ipo.name);
         return true;
       };
@@ -859,6 +874,65 @@
       return { label: v || 'Reviewed', cls: 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700' };
     }
 
+    function setTrackFilter(f) {
+      activeTrackFilter = f;
+      document.querySelectorAll('.tr-btn').forEach(b => {
+        b.className = 'tr-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 cursor-pointer';
+      });
+      const act = document.getElementById(`tr-${f}`);
+      if (act) act.className = 'tr-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-500 text-slate-950 cursor-pointer';
+      renderTrackRecord();
+    }
+
+    function exportIposCsv() {
+      const ipos = dashboardData?.ipos || [];
+      if (!ipos.length) return showToast('No IPOs to export');
+      const cols = ['name','is_sme','lifecycle_stage','verdict','score_out_of_5','issue_size','price_band','lot_cost_num','shares','sub_total','sub_qib','sub_nii','sub_retail','gmp_text','ev_per_pan','allotment_date','listing_date','registrar'];
+      const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const lines = [cols.join(','), ...ipos.map(i => cols.map(c => esc(i[c])).join(','))];
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'ipo_desk_export.csv';
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast(`Exported ${ipos.length} IPO(s) to CSV`);
+    }
+
+    function downloadIcsReminder(ipo) {
+      const dStr = String(ipo.listing_date || '').replace(/\s+/g, ' ').trim();
+      const dt = Date.parse(dStr);
+      if (!Number.isFinite(dt)) return showToast('Listing date TBD — cannot create reminder yet');
+      const d = new Date(dt);
+      const ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+      const ics = [
+        'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//IPO Desk//EN', 'BEGIN:VEVENT',
+        `UID:${Date.now()}@ipodesk`, `DTSTART:${ymd}T041500Z`, `DTEND:${ymd}T050000Z`,
+        `SUMMARY:${ipo.name} IPO Listing Day`,
+        `DESCRIPTION:${ipo.verdict} (${ipo.score_out_of_5 || ''}) | GMP: ${ipo.gmp_text || ''} | Circuit: ${ipo.max_day1_move || ''}`,
+        'END:VEVENT', 'END:VCALENDAR'
+      ].join('\r\n');
+      const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${ipo.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-listing.ics`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast(`Calendar reminder saved for ${ipo.name}`);
+    }
+
+    function updateFreshnessPill(tsStr) {
+      const pill = document.getElementById('freshness-pill');
+      if (!pill || !tsStr) return;
+      const cleaned = String(tsStr).replace(/\s*IST$/i, '') + ' GMT+0530';
+      const ms = Date.parse(cleaned);
+      if (!Number.isFinite(ms)) return;
+      const mins = Math.max(0, Math.round((Date.now() - ms) / 60000));
+      if (mins <= 25) { pill.textContent = `${mins}m ago`; pill.className = 'font-bold text-emerald-500'; }
+      else if (mins <= 60) { pill.textContent = `${mins}m ago`; pill.className = 'font-bold text-amber-500'; }
+      else { pill.textContent = `${Math.round(mins / 60)}h ago`; pill.className = 'font-bold text-rose-500'; }
+    }
+
     function renderTrackRecord() {
       const tr = dashboardData?.summary?.track_record || { total: 0, hits: 0, hit_rate_pct: 0, avg_apply_gain_pct: 0, avg_skip_gain_pct: 0 };
       document.getElementById('track-stats').innerHTML = `
@@ -868,7 +942,15 @@
         <div class="glass-card rounded-2xl p-4"><div class="text-[10px] text-slate-500 uppercase">Avg Skip Gain</div><div class="text-xl font-black">${tr.avg_skip_gain_pct >= 0 ? '+' : ''}${tr.avg_skip_gain_pct}%</div></div>
       `;
       const container = document.getElementById('recent-listings');
-      const listings = dashboardData?.recent_listings || [];
+      const allListings = dashboardData?.recent_listings || [];
+      const listings = allListings.filter(r => {
+        const v = String(r.previous_verdict || '').toUpperCase();
+        if (activeTrackFilter === 'hits') return Boolean(r.good);
+        if (activeTrackFilter === 'misses') return !r.good;
+        if (activeTrackFilter === 'apply') return v.includes('APPLY');
+        if (activeTrackFilter === 'skip') return v.includes('SKIP');
+        return true;
+      });
       container.innerHTML = listings.map(r => {
         const lp = parseNum(r.listing_price), cp = parseNum(r.current_price);
         const vsList = (lp > 0 && cp > 0) ? (((cp - lp) / lp) * 100).toFixed(1) : null;
@@ -1049,6 +1131,7 @@
               ${rhpUrl ? `<a href="${escapeHtml(rhpUrl)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-bold">RHP ↗</a>` : ''}
               <button type="button" id="modal-log-app" class="px-3 py-1.5 rounded-xl bg-sky-500/20 border border-sky-500/30 text-sky-700 dark:text-sky-300 font-bold cursor-pointer">💼 Log Application</button>
               <button type="button" id="modal-share-card" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 font-bold cursor-pointer">📲 Share Card</button>
+              <button type="button" id="modal-ics-btn" class="px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-500/30 text-amber-700 dark:text-amber-300 font-bold cursor-pointer">📅 Calendar</button>
               <button type="button" id="modal-ask-ai" class="px-3 py-1.5 rounded-xl bg-indigo-500/20 border border-indigo-500/30 text-indigo-700 dark:text-indigo-300 font-bold cursor-pointer">🤖 Ask AI Prompt</button>
               <button type="button" id="modal-copy-name" class="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-bold cursor-pointer">📋 Copy Name</button>
             </div>
@@ -1056,6 +1139,7 @@
         </div>
       `;
       document.getElementById('modal-log-app').onclick = () => addApplication(ipo);
+      document.getElementById('modal-ics-btn').onclick = () => downloadIcsReminder(ipo);
       document.getElementById('modal-share-card').onclick = () => {
         const cardText = [
           `📊 *${ipo.name}* (${ipo.is_sme ? 'SME' : 'Mainboard'})`,
@@ -1205,6 +1289,7 @@
         if (trRes && trRes.ok) trackRecordData = await trRes.json();
 
         document.getElementById('updated-at').textContent = dashboardData.last_updated_ist || 'Unknown';
+        updateFreshnessPill(dashboardData.last_updated_ist);
         updateSyncBanner(dashboardData, swHeader);
         renderListingDayBanner();
         renderSummaryStrip();
@@ -1247,7 +1332,14 @@
     });
 
     window.addEventListener('keydown', (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); document.getElementById('search-input')?.focus(); }
+      const tag = (e.target && e.target.tagName) || '';
+      const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); document.getElementById('search-input')?.focus(); return; }
+      if (!typing && e.key === '/') { e.preventDefault(); document.getElementById('search-input')?.focus(); return; }
+      if (!typing && ['1','2','3','4','5','6'].includes(e.key)) {
+        const tabs = ['live','upcoming','allothub','track','compare','apps'];
+        switchTab(tabs[parseInt(e.key, 10) - 1]);
+      }
       if (e.key === 'Escape') { closeModal(); closeHealthModal(); hideTermTooltip(); }
     });
   </script>

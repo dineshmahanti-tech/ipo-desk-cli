@@ -1,4 +1,5 @@
 import argparse
+import csv
 import json
 import sys
 from pathlib import Path
@@ -7,6 +8,7 @@ from typing import Any, Dict, List
 from src.validators import validate_ipo_invariants
 
 DATA_PATH = Path("docs/data.json")
+BRIEFING_PATH = Path("docs/briefing.json")
 JSON_FILES = [
     Path("docs/data.json"),
     Path("docs/history.json"),
@@ -117,20 +119,54 @@ def cmd_doctor(paths: List[Path] | None = None) -> int:
     return 0
 
 
+def cmd_briefing(path: Path = BRIEFING_PATH) -> int:
+    if not path.exists():
+        print("No docs/briefing.json found yet.")
+        return 1
+    b = json.loads(path.read_text(encoding="utf-8"))
+    print(f"{b.get('headline', 'IPO Briefing')} ({b.get('generated_at_ist', '')})")
+    print("-" * 64)
+    for bullet in b.get("bullets") or []:
+        print(f"  • {bullet}")
+    return 0
+
+
+def cmd_export_csv(data: Dict[str, Any], out_path: Path) -> int:
+    cols = [
+        "name", "is_sme", "lifecycle_stage", "verdict", "score_out_of_5",
+        "issue_size", "price_band", "lot_cost_num", "shares", "max_day1_move",
+        "sub_total", "sub_qib", "sub_nii", "sub_retail", "gmp_text", "gmp_pct",
+        "ev_per_pan", "allotment_date", "listing_date", "registrar", "data_confidence",
+    ]
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    with out_path.open("w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=cols)
+        writer.writeheader()
+        for ipo in data.get("ipos", []):
+            writer.writerow({c: ipo.get(c, "") for c in cols})
+    print(f"Exported {len(data.get('ipos', []))} IPO(s) to {out_path}")
+    return 0
+
+
 def main(argv: List[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="ipo-desk-cli", description="Indian Mainboard & SME IPO research CLI")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("status", help="Show active IPO table")
+    sub.add_parser("briefing", help="Show latest daily IPO briefing")
     ev_p = sub.add_parser("ev", help="Optimize lot allocation across budget & PANs")
     ev_p.add_argument("--budget", type=int, default=50000)
     ev_p.add_argument("--pans", type=int, default=1)
     cmp_p = sub.add_parser("compare", help="Compare 2+ IPOs side-by-side")
     cmp_p.add_argument("names", nargs="+")
+    exp_p = sub.add_parser("export", help="Export IPOs to CSV")
+    exp_p.add_argument("--csv", dest="csv_path", default="ipo_export.csv")
     sub.add_parser("doctor", help="Validate JSON integrity & financial invariants")
 
     args = parser.parse_args(argv)
     if args.command == "doctor":
         return cmd_doctor()
+    if args.command == "briefing":
+        return cmd_briefing()
     data = _load_data()
     if args.command == "status":
         return cmd_status(data)
@@ -138,6 +174,8 @@ def main(argv: List[str] | None = None) -> int:
         return cmd_ev(data, args.budget, args.pans)
     if args.command == "compare":
         return cmd_compare(data, args.names)
+    if args.command == "export":
+        return cmd_export_csv(data, Path(args.csv_path))
     return 1
 
 

@@ -19,6 +19,7 @@ from src.ev import (
     compute_track_record_summary,
     compute_velocity_deltas,
 )
+from src.history_ops import compact_history
 from src.ingest import fetch_multi_source_bundle, validate_dashboard_schema
 from src.investor_intel import (
     compute_anchor_lockin_dates,
@@ -127,6 +128,7 @@ class IpoEntry(BaseModel):
     sentiment_data: Dict[str, Any] = Field(default_factory=dict)
     score_out_of_5: str = "0.0/5"
     score_num: float = 0.0
+    confidence_reason: str = ""
     breakdown: Dict[str, float] = Field(default_factory=dict)
     exit_guidance: str = ""
     ai_bull_case: Optional[str] = None
@@ -353,9 +355,8 @@ def append_history(payload: DashboardPayload, history_path: Path = HISTORY_PATH)
     else:
         history.append(snapshot)
 
-    history = history[-500:]
-    history_path.parent.mkdir(parents=True, exist_ok=True)
-    history_path.write_text(json.dumps(history, indent=2, ensure_ascii=False), encoding="utf-8")
+    history = compact_history(history, max_entries=250)
+    atomic_write_json(history_path, history)
 
 
 def sync_track_record(
@@ -531,6 +532,7 @@ def main() -> int:
                 eval_res = evaluate_ipo(metrics, rules=rules)
                 ipo["score_out_of_5"] = eval_res["score"]
                 ipo["score_num"] = eval_res["score_num"]
+                ipo["confidence_reason"] = eval_res.get("confidence_reason", "")
                 ipo["breakdown"] = eval_res["breakdown"]
                 ipo["exit_guidance"] = eval_res["exit_guidance"]
                 if not ipo.get("verdict_locked", False):

@@ -3,7 +3,7 @@
 ![Live Dashboard](https://img.shields.io/badge/Dashboard-Live-10b981?style=flat-square&logo=githubpages&logoColor=white)
 ![Market Scope](https://img.shields.io/badge/Scope-Indian%20Mainboard%20%26%20SME%20IPOs-0ea5e9?style=flat-square)
 ![Automation](https://img.shields.io/badge/Sync-GitHub%20Actions%20(15%20min%2024%2F7)-6366f1?style=flat-square&logo=githubactions&logoColor=white)
-![Tests](https://img.shields.io/badge/Tests-45%20Passing-10b981?style=flat-square)
+![Tests](https://img.shields.io/badge/Tests-60%20Passing-10b981?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-slate?style=flat-square)
 
 Automated, zero-cost research engine, terminal CLI, and live PWA dashboard for evaluating **Indian Mainboard & SME IPOs** with multi-source verification, financial invariant guardrails, atomic rollbacks, Expected Value (EV) math, optional 30-minute free AI commentary, and free mobile push alerts.

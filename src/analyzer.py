@@ -173,6 +173,22 @@ def evaluate_ipo(
         else:
             verdict, badge_color = "WAIT / SKIP", "amber"
 
+    confidence_parts: List[str] = []
+    if ipo.qib_subscription >= min_qib_strong:
+        confidence_parts.append("Strong QIB")
+    else:
+        confidence_parts.append("Low QIB")
+    if gmp_pct >= min_gmp_apply:
+        confidence_parts.append("healthy GMP")
+    elif gmp_pct <= 0:
+        confidence_parts.append("flat GMP")
+    else:
+        confidence_parts.append("thin GMP")
+    if not is_sme and 0 < ipo.issue_size_cr < small_cap_cr:
+        confidence_parts.append("5% circuit")
+    if ipo.ofs_pct >= 100:
+        confidence_parts.append("100% OFS")
+
     return {
         "name": ipo.name,
         "board": board.upper(),
@@ -183,6 +199,7 @@ def evaluate_ipo(
         "score_num": score_num,
         "verdict": verdict,
         "badge_color": badge_color,
+        "confidence_reason": " + ".join(confidence_parts),
         "reasons": reasons,
         "exit_guidance": _build_exit_guidance(board, gmp_pct, ipo.ofs_pct, ipo.issue_size_cr, small_cap_cr),
         "breakdown": breakdown,
