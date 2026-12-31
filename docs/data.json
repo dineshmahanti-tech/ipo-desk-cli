@@ -1,6 +1,6 @@
 {
   "schema_version": "2.0",
-  "last_updated_ist": "31 Dec 2026, 01:36 PM IST",
+  "last_updated_ist": "31 Dec 2026, 02:01 PM IST",
   "status": "live",
   "fetch_status": "ok",
   "source_url": "https://ipoji.com/ipo-subscription-status",
@@ -90,13 +90,13 @@
     }
   ],
   "agent_meta": {
-    "last_run_ist": "31 Dec 2026, 01:36 PM IST",
+    "last_run_ist": "31 Dec 2026, 02:01 PM IST",
     "state_hash": "f1340cd0f4816ad2",
     "changed": false,
     "change_reasons": [],
     "budget_cap": 4,
     "calls_used": 0,
-    "tokens_saved_runs": 2,
+    "tokens_saved_runs": 3,
     "provider_used": "gemini:gemini-3.1-flash-lite",
     "model_used": "gemini-3.1-flash-lite",
     "ai_status": "skipped_unchanged",
@@ -162,6 +162,12 @@
       "gmp_spread_warning": "",
       "gmp_profit": "~₹141 / lot",
       "gmp_warning": "Very low extra profit right now. Wait for big buyers today.",
+      "gmp_spread_rs": 0.0,
+      "field_freshness": {
+        "subscription": "31 Dec 2026, 02:01 PM IST",
+        "gmp": "31 Dec 2026, 02:01 PM IST",
+        "calendar": "31 Dec 2026, 02:01 PM IST"
+      },
       "pros": [
         "Last 6 months profit (₹44.2 Cr) already beat full year 2026 (₹28.9 Cr)",
         "Strong funds already bought shares at ₹106 before IPO",
@@ -176,35 +182,22 @@
       "data_warnings": [],
       "data_confidence": "medium",
       "source_conflicts": [],
-      "crowd_mood": "Cautious (3 mentions)",
+      "crowd_mood": "Neutral (0 mentions)",
       "sentiment_data": {
-        "mood": "Cautious",
-        "mentions": 3,
-        "sources": [
-          {
-            "title": "Oswal Cables Ltd IPO - Date, Price, GMP, Details - Value Research",
-            "url": "https://news.google.com/rss/articles/CBMickFVX3lxTE9sQ2J4R09YemNnZUM3bzg0aEZtZGJUeExHbnRfUWh1WXdGaVN2SF9EM3RwUXc3eW1Yak54TWZzcDlpUWRyVzRVcTdBbkxkMENkX3hzR0hQNlNFZGtQQ1MxY082RmJBbkRvb2dQalhsX1IzZw?oc=5"
-          },
-          {
-            "title": "Oswal Cables IPO Price Band Rs 100-106: Dates, Lot Size, GMP, Review - Univest",
-            "url": "https://news.google.com/rss/articles/CBMi4wFBVV95cUxNYzd4TXZQUFhLVFh6M0tKQlZiU19RcnRFTjN2Q0x6WWVGRlF0anU3aWFpNlNNa3ZhUXhtb3hadUR6R0l1Sl9mRGdJdG1TVjQtZjNacmRfSVBVZW1QSlpPSGR4TjNOQU5lMHo3RXhQb05vY2c2WFJZQXhNVTRlcWhrNGdxeUxwWTZza2dlOGZCeW9DeXRSN0NMWnJySmNNU3lVc21sWlBsbEFheUJoNmFseWdGZWJWcG90QUtNdEFrcHlva3F4SWlORlNXcGgxcWVvanhQQXJETG04NkZOZ19iLVRFaw?oc=5"
-          },
-          {
-            "title": "Oswal Cables IPO Day 2: Subscription Status, Price Band Rs 100 to Rs 106, Lot Size, Financials and Risks - Univest",
-            "url": "https://news.google.com/rss/articles/CBMi6gFBVV95cUxOZWphaFRZN2pQLWdvUHJ0N3pEdElpNHYzcVZhUm1uQkRlN2dhbnhNbWxNMWR5SzREWFppTWNYUVFCbnlFcHRPQ2tZOU03UUk3b2JXQ1JNY016dDkxdTJVOWpZdWJYVVRoVlp6d2RwNGMwRTUxenNKWTZuazg2ZEwzdWJzRUJNRGlMMXNSd3l5LUcySWg5YlNiRjJVVUFCc1AxZUlTMjJwQ19GRHJwZ2VkbkZrMnBuR2JvMFdFcXRXcVJMTk54UFh4d1J1bDF3RzZvNGV6U3RFUlhzVWJsbkpHUS03QnJUanZ2Rmc?oc=5"
-          }
-        ],
-        "summary": "Discussions highlight valuation concerns or sluggish grey market momentum."
+        "mood": "Neutral",
+        "mentions": 0,
+        "sources": [],
+        "summary": "No recent chatter found — awaiting broader market discussion."
       },
-      "score_out_of_5": "2.3/5",
-      "score_num": 2.3,
+      "score_out_of_5": "2.6/5",
+      "score_num": 2.6,
       "confidence_reason": "Low QIB + thin GMP",
       "breakdown": {
         "gmp": 0.04,
         "qib": 0.15,
         "nii": 0.97,
         "retail": 1.0,
-        "sentiment": 0.15
+        "sentiment": 0.45
       },
       "exit_guidance": "Thin/flat listing buffer: prioritize capital protection and exit quickly if below issue price.",
       "ai_bull_case": "Decent QIB participation suggests institutional interest in the cable manufacturing sector.",
@@ -251,9 +244,27 @@
         "fetched_at_ist": "31 Dec 2026, 12:30 PM IST",
         "fetched_at_iso": "2026-12-31T12:30:18.647014+05:30"
       },
+      "cognitive_analysis": {
+        "bull_thesis": [
+          "Healthy 69% fresh issue capital supports business growth."
+        ],
+        "bear_thesis": [
+          "Flat/weak GMP leaves minimal margin of safety after charges."
+        ],
+        "decision_judge": {
+          "verdict": "WAIT_FOR_DATA",
+          "conviction_pct": 55,
+          "reasoning_narrative": "Weighs QIB (1.5x), GMP (+0.9%), and 69% fresh / 31% OFS capital mix.",
+          "what_would_change_my_mind": "Sharp GMP reversal or muted final-day institutional participation.",
+          "missing_evidence": []
+        },
+        "lessons_applied": "Past accuracy 75.0% (APPLY 100.0%), avg GMP error ±4.2%.",
+        "provider_used": "deterministic",
+        "generated_at_ist": "31 Dec 2026, 02:01 PM IST"
+      },
       "qib_velocity_per_hr": 0.04,
       "is_late_surge": false,
-      "fetched_at_ist": "31 Dec 2026, 01:36 PM IST",
+      "fetched_at_ist": "31 Dec 2026, 02:01 PM IST",
       "source_url": "https://ipoji.com/ipo-subscription-status",
       "fetch_status": "ok"
     },
@@ -314,6 +325,12 @@
       "gmp_spread_warning": "",
       "gmp_profit": "~₹98 / lot",
       "gmp_warning": "Falling from ₹18 down to ₹4 — risk is higher than reward.",
+      "gmp_spread_rs": 0.0,
+      "field_freshness": {
+        "subscription": "31 Dec 2026, 02:01 PM IST",
+        "gmp": "31 Dec 2026, 02:01 PM IST",
+        "calendar": "31 Dec 2026, 02:01 PM IST"
+      },
       "pros": [
         "Profit grew steadily from ₹35 Cr to ₹70 Cr (2024 to 2026)",
         "Rich private buyers (HNIs) are bidding heavily (9.1x)"
@@ -329,35 +346,22 @@
       "data_warnings": [],
       "data_confidence": "medium",
       "source_conflicts": [],
-      "crowd_mood": "Cautious (3 mentions)",
+      "crowd_mood": "Neutral (0 mentions)",
       "sentiment_data": {
-        "mood": "Cautious",
-        "mentions": 3,
-        "sources": [
-          {
-            "title": "Transline Technologies IPO Day 2: Subscription Status, Price Band Rs 252 to Rs 265, Lot Size, Financials and Risks - Univest",
-            "url": "https://news.google.com/rss/articles/CBMi9gFBVV95cUxQYXlFZWgxZEU5VzlmdUYyS3h5TjZKa3BlS29ucHRtdTFlVzhLQ1lQZEFqUVNsZEpnNTVxSmpTYlZrS3puRkRSb0xoWnl1VG5Uc2Nsc2VnVlZOSEQ2LS1scUUyZUNVeGVVcnRiN09zQndCN0dZNE83am5nQXFRSTVKcl9tUHA2TFBrMUZrVHRuUnVDdURiQ0VDbzl6MkxjamoyalpOaWJuTEtqemFyLTVBekhaeThQRFBKZzR0RnhxZVJzaUZpU3g2Z1JIazI1aTZhNEZXSGVFT1BKMTVrZF9GYTlVbkswVWdSMFhsS21vS25VOTJWdnc?oc=5"
-          },
-          {
-            "title": "Transline Technologies IPO Price Band Rs 252-265: Date, Lot Size, GMP - Univest",
-            "url": "https://news.google.com/rss/articles/CBMi2AFBVV95cUxPWDJRTVdSaGVaRzJEdEFDZURoVUEzMThaeDNQVWQ5c3FjRzFFaGpoM19sdzN6VURpQlVKYjFwLUJsUVJ6U25pNGQ1S2VtTWtYS2hUdkVhZE9FN3lKaTA3ZTYtUmpTTnNITUhmTUw4Zms3X3BZZk02b1VlTF90emNrcVJYSjFqRjZhVjdIc3pzeUc4eldpZkpHSV9ZRXJ1T3g1Y1FVSWVMSTkwQU9nYVFkNmNWTnZpNzNMaW1jY2xjSHAzSUlRR3A5NVdMZnZHeUdWSWJDa1c2QmQ?oc=5"
-          },
-          {
-            "title": "Upcoming IPO! Transline Technologies files draft papers with Sebi; details - Business Standard",
-            "url": "https://news.google.com/rss/articles/CBMi1gFBVV95cUxPeW9wTm9BUzJwSlZ1dVJSVmhMT2d4dU9nbnJaa0JjTVlaSUNBWjN3b2d5QTJDZG9DMDBSdDZtd0NhMy0tbENPMDljQ0YxbkplUmt6dG1WQl9UT1pMR010ckNfS005M1VTTGtMZlRQZVQ4cnJ1WVBJbnRMQy1qbFVvem12TjdjVnNwbHlGQmpoaGhNcUVESEJqbEU4TWM3Tk44TzcyNE9ZdXh1cXRxNmtoMUlZZjdPaG9URVhfWGdEc0NmLXp2YUtPNjZWTHc5Q2Y0cWtFZW1n0gHbAUFVX3lxTE81LUNUa3MxejF3dzNzcmMxY1B3Ul96dUw3YUdsWE5yemY4SUtCR003OE9teU1NdW5BbTBFX2NEWThaUFlvRUJuODg2bko4T05xN3Q5dW1Bc18yX2xmRmNWc1lUT0tRVDBvRjh6SV9nSExkVlZlU3JOQnIxQUJUMHU2RHVBLWRsNFNFbXoxTXM1bTRvOVVMX1FVTmxJQVBoY25FOFFPN2RsNy1oWlNfTUtLZjVILTJoUUR3R25VejMyX1BLWEpNOW5ZRXVaMjdPYzZXaUlIcU96a1hIYw?oc=5"
-          }
-        ],
-        "summary": "Discussions highlight valuation concerns or sluggish grey market momentum."
+        "mood": "Neutral",
+        "mentions": 0,
+        "sources": [],
+        "summary": "No recent chatter found — awaiting broader market discussion."
       },
-      "score_out_of_5": "2.2/5",
-      "score_num": 2.2,
+      "score_out_of_5": "2.3/5",
+      "score_num": 2.3,
       "confidence_reason": "Low QIB + thin GMP + 100% OFS",
       "breakdown": {
         "gmp": 0.03,
         "qib": 0.16,
         "nii": 1.0,
         "retail": 1.0,
-        "sentiment": 0.0
+        "sentiment": 0.1
       },
       "exit_guidance": "Thin/flat listing buffer: prioritize capital protection and exit quickly if below issue price.",
       "ai_bull_case": "Strong NII subscription levels indicate speculative interest in the offering.",
@@ -405,9 +409,28 @@
         "fetched_at_ist": "31 Dec 2026, 12:30 PM IST",
         "fetched_at_iso": "2026-12-31T12:30:18.647014+05:30"
       },
+      "cognitive_analysis": {
+        "bull_thesis": [
+          "Review RHP fundamentals and peer valuation before closing."
+        ],
+        "bear_thesis": [
+          "High OFS (100%) means proceeds go to existing sellers.",
+          "Flat/weak GMP leaves minimal margin of safety after charges."
+        ],
+        "decision_judge": {
+          "verdict": "WAIT_FOR_DATA",
+          "conviction_pct": 55,
+          "reasoning_narrative": "Weighs QIB (1.6x), GMP (+0.7%), and 0% fresh / 100% OFS capital mix.",
+          "what_would_change_my_mind": "Sharp GMP reversal or muted final-day institutional participation.",
+          "missing_evidence": []
+        },
+        "lessons_applied": "Past accuracy 75.0% (APPLY 100.0%), avg GMP error ±4.2%.",
+        "provider_used": "deterministic",
+        "generated_at_ist": "31 Dec 2026, 02:01 PM IST"
+      },
       "qib_velocity_per_hr": 0.03,
       "is_late_surge": false,
-      "fetched_at_ist": "31 Dec 2026, 01:36 PM IST",
+      "fetched_at_ist": "31 Dec 2026, 02:01 PM IST",
       "source_url": "https://ipoji.com/ipo-subscription-status",
       "fetch_status": "ok"
     },
@@ -468,6 +491,12 @@
       "gmp_spread_warning": "",
       "gmp_profit": "~₹0 / lot",
       "gmp_warning": "Mainboard issue below ₹250 Cr carries a narrow 5% Day-1 circuit cap; flat GMP offers no buffer.",
+      "gmp_spread_rs": 0.0,
+      "field_freshness": {
+        "subscription": "31 Dec 2026, 02:01 PM IST",
+        "gmp": "31 Dec 2026, 02:01 PM IST",
+        "calendar": "31 Dec 2026, 02:01 PM IST"
+      },
       "pros": [
         "100% fresh issue — proceeds go into the business",
         "Strong institutional (QIB) participation"
@@ -551,9 +580,29 @@
         "fetched_at_ist": "31 Dec 2026, 12:30 PM IST",
         "fetched_at_iso": "2026-12-31T12:30:18.647014+05:30"
       },
-      "qib_velocity_per_hr": 0.29,
+      "cognitive_analysis": {
+        "bull_thesis": [
+          "Healthy 100% fresh issue capital supports business growth.",
+          "Institutional QIB demand at 23.0x signals strong conviction."
+        ],
+        "bear_thesis": [
+          "±5% Day-1 circuit limits exit liquidity on weak opens.",
+          "Flat/weak GMP leaves minimal margin of safety after charges."
+        ],
+        "decision_judge": {
+          "verdict": "WAIT_FOR_DATA",
+          "conviction_pct": 55,
+          "reasoning_narrative": "Weighs QIB (23.0x), GMP (+0.0%), and 100% fresh / 0% OFS capital mix.",
+          "what_would_change_my_mind": "Sharp GMP reversal or muted final-day institutional participation.",
+          "missing_evidence": []
+        },
+        "lessons_applied": "Past accuracy 75.0% (APPLY 100.0%), avg GMP error ±4.2%.",
+        "provider_used": "deterministic",
+        "generated_at_ist": "31 Dec 2026, 02:01 PM IST"
+      },
+      "qib_velocity_per_hr": 0.28,
       "is_late_surge": false,
-      "fetched_at_ist": "31 Dec 2026, 01:36 PM IST",
+      "fetched_at_ist": "31 Dec 2026, 02:01 PM IST",
       "source_url": "https://ipoji.com/ipo-subscription-status",
       "fetch_status": "ok"
     },
@@ -614,6 +663,12 @@
       "gmp_spread_warning": "",
       "gmp_profit": "~₹83,200 / lot",
       "gmp_warning": "",
+      "gmp_spread_rs": 0.0,
+      "field_freshness": {
+        "subscription": "31 Dec 2026, 02:01 PM IST",
+        "gmp": "31 Dec 2026, 02:01 PM IST",
+        "calendar": "31 Dec 2026, 02:01 PM IST"
+      },
       "pros": [],
       "cons": [],
       "red_flags": [
@@ -693,9 +748,30 @@
         "fetched_at_ist": "31 Dec 2026, 12:30 PM IST",
         "fetched_at_iso": "2026-12-31T12:30:18.647014+05:30"
       },
+      "cognitive_analysis": {
+        "bull_thesis": [
+          "Healthy 100% fresh issue capital supports business growth.",
+          "Institutional QIB demand at 239.3x signals strong conviction.",
+          "Unofficial GMP indicates +64.2% indicative listing buffer."
+        ],
+        "bear_thesis": [
+          "±5% Day-1 circuit limits exit liquidity on weak opens.",
+          "SME lot ticket & thinner secondary-market depth raise gap risk."
+        ],
+        "decision_judge": {
+          "verdict": "STRONG_APPLY",
+          "conviction_pct": 82,
+          "reasoning_narrative": "Weighs QIB (239.3x), GMP (+64.2%), and 100% fresh / 0% OFS capital mix.",
+          "what_would_change_my_mind": "Sharp GMP reversal or muted final-day institutional participation.",
+          "missing_evidence": []
+        },
+        "lessons_applied": "Past accuracy 75.0% (APPLY 100.0%), avg GMP error ±4.2%.",
+        "provider_used": "deterministic",
+        "generated_at_ist": "31 Dec 2026, 02:01 PM IST"
+      },
       "qib_velocity_per_hr": 0.0,
       "is_late_surge": false,
-      "fetched_at_ist": "31 Dec 2026, 01:36 PM IST",
+      "fetched_at_ist": "31 Dec 2026, 02:01 PM IST",
       "source_url": "https://ipoji.com/ipo-subscription-status",
       "fetch_status": "ok"
     }

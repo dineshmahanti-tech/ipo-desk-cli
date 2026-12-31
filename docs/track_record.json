@@ -15,6 +15,8 @@
       49.8
     ],
     "hit": true,
+    "anchor_lockin_30d": "27 Jan 2027",
+    "anchor_lockin_90d": "28 Mar 2027",
     "lesson": "Verdict validated: Day-3 GMP (+38.0%) predicted listing pop (+50.0%) and held gains post-listing."
   },
   {
@@ -33,6 +35,8 @@
       31.1
     ],
     "hit": true,
+    "anchor_lockin_30d": "17 Jan 2027",
+    "anchor_lockin_90d": "18 Mar 2027",
     "lesson": "Verdict validated: Day-3 GMP (+28.0%) predicted listing pop (+31.1%) and held gains post-listing."
   },
   {
@@ -51,6 +55,8 @@
       8.5
     ],
     "hit": true,
+    "anchor_lockin_30d": "23 Jan 2027",
+    "anchor_lockin_90d": "24 Mar 2027",
     "lesson": "Watched carefully: GMP +10.0% → listed +8.4% → CMP +10.3%."
   },
   {
@@ -69,6 +75,8 @@
       3.8
     ],
     "hit": false,
+    "anchor_lockin_30d": "23 Jan 2027",
+    "anchor_lockin_90d": "24 Mar 2027",
     "lesson": "Missed upside: skipped at +4.0% GMP but listed +3.8% — check late institutional surge."
   }
 ]

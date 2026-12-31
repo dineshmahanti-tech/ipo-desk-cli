@@ -1042,7 +1042,7 @@
     ]
   },
   {
-    "timestamp_ist": "31 Dec 2026, 01:36 PM IST",
+    "timestamp_ist": "31 Dec 2026, 02:01 PM IST",
     "fetch_status": "ok",
     "ipos": [
       {
@@ -1051,7 +1051,7 @@
         "nii": 14.59,
         "retail": 5.09,
         "gmp_pct": 0.9,
-        "score_num": 2.3,
+        "score_num": 2.6,
         "verdict": "WAIT / SKIP"
       },
       {
@@ -1060,7 +1060,7 @@
         "nii": 36.42,
         "retail": 7.85,
         "gmp_pct": 0.7,
-        "score_num": 2.2,
+        "score_num": 2.3,
         "verdict": "SKIP FOR NOW"
       },
       {
