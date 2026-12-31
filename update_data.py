@@ -154,6 +154,7 @@ class IpoEntry(BaseModel):
 
 
 class DashboardPayload(BaseModel):
+    schema_version: str = "2.0"
     last_updated_ist: str
     status: str = "live"
     fetch_status: str = "ok"

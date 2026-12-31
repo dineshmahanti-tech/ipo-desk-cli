@@ -117,6 +117,25 @@ def test_alert(send: bool = False) -> int:
     return 0
 
 
+def compact_history_file(max_entries: int = 250) -> int:
+    """Compact docs/history.json in place using atomic_write_json and return (before, after) count message."""
+    from src.history_ops import compact_history
+    from src.rollback import atomic_write_json, save_backup
+
+    if not HISTORY_PATH.exists():
+        print("[compact-history] docs/history.json not found.")
+        return 1
+    raw = json.loads(HISTORY_PATH.read_text(encoding="utf-8"))
+    if not isinstance(raw, list):
+        print("[compact-history] docs/history.json is not a JSON array.")
+        return 1
+    compacted = compact_history(raw, max_entries=max_entries)
+    save_backup(HISTORY_PATH)
+    atomic_write_json(HISTORY_PATH, compacted)
+    print(f"[compact-history] {len(raw)} -> {len(compacted)} snapshots.")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="IPO Desk daily automation CLI")
     parser.add_argument("--check-health", action="store_true", help="Print concise pipeline & AI health summary")
@@ -124,9 +143,10 @@ def main() -> int:
     parser.add_argument("--test-alert", action="store_true", help="Preview sample alert payload (add --send to fire live)")
     parser.add_argument("--send", action="store_true", help="Actually dispatch with --test-alert")
     parser.add_argument("--validate-schemas", action="store_true", help="Validate docs/*.json contracts")
+    parser.add_argument("--compact-history", action="store_true", help="Compact docs/history.json plateaus atomically")
     args = parser.parse_args()
 
-    if not any((args.check_health, args.dry_run_sync, args.test_alert, args.validate_schemas)):
+    if not any((args.check_health, args.dry_run_sync, args.test_alert, args.validate_schemas, args.compact_history)):
         parser.print_help()
         return 0
 
@@ -146,6 +166,8 @@ def main() -> int:
         exit_code = max(exit_code, dry_run_sync())
     if args.test_alert:
         exit_code = max(exit_code, test_alert(send=args.send))
+    if args.compact_history:
+        exit_code = max(exit_code, compact_history_file())
     return exit_code
 
 
