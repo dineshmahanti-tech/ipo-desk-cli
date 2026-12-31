@@ -15,4 +15,6 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
+      - run: python scripts/guard_checks.py --all
+      - run: python scripts/desk_ops.py --validate-schemas
       - run: PYTHONPATH=. pytest -v

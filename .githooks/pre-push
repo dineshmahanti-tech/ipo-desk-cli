@@ -1,0 +1,4 @@
+#!/bin/sh
+set -e
+echo "[pre-push] Running pytest suite..."
+python -m pytest -q

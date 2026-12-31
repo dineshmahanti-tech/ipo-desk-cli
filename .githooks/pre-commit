@@ -1,4 +1,6 @@
 #!/bin/sh
 set -e
+echo "[pre-commit] Running guardrail checks (secrets, JSON syntax, retired Gemini IDs)..."
+python scripts/guard_checks.py --staged
 echo "[pre-commit] Running ipo-desk-cli doctor..."
 python -m src.cli doctor

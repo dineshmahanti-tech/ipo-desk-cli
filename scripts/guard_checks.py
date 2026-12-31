@@ -1,0 +1,139 @@
+"""Lightweight zero-dependency guardrail checks for pre-commit, CI, and pytest."""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+from typing import List, Tuple
+
+ROOT = Path(__file__).resolve().parent.parent
+
+SECRET_PATTERNS: List[Tuple[str, re.Pattern[str]]] = [
+    ("google_api_key", re.compile(r"AIza[0-9A-Za-z\-_]{20,}")),
+    ("github_pat", re.compile(r"(ghp_[0-9A-Za-z]{20,}|github_pat_[0-9A-Za-z_]{20,})")),
+    ("groq_key", re.compile(r"gsk_[0-9A-Za-z\-_]{20,}")),
+    ("openai_key", re.compile(r"sk-[0-9A-Za-z]{20,}")),
+    ("telegram_bot_token", re.compile(r"\b\d{8,12}:[A-Za-z0-9_-]{30,}\b")),
+    ("discord_webhook", re.compile(r"https://discord(?:app)?\.com/api/webhooks/\d+/[A-Za-z0-9_-]+")),
+    ("slack_webhook", re.compile(r"https://hooks\.slack\.com/services/[A-Za-z0-9/_-]+")),
+]
+
+DEPRECATED_GEMINI_IDS = ("gemini-1.5-flash", "gemini-2.0-flash", "gemini-2.5-flash")
+
+CRITICAL_JSON_FILES = (
+    "docs/data.json",
+    "docs/history.json",
+    "docs/track_record.json",
+)
+
+
+def scan_text_for_secrets(text: str, rel_path: str = "") -> List[str]:
+    issues: List[str] = []
+    for label, pattern in SECRET_PATTERNS:
+        if pattern.search(text):
+            issues.append(f"secret_detected[{label}] in {rel_path}")
+    return issues
+
+
+def scan_text_for_deprecated_models(text: str, rel_path: str = "") -> List[str]:
+    issues: List[str] = []
+    for model_id in DEPRECATED_GEMINI_IDS:
+        if model_id in text:
+            issues.append(f"deprecated_gemini_model[{model_id}] in {rel_path}")
+    return issues
+
+
+def check_json_syntax(rel_paths: List[str]) -> List[str]:
+    issues: List[str] = []
+    for rel in rel_paths:
+        p = ROOT / rel
+        if not p.exists():
+            continue
+        try:
+            json.loads(p.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            issues.append(f"invalid_json in {rel}: {exc}")
+    return issues
+
+
+def _get_staged_files() -> List[str]:
+    try:
+        out = subprocess.check_output(
+            ["git", "diff", "--cached", "--name-only", "--diff-filter=ACM"],
+            cwd=ROOT,
+            text=True,
+        )
+        return [line.strip().replace("\\", "/") for line in out.splitlines() if line.strip()]
+    except Exception:
+        return []
+
+
+def _get_all_repo_files() -> List[str]:
+    files: List[str] = []
+    for folder in ("src", "scripts", "docs", "infra", ".github"):
+        base = ROOT / folder
+        if not base.exists():
+            continue
+        for p in base.rglob("*"):
+            if not p.is_file():
+                continue
+            if p.suffix.lower() not in (".py", ".js", ".html", ".yml", ".yaml", ".toml", ".md", ".json"):
+                continue
+            if p.name.endswith(".bak"):
+                continue
+            files.append(p.relative_to(ROOT).as_posix())
+    for top in ("update_data.py", "rules.yaml", "AGENTS.md", "GEMINI.md"):
+        if (ROOT / top).exists():
+            files.append(top)
+    return files
+
+
+def run_guards(staged_only: bool = False) -> List[str]:
+    issues: List[str] = []
+    targets = _get_staged_files() if staged_only else _get_all_repo_files()
+
+    for rel in targets:
+        if rel == ".env" or rel.endswith("/.env") or rel.endswith(".env.local"):
+            issues.append(f"forbidden_env_file: {rel}")
+            continue
+        p = ROOT / rel
+        if not p.exists() or not p.is_file():
+            continue
+        try:
+            text = p.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            continue
+        if rel not in ("scripts/guard_checks.py", "tests/test_guardrails_ops.py"):
+            issues.extend(scan_text_for_secrets(text, rel))
+        is_runtime = (rel.startswith("src/") and rel.endswith(".py")) or rel == "update_data.py"
+        if is_runtime:
+            issues.extend(scan_text_for_deprecated_models(text, rel))
+
+    json_targets = [f for f in CRITICAL_JSON_FILES if (not staged_only or f in targets)]
+    issues.extend(check_json_syntax(json_targets))
+    return issues
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="ipo-desk-cli guardrail checks")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--staged", action="store_true", help="Scan staged files only")
+    mode.add_argument("--all", action="store_true", help="Scan repository files")
+    args = parser.parse_args()
+
+    issues = run_guards(staged_only=args.staged)
+    if issues:
+        print("GUARD CHECK FAILED:")
+        for item in issues:
+            print(f"  - {item}")
+        return 1
+    scope = "staged files" if args.staged else "repository"
+    print(f"GUARD CHECK PASSED: {scope} clean (no secrets, valid JSON, no retired Gemini IDs).")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
