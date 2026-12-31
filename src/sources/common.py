@@ -1,7 +1,8 @@
 import logging
 import time
+import urllib.parse
 import urllib.request
-from typing import Optional, Tuple
+from typing import Dict, Optional, Tuple
 
 logger = logging.getLogger(__name__)
 
@@ -12,6 +13,35 @@ DEFAULT_HEADERS = {
     ),
     "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,application/json;q=0.8,*/*;q=0.7",
 }
+
+# Host-level HTTP circuit breaker: host -> unix timestamp until which requests are skipped
+_HOST_COOLDOWN: Dict[str, float] = {}
+DEFAULT_COOLDOWN_SECONDS = 6 * 3600
+
+
+def _host_of(url: str) -> str:
+    return (urllib.parse.urlparse(url).netloc or "").lower()
+
+
+def is_host_open(url: str, now_ts: Optional[float] = None) -> bool:
+    """Return True if the host is currently tripped in the circuit breaker."""
+    host = _host_of(url)
+    if not host:
+        return False
+    until = _HOST_COOLDOWN.get(host, 0.0)
+    cur = time.time() if now_ts is None else now_ts
+    return cur < until
+
+
+def trip_host(url: str, cooldown_seconds: int = DEFAULT_COOLDOWN_SECONDS, now_ts: Optional[float] = None) -> None:
+    host = _host_of(url)
+    if host:
+        cur = time.time() if now_ts is None else now_ts
+        _HOST_COOLDOWN[host] = cur + cooldown_seconds
+
+
+def reset_circuit_breaker() -> None:
+    _HOST_COOLDOWN.clear()
 
 
 def _try_curl_cffi(url: str, timeout: int = 8) -> Tuple[Optional[str], Optional[str]]:
@@ -31,12 +61,16 @@ def _try_curl_cffi(url: str, timeout: int = 8) -> Tuple[Optional[str], Optional[
 
 def fetch_url_text(url: str, timeout: int = 8, retries: int = 1) -> Tuple[Optional[str], Optional[str]]:
     """
-    Fetch URL body text with timeout and limited retries.
+    Fetch URL body text with timeout, limited retries, and host circuit breaker on 403/404.
     Automatically tries optional curl_cffi TLS impersonation if urllib gets 403.
     Returns (body_text, error_message). Never raises.
     """
+    if is_host_open(url):
+        return None, f"circuit_open:{_host_of(url)}"
+
     last_err: Optional[str] = None
     got_403 = False
+    got_404 = False
     for attempt in range(retries + 1):
         try:
             req = urllib.request.Request(url, headers=DEFAULT_HEADERS)
@@ -48,6 +82,9 @@ def fetch_url_text(url: str, timeout: int = 8, retries: int = 1) -> Tuple[Option
             last_err = str(exc)
             if "403" in last_err:
                 got_403 = True
+            if "404" in last_err:
+                got_404 = True
+                break
             if attempt < retries:
                 time.sleep(0.4)
     if got_403:
@@ -56,5 +93,8 @@ def fetch_url_text(url: str, timeout: int = 8, retries: int = 1) -> Tuple[Option
             return cffi_text, None
         if cffi_err:
             last_err = f"{last_err} | {cffi_err}"
+        trip_host(url)
+    elif got_404:
+        trip_host(url)
     logger.debug("fetch_url_text failed for %s: %s", url, last_err)
     return None, last_err
