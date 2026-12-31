@@ -21,7 +21,17 @@ SECRET_PATTERNS: List[Tuple[str, re.Pattern[str]]] = [
     ("slack_webhook", re.compile(r"https://hooks\.slack\.com/services/[A-Za-z0-9/_-]+")),
 ]
 
-DEPRECATED_GEMINI_IDS = ("gemini-1.5-flash", "gemini-2.0-flash", "gemini-2.5-flash")
+DEPRECATED_GEMINI_IDS = (
+    "gemini-1.5-flash",
+    "gemini-2.0-flash",
+    "gemini-2.5-flash",
+    "gemini-2.5-flash-lite",
+)
+
+SENTINEL_DATE_PATTERNS: List[Tuple[str, re.Pattern[str]]] = [
+    ("sentinel_2050", re.compile(r"\b(?:2050-01-01|01\s+Jan\s+2050|1\s+Jan\s+2050)\b", re.I)),
+    ("sentinel_2099", re.compile(r"\b(?:2099-\d{2}-\d{2}|\d{1,2}\s+[A-Za-z]{3}\s+2099)\b", re.I)),
+]
 
 CRITICAL_JSON_FILES = (
     "docs/data.json",
@@ -43,6 +53,14 @@ def scan_text_for_deprecated_models(text: str, rel_path: str = "") -> List[str]:
     for model_id in DEPRECATED_GEMINI_IDS:
         if model_id in text:
             issues.append(f"deprecated_gemini_model[{model_id}] in {rel_path}")
+    return issues
+
+
+def scan_text_for_sentinel_dates(text: str, rel_path: str = "") -> List[str]:
+    issues: List[str] = []
+    for label, pattern in SENTINEL_DATE_PATTERNS:
+        if pattern.search(text):
+            issues.append(f"sentinel_date[{label}] in {rel_path}")
     return issues
 
 
@@ -111,6 +129,8 @@ def run_guards(staged_only: bool = False) -> List[str]:
         is_runtime = (rel.startswith("src/") and rel.endswith(".py")) or rel == "update_data.py"
         if is_runtime:
             issues.extend(scan_text_for_deprecated_models(text, rel))
+        if rel == "docs/data.json":
+            issues.extend(scan_text_for_sentinel_dates(text, rel))
 
     json_targets = [f for f in CRITICAL_JSON_FILES if (not staged_only or f in targets)]
     issues.extend(check_json_syntax(json_targets))

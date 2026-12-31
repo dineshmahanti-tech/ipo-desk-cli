@@ -9,6 +9,7 @@ from scripts.guard_checks import (
     run_guards,
     scan_text_for_deprecated_models,
     scan_text_for_secrets,
+    scan_text_for_sentinel_dates,
 )
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -19,7 +20,11 @@ def test_secret_and_deprecated_model_scanners():
     fake_tok = "ghp_" + "A" * 24
     assert any("github_pat" in i for i in scan_text_for_secrets(fake_tok, "a.py"))
     assert any("gemini-2.0-flash" in i for i in scan_text_for_deprecated_models('mdl = "gemini-2.0-flash"', "src/x.py"))
+    assert any("gemini-2.5-flash-lite" in i for i in scan_text_for_deprecated_models('mdl = "gemini-2.5-flash-lite"', "src/x.py"))
     assert scan_text_for_deprecated_models('mdl = "dynamic-model"', "src/x.py") == []
+    assert any("sentinel_2050" in i for i in scan_text_for_sentinel_dates('"close_date": "01 Jan 2050"', "docs/data.json"))
+    assert any("sentinel_2099" in i for i in scan_text_for_sentinel_dates('"close_date": "2099-12-31"', "docs/data.json"))
+    assert scan_text_for_sentinel_dates('"close_date": "30 Dec 2026"', "docs/data.json") == []
 
 
 def test_repo_passes_all_guards_and_schemas():
