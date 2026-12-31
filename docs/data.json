@@ -1,6 +1,6 @@
 {
   "schema_version": "2.0",
-  "last_updated_ist": "31 Dec 2026, 07:42 PM IST",
+  "last_updated_ist": "31 Dec 2026, 08:12 PM IST",
   "status": "live",
   "fetch_status": "ok",
   "source_url": "https://ipoji.com/ipo-subscription-status",
@@ -90,13 +90,13 @@
     }
   ],
   "agent_meta": {
-    "last_run_ist": "31 Dec 2026, 07:42 PM IST",
+    "last_run_ist": "31 Dec 2026, 08:12 PM IST",
     "state_hash": "8dea1193b326c978",
     "changed": false,
     "change_reasons": [],
     "budget_cap": 4,
     "calls_used": 0,
-    "tokens_saved_runs": 9,
+    "tokens_saved_runs": 10,
     "provider_used": "gemini:gemini-3.1-flash-lite",
     "model_used": "gemini-3.1-flash-lite",
     "ai_status": "skipped_unchanged",
@@ -168,9 +168,9 @@
       "gmp_warning": "Very low extra profit right now. Wait for big buyers today.",
       "gmp_spread_rs": 0.0,
       "field_freshness": {
-        "subscription": "31 Dec 2026, 07:42 PM IST",
-        "gmp": "31 Dec 2026, 07:42 PM IST",
-        "calendar": "31 Dec 2026, 07:42 PM IST"
+        "subscription": "31 Dec 2026, 08:12 PM IST",
+        "gmp": "31 Dec 2026, 08:12 PM IST",
+        "calendar": "31 Dec 2026, 08:12 PM IST"
       },
       "pros": [
         "Last 6 months profit (₹44.2 Cr) already beat full year 2026 (₹28.9 Cr)",
@@ -370,11 +370,11 @@
         },
         "lessons_applied": "Past accuracy 75.0% (APPLY 100.0%), avg GMP error ±4.2%.",
         "provider_used": "deterministic",
-        "generated_at_ist": "31 Dec 2026, 07:42 PM IST"
+        "generated_at_ist": "31 Dec 2026, 08:12 PM IST"
       },
       "qib_velocity_per_hr": 0.03,
       "is_late_surge": false,
-      "fetched_at_ist": "31 Dec 2026, 07:42 PM IST",
+      "fetched_at_ist": "31 Dec 2026, 08:12 PM IST",
       "source_url": "https://ipoji.com/ipo-subscription-status",
       "fetch_status": "ok"
     },
@@ -441,9 +441,9 @@
       "gmp_warning": "Falling from ₹18 down to ₹4 — risk is higher than reward.",
       "gmp_spread_rs": 0.0,
       "field_freshness": {
-        "subscription": "31 Dec 2026, 07:42 PM IST",
-        "gmp": "31 Dec 2026, 07:42 PM IST",
-        "calendar": "31 Dec 2026, 07:42 PM IST"
+        "subscription": "31 Dec 2026, 08:12 PM IST",
+        "gmp": "31 Dec 2026, 08:12 PM IST",
+        "calendar": "31 Dec 2026, 08:12 PM IST"
       },
       "pros": [
         "Profit grew steadily from ₹35 Cr to ₹70 Cr (2024 to 2026)",
@@ -466,16 +466,16 @@
         "mentions": 3,
         "sources": [
           {
+            "title": "Transline Technologies Limited IPO: FY26 revenue rises 32% - Multibagg AI",
+            "url": "https://news.google.com/rss/articles/CBMikgFBVV95cUxOUjVfUV9VeC05Qkd5OUJwN1Q0cVpITHEwSkdqSnNlTUIxMDFndmJoNE5oWE9ZZnpXSl9qNXR0VUtpVWZFTkVCaENGXzJQeDlEZFNiR0ZZSjkxdmNQQUxxTExONFc3LThMcnJzanNBanNnNHZLR09KdmQ5RW45SHFGb1hHWTItMWdKT2ZqZzZWNWpidw?oc=5"
+          },
+          {
             "title": "Transline Technologies IPO Day 2: Subscription Status, Price Band Rs 252 to Rs 265, Lot Size, Financials and Risks - Univest",
             "url": "https://news.google.com/rss/articles/CBMi9gFBVV95cUxQYXlFZWgxZEU5VzlmdUYyS3h5TjZKa3BlS29ucHRtdTFlVzhLQ1lQZEFqUVNsZEpnNTVxSmpTYlZrS3puRkRSb0xoWnl1VG5Uc2Nsc2VnVlZOSEQ2LS1scUUyZUNVeGVVcnRiN09zQndCN0dZNE83am5nQXFRSTVKcl9tUHA2TFBrMUZrVHRuUnVDdURiQ0VDbzl6MkxjamoyalpOaWJuTEtqemFyLTVBekhaeThQRFBKZzR0RnhxZVJzaUZpU3g2Z1JIazI1aTZhNEZXSGVFT1BKMTVrZF9GYTlVbkswVWdSMFhsS21vS25VOTJWdnc?oc=5"
           },
           {
             "title": "Transline Technologies IPO Price Band Rs 252-265: Date, Lot Size, GMP - Univest",
             "url": "https://news.google.com/rss/articles/CBMi2AFBVV95cUxPWDJRTVdSaGVaRzJEdEFDZURoVUEzMThaeDNQVWQ5c3FjRzFFaGpoM19sdzN6VURpQlVKYjFwLUJsUVJ6U25pNGQ1S2VtTWtYS2hUdkVhZE9FN3lKaTA3ZTYtUmpTTnNITUhmTUw4Zms3X3BZZk02b1VlTF90emNrcVJYSjFqRjZhVjdIc3pzeUc4eldpZkpHSV9ZRXJ1T3g1Y1FVSWVMSTkwQU9nYVFkNmNWTnZpNzNMaW1jY2xjSHAzSUlRR3A5NVdMZnZHeUdWSWJDa1c2QmQ?oc=5"
-          },
-          {
-            "title": "Upcoming IPO! Transline Technologies files draft papers with Sebi; details - Business Standard",
-            "url": "https://news.google.com/rss/articles/CBMi1gFBVV95cUxPeW9wTm9BUzJwSlZ1dVJSVmhMT2d4dU9nbnJaa0JjTVlaSUNBWjN3b2d5QTJDZG9DMDBSdDZtd0NhMy0tbENPMDljQ0YxbkplUmt6dG1WQl9UT1pMR010ckNfS005M1VTTGtMZlRQZVQ4cnJ1WVBJbnRMQy1qbFVvem12TjdjVnNwbHlGQmpoaGhNcUVESEJqbEU4TWM3Tk44TzcyNE9ZdXh1cXRxNmtoMUlZZjdPaG9URVhfWGdEc0NmLXp2YUtPNjZWTHc5Q2Y0cWtFZW1n0gHbAUFVX3lxTE81LUNUa3MxejF3dzNzcmMxY1B3Ul96dUw3YUdsWE5yemY4SUtCR003OE9teU1NdW5BbTBFX2NEWThaUFlvRUJuODg2bko4T05xN3Q5dW1Bc18yX2xmRmNWc1lUT0tRVDBvRjh6SV9nSExkVlZlU3JOQnIxQUJUMHU2RHVBLWRsNFNFbXoxTXM1bTRvOVVMX1FVTmxJQVBoY25FOFFPN2RsNy1oWlNfTUtLZjVILTJoUUR3R25VejMyX1BLWEpNOW5ZRXVaMjdPYzZXaUlIcU96a1hIYw?oc=5"
           }
         ],
         "summary": "Discussions highlight valuation concerns or sluggish grey market momentum."
@@ -658,11 +658,11 @@
         },
         "lessons_applied": "Past accuracy 75.0% (APPLY 100.0%), avg GMP error ±4.2%.",
         "provider_used": "deterministic",
-        "generated_at_ist": "31 Dec 2026, 07:42 PM IST"
+        "generated_at_ist": "31 Dec 2026, 08:12 PM IST"
       },
       "qib_velocity_per_hr": 0.03,
       "is_late_surge": false,
-      "fetched_at_ist": "31 Dec 2026, 07:42 PM IST",
+      "fetched_at_ist": "31 Dec 2026, 08:12 PM IST",
       "source_url": "https://ipoji.com/ipo-subscription-status",
       "fetch_status": "ok"
     },
@@ -729,9 +729,9 @@
       "gmp_warning": "Mainboard issue below ₹250 Cr carries a narrow 5% Day-1 circuit cap; flat GMP offers no buffer.",
       "gmp_spread_rs": 0.0,
       "field_freshness": {
-        "subscription": "31 Dec 2026, 07:42 PM IST",
-        "gmp": "31 Dec 2026, 07:42 PM IST",
-        "calendar": "31 Dec 2026, 07:42 PM IST"
+        "subscription": "31 Dec 2026, 08:12 PM IST",
+        "gmp": "31 Dec 2026, 08:12 PM IST",
+        "calendar": "31 Dec 2026, 08:12 PM IST"
       },
       "pros": [
         "100% fresh issue — proceeds go into the business",
@@ -939,11 +939,11 @@
         },
         "lessons_applied": "Past accuracy 75.0% (APPLY 100.0%), avg GMP error ±4.2%.",
         "provider_used": "deterministic",
-        "generated_at_ist": "31 Dec 2026, 07:42 PM IST"
+        "generated_at_ist": "31 Dec 2026, 08:12 PM IST"
       },
-      "qib_velocity_per_hr": 0.24,
+      "qib_velocity_per_hr": 0.23,
       "is_late_surge": false,
-      "fetched_at_ist": "31 Dec 2026, 07:42 PM IST",
+      "fetched_at_ist": "31 Dec 2026, 08:12 PM IST",
       "source_url": "https://ipoji.com/ipo-subscription-status",
       "fetch_status": "ok"
     },
@@ -1010,9 +1010,9 @@
       "gmp_warning": "",
       "gmp_spread_rs": 0.0,
       "field_freshness": {
-        "subscription": "31 Dec 2026, 07:42 PM IST",
-        "gmp": "31 Dec 2026, 07:42 PM IST",
-        "calendar": "31 Dec 2026, 07:42 PM IST"
+        "subscription": "31 Dec 2026, 08:12 PM IST",
+        "gmp": "31 Dec 2026, 08:12 PM IST",
+        "calendar": "31 Dec 2026, 08:12 PM IST"
       },
       "pros": [],
       "cons": [],
@@ -1161,11 +1161,11 @@
         },
         "lessons_applied": "Past accuracy 75.0% (APPLY 100.0%), avg GMP error ±4.2%.",
         "provider_used": "deterministic",
-        "generated_at_ist": "31 Dec 2026, 07:42 PM IST"
+        "generated_at_ist": "31 Dec 2026, 08:12 PM IST"
       },
       "qib_velocity_per_hr": 0.0,
       "is_late_surge": false,
-      "fetched_at_ist": "31 Dec 2026, 07:42 PM IST",
+      "fetched_at_ist": "31 Dec 2026, 08:12 PM IST",
       "source_url": "https://ipoji.com/ipo-subscription-status",
       "fetch_status": "ok"
     }
