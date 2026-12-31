@@ -11,6 +11,15 @@ End-to-end Indian **Mainboard & SME IPO** analysis, dynamic Apply/Wait/Skip scor
 5. **AI Isolation & No Retired Models:** `src/ai_analyst.py` may only produce qualitative insights—never mutate numeric IPO fields. Do not hardcode deprecated Gemini model IDs (`gemini-1.5-flash`, `gemini-2.0-flash`, `gemini-2.5-flash`) in runtime code; use 24h cached dynamic discovery (`rules.yaml` + `ListModels`).
 6. **Zero Secrets:** Never commit API keys, tokens, `.env`, webhook URLs, or GitHub PATs. Use env/GitHub Secrets (or browser `localStorage` for optional mobile trigger).
 
+## Architecture Principles — Polyglot / Best-Tool-for-the-Job
+`ipo-desk-cli` is NOT restricted to Python only. Propose and integrate another language, runtime, or tool whenever it delivers a clear gain in speed, reliability, concurrency, UI/UX, or zero-cost hosting:
+- **Data Ingestion / Scraping / Parsing:** Python, Go, Node.js, TypeScript, or Playwright where JS-rendered pages, concurrency, or reliability are clearly better.
+- **Edge Scheduling / Webhooks / APIs:** Cloudflare Workers (JS/TS), Go, or lightweight serverless functions instead of fighting brittle cron jobs.
+- **Frontend / PWA / UI:** Modern HTML/CSS/JS, TypeScript, or a lightweight framework (Vite/React/Svelte/Alpine) if complexity outgrows `docs/index.html`.
+- **Scoring / Analytics / CLI:** Whichever language best fits the module, connected via strict shared JSON contracts.
+- **Automation / Hooks:** PowerShell (`.ps1`), Bash, GitHub Actions YAML, or cross-platform Node/Python scripts.
+- **Pragmatic Trade-Off Rule:** Before introducing a new language/framework, state in the Phase 1 Plan: (1) measurable gain over Python, (2) deployment/maintenance cost (Windows 11 + free tiers), and (3) clean JSON schema boundary.
+
 ## Standard Verification Commands
 - `python -m pytest -v` — full offline test suite
 - `python scripts/guard_checks.py --all` — secret, JSON syntax, and deprecated-model scan
