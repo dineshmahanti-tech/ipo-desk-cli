@@ -2,7 +2,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-from scripts.desk_ops import format_health_report, validate_schemas
+from unittest.mock import patch
+
+from scripts.desk_ops import dry_run_sync, format_health_report, validate_schemas
 from scripts.guard_checks import (
     run_guards,
     scan_text_for_deprecated_models,
@@ -40,3 +42,13 @@ def test_desk_ops_check_health_output():
     )
     assert proc.returncode == 0
     assert "IPO Desk Health Summary" in proc.stdout
+
+
+def test_desk_ops_dry_run_sync_uses_ingest_bundle():
+    fake_bundle = {
+        "fetch_status": "ok",
+        "ipos": [{"name": "Sample"}],
+        "sources_health": {"subscriptions": {"status": "ok", "count": 1}},
+    }
+    with patch("src.ingest.fetch_multi_source_bundle", return_value=fake_bundle):
+        assert dry_run_sync() == 0

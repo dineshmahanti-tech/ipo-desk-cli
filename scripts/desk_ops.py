@@ -81,7 +81,7 @@ def format_health_report() -> str:
 
 def dry_run_sync() -> int:
     """Run schema validation + live telemetry check without overwriting docs/*.json."""
-    from src.sources import fetch_multi_source_bundle
+    from src.ingest import fetch_multi_source_bundle
 
     print("[dry-run] Fetching multi-source bundle (read-only, zero writes)...")
     bundle = fetch_multi_source_bundle()

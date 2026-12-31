@@ -1525,7 +1525,6 @@
         if (trRes && trRes.ok) trackRecordData = await trRes.json();
 
         document.getElementById('updated-at').textContent = dashboardData.last_updated_ist || 'Unknown';
-        if (typeof updateFreshnessPill === 'function') updateFreshnessPill(dashboardData.last_updated_ist);
         updateLiveDataAgeBadge(dashboardData.last_updated_ist);
         updateSyncBanner(dashboardData, swHeader);
         renderListingDayBanner();
@@ -1554,6 +1553,7 @@
 
       loadDashboard();
       setInterval(loadDashboard, 300000);
+      setInterval(() => { if (dashboardData?.last_updated_ist) updateLiveDataAgeBadge(dashboardData.last_updated_ist); }, 60000);
       setInterval(refreshCountdowns, 1000);
 
       if ('serviceWorker' in navigator) {
