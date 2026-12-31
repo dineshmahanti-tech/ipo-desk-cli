@@ -87,11 +87,46 @@ def _extract_json(text: str) -> Optional[Dict[str, Any]]:
 
 
 GEMINI_MODELS = [
-    "gemini-2.0-flash",
     "gemini-2.5-flash",
+    "gemini-2.0-flash",
     "gemini-2.5-flash-lite",
     "gemini-1.5-flash",
 ]
+
+
+def _discover_gemini_models(api_key: str, timeout: int = 8) -> List[str]:
+    """
+    Query Google's ListModels API for the exact Flash/Pro models enabled on this key
+    supporting generateContent. Falls back to GEMINI_MODELS on any error.
+    """
+    url = "https://generativelanguage.googleapis.com/v1beta/models"
+    req = urllib.request.Request(url, headers={"x-goog-api-key": api_key})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            raw = json.loads(resp.read().decode("utf-8"))
+        candidates: List[str] = []
+        for m in raw.get("models") or []:
+            methods = m.get("supportedGenerationMethods") or []
+            if "generateContent" not in methods:
+                continue
+            name = str(m.get("name") or "")
+            if name.startswith("models/"):
+                name = name[len("models/"):]
+            if "gemini" in name.lower():
+                candidates.append(name)
+        if not candidates:
+            return list(GEMINI_MODELS)
+        # Prefer flash models first (faster + generous free quota), avoid experimental/tts/image variants
+        def _rank(n: str) -> tuple:
+            nl = n.lower()
+            is_flash = 0 if "flash" in nl else 1
+            is_special = 1 if any(x in nl for x in ("tts", "image", "thinking", "exp", "preview", "lite")) else 0
+            return (is_special, is_flash, n)
+        candidates.sort(key=_rank)
+        return candidates[:6]
+    except Exception as exc:
+        logger.debug("Gemini ListModels discovery failed: %s", exc)
+        return list(GEMINI_MODELS)
 
 
 def _call_gemini(prompt: str, api_key: str, timeout: int = 15, model: str = "gemini-2.0-flash") -> Dict[str, Any]:
@@ -173,7 +208,7 @@ def run_ai_analysis(
 
     providers = []
     if gemini_key:
-        for mdl in GEMINI_MODELS:
+        for mdl in _discover_gemini_models(gemini_key):
             providers.append((mdl, lambda m=mdl: _call_gemini(prompt, gemini_key, model=m)))
     if groq_key:
         providers.append(("groq-llama-3.3-70b", lambda: _call_groq(prompt, groq_key)))

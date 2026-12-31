@@ -145,7 +145,10 @@ def test_ai_analyst_cooldown_and_mocked_response(monkeypatch):
             }
         ],
     }
-    with patch("src.ai_analyst._call_gemini", return_value=fake_output):
+    with (
+        patch("src.ai_analyst._discover_gemini_models", return_value=["gemini-2.5-flash"]),
+        patch("src.ai_analyst._call_gemini", return_value=fake_output),
+    ):
         res = run_ai_analysis([{"name": "Alpha IPO"}], {"ai_last_run_iso": old_iso}, now_ist=now)
     assert res["status"] == "ok"
     assert res["top_pick"] == "Alpha IPO"

@@ -20,7 +20,7 @@ from src.ev import (
     compute_velocity_deltas,
 )
 from src.ingest import fetch_multi_source_bundle, validate_dashboard_schema
-from src.lifecycle import graduate_listed_ipos
+from src.lifecycle import graduate_listed_ipos, parse_ist_date
 from src.reconcile import reconcile_ipo_fields
 from src.rollback import (
     atomic_write_json,
@@ -182,11 +182,30 @@ def compute_verdict(ipo: dict, rules: dict) -> tuple[str, str]:
     return "WAIT / SKIP", "amber"
 
 
+_NON_IPO_TOKENS = ("invit", "reit", "ncd", "bond", "rights issue", "debenture")
+
+
+def _is_recent_or_upcoming(live: Dict[str, Any], now_dt: datetime, max_age_days: int = 3) -> bool:
+    """Keep only active, upcoming, or very recently closed IPO rows (skip old historical rows)."""
+    name_lower = str(live.get("name") or "").lower()
+    if any(tok in name_lower for tok in _NON_IPO_TOKENS):
+        return False
+    close_dt = parse_ist_date(
+        str(live.get("countdown_target") or live.get("close_date") or ""),
+        default_year=now_dt.year,
+        ref_month=now_dt.month,
+    )
+    if close_dt is None:
+        return True
+    return close_dt.date() >= (now_dt.date() - timedelta(days=max_age_days))
+
+
 def merge_live_ipos(
     existing_ipos: List[Dict[str, Any]],
     live_ipos: List[Dict[str, Any]],
     allow_new: bool = True,
     max_new: int = 12,
+    now_dt: Optional[datetime] = None,
 ) -> List[Dict[str, Any]]:
     """Merge live-parsed subscription/calendar telemetry into existing IPO entries by normalized name."""
     if not live_ipos:
@@ -197,6 +216,7 @@ def merge_live_ipos(
         by_key[normalize_ipo_name(item.get("name", ""))] = item
 
     added = 0
+    ref_now = now_dt or datetime.now(IST)
     for live in live_ipos:
         clean_name = clean_ipo_display_name(live.get("name", ""))
         key = normalize_ipo_name(clean_name)
@@ -215,7 +235,7 @@ def merge_live_ipos(
                     target[cal_field] = live[cal_field]
             if live.get("shares", 0) > 0 and (not target.get("shares") or target.get("shares") == 1):
                 target["shares"] = int(live["shares"])
-        elif allow_new and added < max_new:
+        elif allow_new and added < max_new and _is_recent_or_upcoming(live, ref_now):
             size_cr = float(live.get("issue_size_cr", 0.0))
             is_sme = bool(live.get("is_sme", False))
             # Respect 5% circuit cap invariant for SME and Mainboard issues < ₹250 Cr
@@ -430,8 +450,13 @@ def main() -> int:
             c for c in telemetry.get("calendar_ipos", [])
             if c.get("open_date") and "2026" not in str(c.get("listing_date") or "") or "Dec" in str(c.get("close_date") or "") or "Jan" in str(c.get("open_date") or "")
         ]
-        existing["ipos"] = merge_live_ipos(existing.get("ipos", []), fresh_calendar, allow_new=False)
-        existing["ipos"] = merge_live_ipos(existing.get("ipos", []), telemetry.get("ipos", []), allow_new=True, max_new=10)
+        existing["ipos"] = merge_live_ipos(existing.get("ipos", []), fresh_calendar, allow_new=False, now_dt=now_dt)
+        existing["ipos"] = merge_live_ipos(existing.get("ipos", []), telemetry.get("ipos", []), allow_new=True, max_new=10, now_dt=now_dt)
+        # Prune stale non-IPO / old closed rows (> 5 days past close) from active data.json
+        existing["ipos"] = [
+            i for i in existing["ipos"]
+            if _is_recent_or_upcoming(i, now_dt, max_age_days=5)
+        ]
         gmp_matched = merge_gmp_quotes(existing["ipos"], telemetry.get("gmp_map", {}))
         cmp_updated = refresh_recent_listings_cmp(existing.get("recent_listings", []))
 

@@ -74,7 +74,10 @@ def test_ai_committee_fields_preserved(monkeypatch):
             }
         ],
     }
-    with patch("src.ai_analyst._call_gemini", return_value=fake_output):
+    with (
+        patch("src.ai_analyst._discover_gemini_models", return_value=["gemini-2.5-flash"]),
+        patch("src.ai_analyst._call_gemini", return_value=fake_output),
+    ):
         res = run_ai_analysis([{"name": "Oswal Cables"}], {}, force=True)
     assert res["status"] == "ok"
     item = res["insights"]["oswal cables"]

@@ -125,8 +125,23 @@
         </div>
       </div>
 
-      <!-- IPO Grid -->
+      <!-- IPO Grid (Open / Live Only) -->
       <div id="ipo-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+
+      <!-- Recently Closed / Awaiting Allotment Section -->
+      <div id="closed-section" class="hidden space-y-3 pt-2">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+              <span>📦</span> Recently Closed · Awaiting Allotment
+              <span id="closed-count-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">0</span>
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Final bidding numbers, frozen verdicts, and allotment/listing dates for recently closed IPOs.</p>
+          </div>
+          <button type="button" onclick="switchTab('allothub')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:border-emerald-400 cursor-pointer">Open AllotHub →</button>
+        </div>
+        <div id="closed-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+      </div>
 
       <!-- Velocity Chart -->
       <div class="glass-card rounded-2xl p-5">
@@ -655,14 +670,85 @@
     }
     function getScoreNum(ipo) { return typeof ipo.score_num === 'number' ? ipo.score_num : parseNum(ipo.score_out_of_5 || '0'); }
 
+    function buildIpoCardHtml(ipo, opts = {}) {
+      const lotCost = ipo.lot_cost_num || parseNum(ipo.lot_cost) || 15000;
+      const maxLots = lotCost > 0 ? Math.floor(userBudget / lotCost) : 0;
+      const isTracked = trackedIpos.includes(ipo.name);
+      const isCmp = compareIpos.includes(ipo.name);
+      const isClosed = Boolean(opts.isClosed);
+      const cd = isClosed ? null : formatCountdown(ipo.countdown_target);
+      let badgeBg = 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30';
+      if (ipo.badge_color === 'green') badgeBg = 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30';
+      if (ipo.badge_color === 'red') badgeBg = 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30';
+      const boardBadge = ipo.is_sme
+        ? `<span class="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-500/30">${termSpan('SME')}</span>`
+        : `<span class="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30">${termSpan('Mainboard')}</span>`;
+      const flags = (ipo.red_flags || []).slice(0, 3);
+      const dq = typeof ipo.delta_qib === 'number' ? ` (${ipo.delta_qib >= 0 ? '+' : ''}${ipo.delta_qib}x)` : '';
+      const dg = typeof ipo.delta_gmp_pct === 'number' ? ` (${ipo.delta_gmp_pct >= 0 ? '+' : ''}${ipo.delta_gmp_pct}%)` : '';
+      const allotStatus = ipo.allotment_status || 'Pending';
+      const win = isClosed ? null : getApplyWindowState(ipo.countdown_target);
+
+      return `
+        <div data-ipo-card="${escapeHtml(ipo.name)}" class="glass-card rounded-2xl p-5 flex flex-col justify-between hover:border-emerald-500/50 transition cursor-pointer shadow-lg relative ${isClosed ? 'opacity-95' : ''}">
+          <button type="button" data-track-ipo="${escapeHtml(ipo.name)}" class="absolute top-4 right-4 text-lg cursor-pointer ${isTracked ? 'text-amber-400' : 'text-slate-400 hover:text-amber-400'}">${isTracked ? '★' : '☆'}</button>
+          <div>
+            <div class="flex items-center gap-1.5 flex-wrap mb-1.5 pr-6">
+              ${boardBadge}
+              <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${escapeHtml(ipo.sector)}</span>
+              ${isClosed ? `<span class="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-slate-500/15 text-slate-600 dark:text-slate-300 border border-slate-500/30">Closed</span>` : ''}
+            </div>
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <h3 class="text-base font-extrabold text-slate-900 dark:text-white truncate">${escapeHtml(ipo.name)}</h3>
+              ${miniSparklineSvg(ipo.name, 'qib')}
+            </div>
+            <div class="flex items-center justify-between gap-2 mb-2.5">
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-black uppercase border ${badgeBg}">${escapeHtml(ipo.verdict)}</span>
+              <span class="text-xs font-black text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-lg">${escapeHtml(ipo.score_out_of_5 || `${getScoreNum(ipo).toFixed(1)}/5`)}</span>
+            </div>
+            <div class="flex items-center justify-between text-[11px] text-slate-500 mb-2.5">
+              <span>${escapeHtml(ipo.issue_size)} · ${escapeHtml(ipo.max_day1_move || '')}</span>
+              ${cd
+                ? `<span data-countdown="${escapeHtml(ipo.countdown_target)}" class="font-bold text-amber-600 dark:text-amber-400">${escapeHtml(cd)}</span>`
+                : `<span class="font-bold text-slate-500">${isClosed ? `Allot: ${escapeHtml(ipo.allotment_date)}` : escapeHtml(ipo.close_date)}</span>`
+              }
+            </div>
+            ${isClosed
+              ? `<div class="text-[10px] font-bold px-2.5 py-1 rounded-lg border mb-2.5 bg-amber-500/10 text-amber-800 dark:text-amber-300 border-amber-500/25">Allotment: ${escapeHtml(allotStatus)} · Listing: ${escapeHtml(ipo.listing_date)}</div>`
+              : (win ? `<div class="text-[10px] font-bold px-2.5 py-1 rounded-lg border mb-2.5 ${win.cls}">${win.phase === 'mandate_only' ? termSpan('Mandate Only', win.badge) : escapeHtml(win.badge)}</div>` : '')
+            }
+            <div class="bg-slate-50 dark:bg-slate-950/50 rounded-xl p-3 mb-2.5 border border-slate-200 dark:border-slate-800 text-[11px] space-y-1">
+              <div class="flex justify-between font-bold"><span>${termSpan('Total Sub')}</span><span class="text-emerald-600 dark:text-emerald-400">${escapeHtml(ipo.sub_total)}</span></div>
+              <div class="flex justify-between"><span>${termSpan('QIB')}${dq}</span><strong>${escapeHtml(ipo.sub_qib)}x</strong></div>
+              <div class="flex justify-between"><span>${termSpan('NII')} / ${termSpan('Retail')}</span><strong>${escapeHtml(ipo.sub_nii)}x / ${escapeHtml(ipo.sub_retail)}x</strong></div>
+              <div class="flex justify-between"><span>${termSpan('GMP')}${dg}</span><strong class="text-emerald-600 dark:text-emerald-400">${escapeHtml(ipo.gmp_text)}</strong></div>
+              <div class="flex justify-between"><span>🎯 ${termSpan('Odds')}</span><strong>${escapeHtml(ipo.retail_odds_label || ipo.retail_odds || 'TBD')}</strong></div>
+              <div class="flex justify-between pt-1 border-t border-slate-200 dark:border-slate-800"><span>${termSpan('EV / PAN')}</span><strong class="${(ipo.ev_per_pan || 0) > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500'}">₹${Number(ipo.ev_per_pan || 0).toLocaleString('en-IN')}</strong></div>
+            </div>
+            ${flags.length ? `<div class="flex flex-wrap gap-1 mb-2.5">${flags.map(f => {
+              const gk = glossaryKeyForFlag(f);
+              return `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/20">${gk ? termSpan(gk, f) : escapeHtml(f)}</span>`;
+            }).join('')}</div>` : ''}
+            ${ipo.ai_summary ? `<div class="text-[11px] bg-indigo-500/10 border border-indigo-500/20 rounded-xl px-2.5 py-1.5 mb-2.5 text-indigo-800 dark:text-indigo-200">🤖 ${escapeHtml(ipo.ai_summary)}</div>` : ''}
+            <p class="text-xs text-slate-600 dark:text-slate-300 mb-3 line-clamp-2">${escapeHtml(ipo.plain_reason)}</p>
+          </div>
+          <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 text-xs">
+            <span>Lot: <strong>${escapeHtml(ipo.lot_cost)}</strong>${isClosed ? '' : ` (${maxLots > 0 ? `${maxLots}x` : 'low'})`}</span>
+            <button type="button" data-compare-ipo="${escapeHtml(ipo.name)}" class="px-2.5 py-1 rounded-lg text-[10px] font-bold border cursor-pointer ${isCmp ? 'bg-sky-500 text-white border-sky-500' : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700'}">${isCmp ? '✓ Added' : '+ Compare'}</button>
+          </div>
+        </div>
+      `;
+    }
+
     function renderIPOs() {
       const grid = document.getElementById('ipo-grid');
-      const all = (dashboardData?.ipos || []).filter(i => i.lifecycle_stage !== 'upcoming' && !isBiddingClosed(i));
-      const closedCount = (dashboardData?.ipos || []).filter(i => isBiddingClosed(i)).length;
+      const closedSection = document.getElementById('closed-section');
+      const closedGrid = document.getElementById('closed-grid');
+      const closedBadge = document.getElementById('closed-count-badge');
       const q = (document.getElementById('search-input').value || '').toLowerCase();
       const sort = document.getElementById('sort-select').value;
 
-      let list = all.filter(ipo => {
+      const matchesFilters = (ipo) => {
         const matchQ = (ipo.name || '').toLowerCase().includes(q) || (ipo.sector || '').toLowerCase().includes(q) || (ipo.registrar || '').toLowerCase().includes(q);
         if (!matchQ) return false;
         if (activeBoard === 'mainboard' && ipo.is_sme) return false;
@@ -672,99 +758,54 @@
         if (activeFilter === 'red') return ipo.badge_color === 'red';
         if (activeFilter === 'tracked') return trackedIpos.includes(ipo.name);
         return true;
-      });
+      };
 
-      list.sort((a, b) => {
+      const sorter = (a, b) => {
         if (sort === 'ev') return (b.ev_per_pan || 0) - (a.ev_per_pan || 0);
         if (sort === 'score') return getScoreNum(b) - getScoreNum(a);
         if (sort === 'gmp') return (b.gmp_pct || 0) - (a.gmp_pct || 0);
         if (sort === 'sub') return parseNum(b.sub_total) - parseNum(a.sub_total);
         if (sort === 'cost') return (a.lot_cost_num || 0) - (b.lot_cost_num || 0);
         return 0;
-      });
+      };
 
-      if (!list.length) {
-        if (!all.length && closedCount > 0) {
-          grid.innerHTML = `
-            <div class="col-span-full glass-card rounded-2xl p-8 text-center space-y-3">
-              <div class="text-base font-extrabold text-slate-900 dark:text-white">No IPOs Currently Open for Bidding</div>
-              <p class="text-xs text-slate-500">${closedCount} recently closed IPO(s) have automatically moved to <strong>AllotHub</strong> for allotment &amp; refund tracking.</p>
-              <button type="button" onclick="switchTab('allothub')" class="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs cursor-pointer">Open AllotHub →</button>
-            </div>
-          `;
-        } else {
-          grid.innerHTML = `<div class="col-span-full py-12 text-center text-slate-500 text-sm">No active IPOs match your filters.</div>`;
-        }
-        return;
-      }
+      const openList = (dashboardData?.ipos || [])
+        .filter(i => i.lifecycle_stage !== 'upcoming' && !isBiddingClosed(i))
+        .filter(matchesFilters)
+        .sort(sorter);
 
-      grid.innerHTML = list.map(ipo => {
-        const lotCost = ipo.lot_cost_num || parseNum(ipo.lot_cost) || 15000;
-        const maxLots = lotCost > 0 ? Math.floor(userBudget / lotCost) : 0;
-        const isTracked = trackedIpos.includes(ipo.name);
-        const isCmp = compareIpos.includes(ipo.name);
-        const cd = formatCountdown(ipo.countdown_target);
-        let badgeBg = 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30';
-        if (ipo.badge_color === 'green') badgeBg = 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30';
-        if (ipo.badge_color === 'red') badgeBg = 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30';
-        const boardBadge = ipo.is_sme
-          ? `<span class="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-500/30">${termSpan('SME')}</span>`
-          : `<span class="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30">${termSpan('Mainboard')}</span>`;
-        const flags = (ipo.red_flags || []).slice(0, 3);
-        const dq = typeof ipo.delta_qib === 'number' ? ` (${ipo.delta_qib >= 0 ? '+' : ''}${ipo.delta_qib}x)` : '';
-        const dg = typeof ipo.delta_gmp_pct === 'number' ? ` (${ipo.delta_gmp_pct >= 0 ? '+' : ''}${ipo.delta_gmp_pct}%)` : '';
+      const closedList = (dashboardData?.ipos || [])
+        .filter(i => i.lifecycle_stage !== 'upcoming' && isBiddingClosed(i))
+        .filter(matchesFilters)
+        .sort(sorter);
 
-        return `
-          <div data-ipo-card="${escapeHtml(ipo.name)}" class="glass-card rounded-2xl p-5 flex flex-col justify-between hover:border-emerald-500/50 transition cursor-pointer shadow-lg relative">
-            <button type="button" data-track-ipo="${escapeHtml(ipo.name)}" class="absolute top-4 right-4 text-lg cursor-pointer ${isTracked ? 'text-amber-400' : 'text-slate-400 hover:text-amber-400'}">${isTracked ? '★' : '☆'}</button>
-            <div>
-              <div class="flex items-center gap-1.5 flex-wrap mb-1.5 pr-6">
-                ${boardBadge}
-                <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${escapeHtml(ipo.sector)}</span>
-              </div>
-              <div class="flex items-center justify-between gap-2 mb-2">
-                <h3 class="text-base font-extrabold text-slate-900 dark:text-white truncate">${escapeHtml(ipo.name)}</h3>
-                ${miniSparklineSvg(ipo.name, 'qib')}
-              </div>
-              <div class="flex items-center justify-between gap-2 mb-2.5">
-                <span class="px-2.5 py-1 rounded-full text-[11px] font-black uppercase border ${badgeBg}">${escapeHtml(ipo.verdict)}</span>
-                <span class="text-xs font-black text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-lg">${escapeHtml(ipo.score_out_of_5 || `${getScoreNum(ipo).toFixed(1)}/5`)}</span>
-              </div>
-              <div class="flex items-center justify-between text-[11px] text-slate-500 mb-2.5">
-                <span>${escapeHtml(ipo.issue_size)} · ${escapeHtml(ipo.max_day1_move || '')}</span>
-                ${cd ? `<span data-countdown="${escapeHtml(ipo.countdown_target)}" class="font-bold text-amber-600 dark:text-amber-400">${escapeHtml(cd)}</span>` : `<span>${escapeHtml(ipo.close_date)}</span>`}
-              </div>
-              ${(() => {
-                const win = getApplyWindowState(ipo.countdown_target);
-                if (!win) return '';
-                const badgeHtml = win.phase === 'mandate_only' ? termSpan('Mandate Only', win.badge) : escapeHtml(win.badge);
-                return `<div class="text-[10px] font-bold px-2.5 py-1 rounded-lg border mb-2.5 ${win.cls}">${badgeHtml}</div>`;
-              })()}
-              <div class="bg-slate-50 dark:bg-slate-950/50 rounded-xl p-3 mb-2.5 border border-slate-200 dark:border-slate-800 text-[11px] space-y-1">
-                <div class="flex justify-between font-bold"><span>${termSpan('Total Sub')}</span><span class="text-emerald-600 dark:text-emerald-400">${escapeHtml(ipo.sub_total)}</span></div>
-                <div class="flex justify-between"><span>${termSpan('QIB')}${dq}</span><strong>${escapeHtml(ipo.sub_qib)}x</strong></div>
-                <div class="flex justify-between"><span>${termSpan('NII')} / ${termSpan('Retail')}</span><strong>${escapeHtml(ipo.sub_nii)}x / ${escapeHtml(ipo.sub_retail)}x</strong></div>
-                <div class="flex justify-between"><span>${termSpan('GMP')}${dg}</span><strong class="text-emerald-600 dark:text-emerald-400">${escapeHtml(ipo.gmp_text)}</strong></div>
-                <div class="flex justify-between"><span>🎯 ${termSpan('Odds')}</span><strong>${escapeHtml(ipo.retail_odds_label || ipo.retail_odds || 'TBD')}</strong></div>
-                <div class="flex justify-between pt-1 border-t border-slate-200 dark:border-slate-800"><span>${termSpan('EV / PAN')}</span><strong class="${(ipo.ev_per_pan || 0) > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500'}">₹${Number(ipo.ev_per_pan || 0).toLocaleString('en-IN')}</strong></div>
-              </div>
-              ${flags.length ? `<div class="flex flex-wrap gap-1 mb-2.5">${flags.map(f => {
-                const gk = glossaryKeyForFlag(f);
-                return `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/20">${gk ? termSpan(gk, f) : escapeHtml(f)}</span>`;
-              }).join('')}</div>` : ''}
-              ${ipo.ai_summary ? `<div class="text-[11px] bg-indigo-500/10 border border-indigo-500/20 rounded-xl px-2.5 py-1.5 mb-2.5 text-indigo-800 dark:text-indigo-200">🤖 ${escapeHtml(ipo.ai_summary)}</div>` : ''}
-              <p class="text-xs text-slate-600 dark:text-slate-300 mb-3 line-clamp-2">${escapeHtml(ipo.plain_reason)}</p>
-            </div>
-            <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 text-xs">
-              <span>Lot: <strong>${escapeHtml(ipo.lot_cost)}</strong> (${maxLots > 0 ? `${maxLots}x` : 'low'})</span>
-              <button type="button" data-compare-ipo="${escapeHtml(ipo.name)}" class="px-2.5 py-1 rounded-lg text-[10px] font-bold border cursor-pointer ${isCmp ? 'bg-sky-500 text-white border-sky-500' : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700'}">${isCmp ? '✓ Added' : '+ Compare'}</button>
-            </div>
+      if (!openList.length) {
+        grid.innerHTML = `
+          <div class="col-span-full glass-card rounded-2xl p-6 text-center space-y-1.5">
+            <div class="text-sm font-extrabold text-slate-900 dark:text-white">No IPOs Currently Open for Bidding</div>
+            <p class="text-xs text-slate-500">Check <strong>Recently Closed · Awaiting Allotment</strong> below for final stats, verdicts &amp; allotment dates.</p>
           </div>
         `;
-      }).join('');
+      } else {
+        grid.innerHTML = openList.map(ipo => buildIpoCardHtml(ipo, { isClosed: false })).join('');
+      }
+
+      if (closedList.length > 0) {
+        closedSection.classList.remove('hidden');
+        closedBadge.textContent = `${closedList.length} closed`;
+        closedGrid.innerHTML = closedList.map(ipo => buildIpoCardHtml(ipo, { isClosed: true })).join('');
+      } else {
+        closedSection.classList.add('hidden');
+        closedGrid.innerHTML = '';
+      }
     }
 
     document.getElementById('ipo-grid').addEventListener('click', (e) => {
+      const tb = e.target.closest('[data-track-ipo]'); if (tb) return toggleTracked(tb.getAttribute('data-track-ipo'), e);
+      const cb = e.target.closest('[data-compare-ipo]'); if (cb) return toggleCompare(cb.getAttribute('data-compare-ipo'), e);
+      const card = e.target.closest('[data-ipo-card]'); if (card) openModal(card.getAttribute('data-ipo-card'));
+    });
+    document.getElementById('closed-grid').addEventListener('click', (e) => {
       const tb = e.target.closest('[data-track-ipo]'); if (tb) return toggleTracked(tb.getAttribute('data-track-ipo'), e);
       const cb = e.target.closest('[data-compare-ipo]'); if (cb) return toggleCompare(cb.getAttribute('data-compare-ipo'), e);
       const card = e.target.closest('[data-ipo-card]'); if (card) openModal(card.getAttribute('data-ipo-card'));
