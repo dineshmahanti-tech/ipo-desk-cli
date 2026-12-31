@@ -216,6 +216,15 @@ def _is_recent_or_upcoming(live: Dict[str, Any], now_dt: datetime, max_age_days:
     return close_dt.date() >= (now_dt.date() - timedelta(days=max_age_days))
 
 
+_PLACEHOLDER_VALUES = {"", "tbd", "n/a", "na", "-", "--", "₹0", "0", "0.0"}
+
+
+def _is_placeholder(val: Any) -> bool:
+    if val is None:
+        return True
+    return str(val).strip().lower() in _PLACEHOLDER_VALUES
+
+
 def merge_live_ipos(
     existing_ipos: List[Dict[str, Any]],
     live_ipos: List[Dict[str, Any]],
@@ -240,6 +249,12 @@ def merge_live_ipos(
             continue
         if key in by_key:
             target = by_key[key]
+            # Upgrade board classification if authoritative source detects SME
+            if bool(live.get("is_sme", False)) and not bool(target.get("is_sme", False)):
+                target["is_sme"] = True
+                target["max_day1_move"] = "5% Circuit"
+                if str(target.get("sector") or "") == "Mainboard":
+                    target["sector"] = "SME"
             for field in ("sub_qib", "sub_nii", "sub_bnii", "sub_snii", "sub_employee", "sub_retail", "sub_total"):
                 if live.get(field) not in (None, "", 0, 0.0, "0.00x"):
                     target[field] = live[field]
@@ -247,7 +262,7 @@ def merge_live_ipos(
                 target["issue_size_cr"] = live["issue_size_cr"]
                 target["issue_size"] = f"₹{live['issue_size_cr']:.0f} Cr"
             for cal_field in ("open_date", "close_date", "allotment_date", "listing_date", "price_band", "cutoff_price", "registrar"):
-                if live.get(cal_field) and not target.get(cal_field):
+                if not _is_placeholder(live.get(cal_field)) and _is_placeholder(target.get(cal_field)):
                     target[cal_field] = live[cal_field]
             if live.get("shares", 0) > 0 and (not target.get("shares") or target.get("shares") == 1):
                 target["shares"] = int(live["shares"])
@@ -568,6 +583,10 @@ def main() -> int:
             ipo["source_conflicts"] = conflicts
             ipo["red_flags"] = compute_red_flags(ipo, rules=rules, data_warnings=data_warnings + conflicts)
 
+            if ipo.get("lifecycle_stage") in ("allotment_pending", "allotment_out", "listed"):
+                ipo["upi_status"] = "Closed"
+                if str(ipo.get("close_date") or "").lower().startswith("today,"):
+                    ipo["close_date"] = str(ipo["close_date"]).split(",", 1)[1].strip()
             ipo["fetched_at_ist"] = now_ist
             ipo["source_url"] = telemetry["source_url"]
             ipo["fetch_status"] = telemetry["fetch_status"]

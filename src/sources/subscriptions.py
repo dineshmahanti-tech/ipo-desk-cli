@@ -35,17 +35,18 @@ def parse_subscription_html(html: str, source_url: str = "") -> List[Dict[str, A
         if not ("qib" in header_blob and ("nii" in header_blob or "hni" in header_blob) and "retail" in header_blob):
             continue
 
-        def _find_col(keywords: List[str]) -> int:
+        def _find_col(keywords: List[str], exclude: List[str] | None = None) -> int:
+            ex = exclude or []
             for idx, h in enumerate(headers):
-                if any(kw in h for kw in keywords):
+                if any(kw in h for kw in keywords) and not any(e in h for e in ex):
                     return idx
             return -1
 
         col_name = _find_col(["company", "ipo name", "name"])
         col_qib = _find_col(["qib"])
-        col_nii = _find_col(["nii", "hni"])
         col_bnii = _find_col(["bnii", "bhni"])
         col_snii = _find_col(["snii", "shni"])
+        col_nii = _find_col(["nii", "hni"], exclude=["bnii", "snii", "bhni", "shni"])
         col_emp = _find_col(["emp"])
         col_retail = _find_col(["retail", "rii"])
         col_total = _find_col(["total"])
