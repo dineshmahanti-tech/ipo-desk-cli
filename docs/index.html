@@ -1254,10 +1254,61 @@
         <div class="p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 text-[10px] text-slate-500 dark:text-slate-400">
           <strong>SEBI Caveat:</strong> GMP (Grey Market Premium) is unofficial, unregulated, and indicative only. Always verify official exchange subscription, RHP financials, and price bands before applying.
         </div>
+        <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <strong>⚡ Trigger Live Sync (GitHub API)</strong>
+            <span class="text-[10px] text-slate-500">PAT stored locally only</span>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <input id="gh-pat-input" type="password" value="${escapeHtml(localStorage.getItem('ipo_desk_gh_pat') || '')}" placeholder="Fine-grained PAT (actions: write)" class="flex-1 min-w-[160px] bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs" />
+            <button type="button" onclick="triggerGitHubSync()" class="px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-bold text-xs cursor-pointer">Run Now</button>
+            <button type="button" onclick="clearGitHubPat()" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-bold text-xs cursor-pointer">Clear</button>
+          </div>
+          <div id="gh-sync-status" class="text-[10px] text-slate-500">Fires <code>workflow_dispatch</code> (<code>force_run: true</code>) instantly from mobile before 3:45 / 4:30 PM cutoffs.</div>
+        </div>
       `;
       document.getElementById('health-modal').classList.remove('hidden');
     }
     function closeHealthModal() { document.getElementById('health-modal').classList.add('hidden'); }
+
+    function clearGitHubPat() {
+      localStorage.removeItem('ipo_desk_gh_pat');
+      const el = document.getElementById('gh-pat-input');
+      if (el) el.value = '';
+      showToast('Saved GitHub PAT removed from browser.');
+    }
+
+    async function triggerGitHubSync() {
+      const input = document.getElementById('gh-pat-input');
+      const statusEl = document.getElementById('gh-sync-status');
+      const pat = (input?.value || '').trim();
+      if (!pat) {
+        if (statusEl) statusEl.textContent = 'Paste a fine-grained GitHub PAT with Actions: Read & Write permission first.';
+        return;
+      }
+      localStorage.setItem('ipo_desk_gh_pat', pat);
+      if (statusEl) statusEl.textContent = 'Dispatching workflow_dispatch to GitHub Actions...';
+      try {
+        const resp = await fetch('https://api.github.com/repos/dineshmahanti-tech/ipo-desk-cli/actions/workflows/update-ipo.yml/dispatches', {
+          method: 'POST',
+          headers: {
+            'Accept': 'application/vnd.github+json',
+            'Authorization': `Bearer ${pat}`,
+            'Content-Type': 'application/json',
+            'X-GitHub-Api-Version': '2022-11-28'
+          },
+          body: JSON.stringify({ ref: 'main', inputs: { force_run: true } })
+        });
+        if (resp.status === 204 || resp.ok) {
+          if (statusEl) statusEl.textContent = 'Triggered! GitHub Actions is running — data refreshes in ~1–2 minutes.';
+          showToast('Live sync triggered on GitHub Actions!');
+        } else {
+          if (statusEl) statusEl.textContent = `Dispatch failed (HTTP ${resp.status}). Verify PAT has Actions: Write on ipo-desk-cli.`;
+        }
+      } catch (err) {
+        if (statusEl) statusEl.textContent = `Network error: ${err.message}`;
+      }
+    }
 
     const DEFAULT_ALERT_PREFS = {
       new_open: true,
@@ -1418,14 +1469,53 @@
       `;
     }
 
+    function fetchFreshJson(path) {
+      const sep = path.includes('?') ? '&' : '?';
+      return fetch(`${path}${sep}v=${Date.now()}`, { cache: 'no-store' });
+    }
+
+    function computeIstMarketStatus() {
+      const parts = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Kolkata', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false
+      }).formatToParts(new Date());
+      const get = (t) => (parts.find(p => p.type === t) || {}).value || '';
+      const wk = get('weekday');
+      const mins = (parseInt(get('hour'), 10) || 0) * 60 + (parseInt(get('minute'), 10) || 0);
+      const isWeekday = !['Sat', 'Sun'].includes(wk);
+      return isWeekday && mins >= (8 * 60 + 45) && mins <= (17 * 60 + 45);
+    }
+
+    function updateLiveDataAgeBadge(lastUpdatedStr) {
+      const pill = document.getElementById('freshness-pill');
+      if (!pill) return;
+      const parsed = Date.parse(String(lastUpdatedStr || '').replace(' IST', ' GMT+0530'));
+      if (!Number.isFinite(parsed)) {
+        pill.textContent = '';
+        return;
+      }
+      const ageMin = Math.max(0, Math.floor((Date.now() - parsed) / 60000));
+      const ageText = ageMin < 60
+        ? `Updated ${ageMin}m ago IST`
+        : `Updated ${Math.floor(ageMin / 60)}h ${ageMin % 60}m ago IST`;
+      const inMarket = computeIstMarketStatus();
+      if (inMarket && ageMin > 90) {
+        pill.className = 'font-bold text-rose-500';
+      } else if (inMarket && ageMin > 45) {
+        pill.className = 'font-bold text-amber-500';
+      } else {
+        pill.className = 'font-bold text-emerald-500';
+      }
+      pill.textContent = ageText;
+    }
+
     async function loadDashboard() {
       try {
         const [dataRes, histRes, metaRes, briefRes, trRes] = await Promise.all([
-          fetch('data.json?t=' + Date.now(), { cache: 'no-store' }),
-          fetch('history.json?t=' + Date.now(), { cache: 'no-store' }).catch(() => null),
-          fetch('meta.json?t=' + Date.now(), { cache: 'no-store' }).catch(() => null),
-          fetch('briefing.json?t=' + Date.now(), { cache: 'no-store' }).catch(() => null),
-          fetch('track_record.json?t=' + Date.now(), { cache: 'no-store' }).catch(() => null),
+          fetchFreshJson('data.json'),
+          fetchFreshJson('history.json').catch(() => null),
+          fetchFreshJson('meta.json').catch(() => null),
+          fetchFreshJson('briefing.json').catch(() => null),
+          fetchFreshJson('track_record.json').catch(() => null),
         ]);
         const swHeader = dataRes.headers.get('X-SW-Cache') || '';
         dashboardData = await dataRes.json();
@@ -1435,7 +1525,8 @@
         if (trRes && trRes.ok) trackRecordData = await trRes.json();
 
         document.getElementById('updated-at').textContent = dashboardData.last_updated_ist || 'Unknown';
-        updateFreshnessPill(dashboardData.last_updated_ist);
+        if (typeof updateFreshnessPill === 'function') updateFreshnessPill(dashboardData.last_updated_ist);
+        updateLiveDataAgeBadge(dashboardData.last_updated_ist);
         updateSyncBanner(dashboardData, swHeader);
         renderListingDayBanner();
         renderSummaryStrip();
@@ -1486,7 +1577,7 @@
         const tabs = ['live','upcoming','allothub','track','compare','apps'];
         switchTab(tabs[parseInt(e.key, 10) - 1]);
       }
-      if (e.key === 'Escape') { closeModal(); closeHealthModal(); hideTermTooltip(); }
+      if (e.key === 'Escape') { closeModal(); closeHealthModal(); closeAlertsModal(); hideTermTooltip(); }
     });
   </script>
 </body>

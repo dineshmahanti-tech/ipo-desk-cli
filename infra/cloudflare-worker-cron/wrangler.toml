@@ -1,0 +1,17 @@
+name = "ipo-desk-cron-dispatcher"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+[vars]
+GH_OWNER = "dineshmahanti-tech"
+GH_REPO = "ipo-desk-cli"
+GH_WORKFLOW = "update-ipo.yml"
+GH_REF = "main"
+
+[triggers]
+# Every 15 minutes during IST market hours (Mon-Fri 08:45-17:45 IST = 03:15-12:15 UTC)
+# Uses odd minutes (3,18,33,48) to avoid congestion at :00/:30.
+crons = [
+  "3,18,33,48 3-12 * * 1-5",
+  "12,42 13-16 * * 1-5"
+]

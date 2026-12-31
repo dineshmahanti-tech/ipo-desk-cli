@@ -1,4 +1,11 @@
-const CACHE_NAME = "ipo-desk-v5";
+const CACHE_NAME = "ipo-desk-v6";
+const CRITICAL_JSON_FILES = [
+  "data.json",
+  "history.json",
+  "track_record.json",
+  "meta.json",
+  "briefing.json"
+];
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -48,8 +55,9 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-first for JSON telemetry files
-  if (url.pathname.endsWith(".json")) {
+  // Strictly network-first (no-store) for live JSON telemetry files
+  const isCriticalJson = CRITICAL_JSON_FILES.some((f) => url.pathname.endsWith("/" + f) || url.pathname === f);
+  if (isCriticalJson || url.pathname.endsWith(".json")) {
     event.respondWith(
       fetch(event.request, { cache: "no-store" })
         .then((networkResponse) => {
