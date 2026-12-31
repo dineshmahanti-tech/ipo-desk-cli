@@ -456,10 +456,10 @@ def main() -> int:
         existing["error_message"] = telemetry.get("error_message")
 
         previous_ipos_snapshot = list(existing.get("ipos", []))
-        # Filter calendar rows to avoid importing historical already-listed IPOs
+        # Filter calendar rows dynamically using IST date window (no hardcoded year/months)
         fresh_calendar = [
             c for c in telemetry.get("calendar_ipos", [])
-            if c.get("open_date") and "2026" not in str(c.get("listing_date") or "") or "Dec" in str(c.get("close_date") or "") or "Jan" in str(c.get("open_date") or "")
+            if _is_recent_or_upcoming(c, now_dt, max_age_days=5)
         ]
         existing["ipos"] = merge_live_ipos(existing.get("ipos", []), fresh_calendar, allow_new=False, now_dt=now_dt)
         existing["ipos"] = merge_live_ipos(existing.get("ipos", []), telemetry.get("ipos", []), allow_new=True, max_new=10, now_dt=now_dt)

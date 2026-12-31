@@ -12,13 +12,15 @@ _MONTH_MAP = {
 
 def parse_ist_date(
     text: str,
-    default_year: int = 2026,
+    default_year: Optional[int] = None,
     ref_month: Optional[int] = None,
 ) -> Optional[datetime]:
     """
     Parse flexible date strings like '30 Dec 2026', '4 Jan 2027', 'Today, 30 Dec, 5:00 PM'
     into IST datetime, handling Dec↔Jan year rollover when year is omitted.
     """
+    if default_year is None:
+        default_year = datetime.now(IST).year
     if not text:
         return None
     s = str(text).strip()
