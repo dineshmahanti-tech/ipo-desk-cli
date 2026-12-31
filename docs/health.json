@@ -1,0 +1,30 @@
+{
+  "updated_at_ist": "31 Dec 2026, 03:18 PM IST",
+  "sources": [
+    {
+      "source": "subscriptions",
+      "status": "ok",
+      "count": 366,
+      "last_ok_at": "31 Dec 2026, 03:18 PM IST",
+      "fallback_used": false,
+      "stale_source": false
+    },
+    {
+      "source": "gmp",
+      "status": "ok",
+      "count": 40,
+      "last_ok_at": "31 Dec 2026, 03:18 PM IST",
+      "fallback_used": false,
+      "stale_source": false
+    },
+    {
+      "source": "calendar",
+      "status": "ok",
+      "count": 40,
+      "last_ok_at": "31 Dec 2026, 03:18 PM IST",
+      "fallback_used": false,
+      "stale_source": false
+    }
+  ],
+  "degraded_count": 0
+}

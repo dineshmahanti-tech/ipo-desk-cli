@@ -1,12 +1,12 @@
 {
   "schema_version": "2.0",
-  "last_updated_ist": "31 Dec 2026, 02:23 PM IST",
+  "last_updated_ist": "31 Dec 2026, 03:18 PM IST",
   "status": "live",
   "fetch_status": "ok",
   "source_url": "https://ipoji.com/ipo-subscription-status",
   "error_message": null,
   "market_mood": "MIXED / CAREFUL",
-  "market_mood_plain": "Nifty 50 is choppy (-0.3% 5D). Stick to quality demand and avoid hype.",
+  "market_mood_plain": "Nifty 50 is choppy (-0.1% 5D). Stick to quality demand and avoid hype.",
   "summary": {
     "open_count": 0,
     "closing_today_count": 0,
@@ -90,13 +90,13 @@
     }
   ],
   "agent_meta": {
-    "last_run_ist": "31 Dec 2026, 02:23 PM IST",
+    "last_run_ist": "31 Dec 2026, 03:18 PM IST",
     "state_hash": "f1340cd0f4816ad2",
     "changed": false,
     "change_reasons": [],
     "budget_cap": 4,
     "calls_used": 0,
-    "tokens_saved_runs": 4,
+    "tokens_saved_runs": 5,
     "provider_used": "gemini:gemini-3.1-flash-lite",
     "model_used": "gemini-3.1-flash-lite",
     "ai_status": "skipped_unchanged",
@@ -114,6 +114,10 @@
       "badge_color": "amber",
       "verdict_locked": true,
       "plain_reason": "Bidding closed at 6.09x (QIB 1.46x · NII 14.59x · Retail 5.09x). Allotment expected 31 Dec 2026. Expected listing: 4 Jan 2027. Indicative GMP stands at ₹1 (+0.9%).",
+      "summary_fingerprint": "allotment_pending|q6|t12|g0|cpending",
+      "summary_en": "Bidding closed at 6.09x (QIB 1.46x · NII 14.59x · Retail 5.09x). Allotment expected 31 Dec 2026. Expected listing: 4 Jan 2027. Indicative GMP stands at ₹1 (+0.9%).",
+      "summary_te": "Oswal Cables బిడ్డింగ్ ముగిసింది (6.09x: QIB 1.46x · NII 14.59x · Retail 5.09x). అలాట్‌మెంట్: 31 Dec 2026 · లిస్టింగ్: 4 Jan 2027 · GMP: ₹1 (+0.9%).",
+      "summary_hi": "Oswal Cables की बोली बंद हुई (6.09x: QIB 1.46x · NII 14.59x · Retail 5.09x)। अलॉटमेंट: 31 Dec 2026 · लिस्टिंग: 4 Jan 2027 · GMP: ₹1 (+0.9%)।",
       "issue_size": "₹435 Cr",
       "issue_size_cr": 435.0,
       "fresh_pct": 69,
@@ -164,9 +168,9 @@
       "gmp_warning": "Very low extra profit right now. Wait for big buyers today.",
       "gmp_spread_rs": 0.0,
       "field_freshness": {
-        "subscription": "31 Dec 2026, 02:23 PM IST",
-        "gmp": "31 Dec 2026, 02:23 PM IST",
-        "calendar": "31 Dec 2026, 02:23 PM IST"
+        "subscription": "31 Dec 2026, 03:18 PM IST",
+        "gmp": "31 Dec 2026, 03:18 PM IST",
+        "calendar": "31 Dec 2026, 03:18 PM IST"
       },
       "pros": [
         "Last 6 months profit (₹44.2 Cr) already beat full year 2026 (₹28.9 Cr)",
@@ -182,10 +186,10 @@
       "data_warnings": [],
       "data_confidence": "medium",
       "source_conflicts": [],
-      "crowd_mood": "Cautious (3 mentions)",
+      "crowd_mood": "Mixed (2 mentions)",
       "sentiment_data": {
-        "mood": "Cautious",
-        "mentions": 3,
+        "mood": "Mixed",
+        "mentions": 2,
         "sources": [
           {
             "title": "Oswal Cables Ltd IPO - Date, Price, GMP, Details - Value Research",
@@ -194,38 +198,34 @@
           {
             "title": "Oswal Cables IPO Price Band Rs 100-106: Dates, Lot Size, GMP, Review - Univest",
             "url": "https://news.google.com/rss/articles/CBMi4wFBVV95cUxNYzd4TXZQUFhLVFh6M0tKQlZiU19RcnRFTjN2Q0x6WWVGRlF0anU3aWFpNlNNa3ZhUXhtb3hadUR6R0l1Sl9mRGdJdG1TVjQtZjNacmRfSVBVZW1QSlpPSGR4TjNOQU5lMHo3RXhQb05vY2c2WFJZQXhNVTRlcWhrNGdxeUxwWTZza2dlOGZCeW9DeXRSN0NMWnJySmNNU3lVc21sWlBsbEFheUJoNmFseWdGZWJWcG90QUtNdEFrcHlva3F4SWlORlNXcGgxcWVvanhQQXJETG04NkZOZ19iLVRFaw?oc=5"
-          },
-          {
-            "title": "Oswal Cables IPO Day 2: Subscription Status, Price Band Rs 100 to Rs 106, Lot Size, Financials and Risks - Univest",
-            "url": "https://news.google.com/rss/articles/CBMi6gFBVV95cUxOZWphaFRZN2pQLWdvUHJ0N3pEdElpNHYzcVZhUm1uQkRlN2dhbnhNbWxNMWR5SzREWFppTWNYUVFCbnlFcHRPQ2tZOU03UUk3b2JXQ1JNY016dDkxdTJVOWpZdWJYVVRoVlp6d2RwNGMwRTUxenNKWTZuazg2ZEwzdWJzRUJNRGlMMXNSd3l5LUcySWg5YlNiRjJVVUFCc1AxZUlTMjJwQ19GRHJwZ2VkbkZrMnBuR2JvMFdFcXRXcVJMTk54UFh4d1J1bDF3RzZvNGV6U3RFUlhzVWJsbkpHUS03QnJUanZ2Rmc?oc=5"
           }
         ],
-        "summary": "Discussions highlight valuation concerns or sluggish grey market momentum."
+        "summary": "Opinions are divided; investors are weighing growth potential against pricing risks."
       },
-      "score_out_of_5": "2.3/5",
-      "score_num": 2.3,
+      "score_out_of_5": "2.7/5",
+      "score_num": 2.7,
       "confidence_reason": "Low QIB + thin GMP",
       "breakdown": {
         "gmp": 0.04,
         "qib": 0.15,
         "nii": 0.97,
         "retail": 1.0,
-        "sentiment": 0.15
+        "sentiment": 0.5
       },
       "exit_guidance": "Thin/flat listing buffer: prioritize capital protection and exit quickly if below issue price.",
-      "ai_bull_case": "Decent QIB participation suggests institutional interest in the cable manufacturing sector.",
-      "ai_bear_case": "Negligible GMP and low overall score indicate a lack of listing day excitement.",
+      "ai_bull_case": "Moderate institutional interest with QIB subscription crossing 1.4x.",
+      "ai_bear_case": "Negligible GMP suggests lack of listing day excitement.",
       "ai_judge_verdict": "Skip",
-      "ai_summary": "The risk-reward profile is unattractive with minimal premium expected on listing.",
+      "ai_summary": "The risk-reward profile is unattractive due to stagnant GMP and low overall score.",
       "ai_risk_flags": [
         "Low GMP",
         "Low score"
       ],
-      "ai_exit_plan": "Avoid application.",
+      "ai_exit_plan": "Avoid participation.",
       "ai_confidence": "high",
       "ai_verified": true,
       "ai_provider": "gemini:gemini-3.1-flash-lite",
-      "ai_updated_at_ist": "31 Dec 2026, 02:23 PM IST",
+      "ai_updated_at_ist": "31 Dec 2026, 03:18 PM IST",
       "smart_money_signal": "HNI-Driven (Low QIB)",
       "anchor_lockin_30d": "30 Jan 2027",
       "anchor_lockin_90d": "31 Mar 2027",
@@ -250,12 +250,109 @@
         "updated_at_ist": "30 Dec 2026, 04:47 PM IST"
       },
       "community_buzz": {
-        "bullish": [],
-        "red_flags": [],
-        "sources": [],
-        "summary": "No reviews found yet",
-        "fetched_at_ist": "31 Dec 2026, 12:30 PM IST",
-        "fetched_at_iso": "2026-12-31T12:30:18.647014+05:30"
+        "bullish": [
+          "[YouTube] Oswal Cables IPO Review || Should You Apply? || Paryan Sharma - YouTube"
+        ],
+        "red_flags": [
+          "[Business Today] Oswal Cables IPO: Should you subscribe or skip? Check rating, reviews & risks - Business Today"
+        ],
+        "sources": [
+          {
+            "title": "Business Today: Oswal Cables IPO: Should you subscribe or ski",
+            "url": "https://news.google.com/rss/articles/CBMi3AFBVV95cUxQcXJjLXhGam0yQVVZVlNkbGRncHdBRVZmQ1FjNHVrQ3hVbGdqUlY5Tzk0Z2pPdlRzRl9yU3hmZ1hiMmczOGZBSmFoV1ZlbE9UNENlR0d3YzZsUmZlLVdOb3ZEdm5rQXVIb19JSmI0SXFxUS1FNHBLNUUyR0ZScnI2ejlKalV4a2JPVnVFUkNvRkZhU05SNkpyYlFpUGtVMlVJbTBfUXJVb3NGS0p0Y2RleEhqQU5iM3o4MUFnT1RlVHc1Wm1KT1VTTUx5SWJrOTJselpJM2pNMTJYTnR50gHiAUFVX3lxTE1jeXJlUjhfbnpXcXZSNmNUdFpfMWktVlNYMUx2eXZkRi1iMEJheC1aT2pSMUZObmpNZHQ1ZnVxSHU5QU1nN3BVUXpyMy1aY18tYTV3eG1OdnhieDJ4cFB2anBkSDJncmpnX2xPOXROd0VvVlFnZmljQnlpYUIxZlZVSDF1RE93c0FYRjhQYmlLNXFDSlgyTjhrVXlJQzhGcTMwWDhpV2NNdnBEM0l0RGpZWEZGNlhMNHVxS3NTcWZCT09tM0FBYnQySnNCVnlWSHROVmZFVVdyWFdMLXpZbU5tQlE?oc=5",
+            "pillar": "brokerage"
+          },
+          {
+            "title": "NewsDrum: Shriram Food, Oswal Cables, Transline IPO Day",
+            "url": "https://news.google.com/rss/articles/CBMipwFBVV95cUxNMjlNTDBXUGF5d1JoWk5GbGhtbm01NVZwb0ZIYzRFd2lOY3VwaEZFVndzYXREREprYzJWSG9zVFlfNWgwSnpxNW9KaGs4cjhnSWZlVlpKVDJPU3NIVUVzaUN2ZmtocDVaVEI2ZzZXMmJ6ZnFQNFNBR25uNFNSZFQxcWVNQ09aeURUMHk0amJoMDFjbTNMNHpsWHJ2cGZSaDFPWXc4a1pJWdIBpwFBVV95cUxNMjlNTDBXUGF5d1JoWk5GbGhtbm01NVZwb0ZIYzRFd2lOY3VwaEZFVndzYXREREprYzJWSG9zVFlfNWgwSnpxNW9KaGs4cjhnSWZlVlpKVDJPU3NIVUVzaUN2ZmtocDVaVEI2ZzZXMmJ6ZnFQNFNBR25uNFNSZFQxcWVNQ09aeURUMHk0amJoMDFjbTNMNHpsWHJ2cGZSaDFPWXc4a1pJWQ?oc=5",
+            "pillar": "brokerage"
+          },
+          {
+            "title": "IPO Watch: Oswal Cables IPO Analysis: Apply or Avoid? - ",
+            "url": "https://news.google.com/rss/articles/CBMiYkFVX3lxTE5pYnJKeVFXSnphQkZLRHF6VEJTakdGdEhZYVI2NFZHZU94QlMyOFA2Rk8wSDdtQ0hlcG5tZlQtQTdLbnUwMlZHTkZONndzcG9ZMmxHNFZhaEQyY2lxOXNrRURn?oc=5",
+            "pillar": "brokerage"
+          },
+          {
+            "title": "YouTube: Oswal Cables IPO Review || Should You Apply? ",
+            "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTFA2Q0pKSHZoOXY0Ny1GNWNIdzlsc21qWXZvdjRDc2FvVTcyby1BSGh6WGNIU3NTMkFlMDJ3cXJlVGtDWTRTQnVaUnJ2eVhqbW1kYXc4Nlp3?oc=5",
+            "pillar": "youtube"
+          },
+          {
+            "title": "YouTube: 3 IPO comparison | shriram food vs Oswal Cabl",
+            "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE9YdGM0cmgybkJzVHphUHpBT213bkcyVWRhaXBKZ0xfamZRXzBnVTFfWk82eXgwdVVTMGNJdHBVWUFTUE16Z21nUU9tQ2NWeFh2TmtmSkVB?oc=5",
+            "pillar": "youtube"
+          },
+          {
+            "title": "YouTube: Oswal Cables IPO Review | Oswal Cables IPO la",
+            "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE9HaDFFOE1pTUlBN0xDS04zd3VtS1VUblB6c1ZycUZjcDV5SVZoRTBxNmlDc2pjOVd2UHZSaDEwQkZBc3lUWklyLUl4ZlVWOXNIb3RvY0dB?oc=5",
+            "pillar": "youtube"
+          }
+        ],
+        "summary": "Mixed consensus (12% bullish / 17% cautious) across 3 brokerage note(s), 4 YouTube review(s).",
+        "consensus": {
+          "bullish_pct": 12,
+          "neutral_pct": 71,
+          "bearish_pct": 17,
+          "verdict": "Mixed",
+          "summary": "Mixed consensus (12% bullish / 17% cautious) across 3 brokerage note(s), 4 YouTube review(s).",
+          "total_mentions": 7
+        },
+        "brokerage_reviews": [
+          {
+            "title": "Oswal Cables IPO: Should you subscribe or skip? Check rating, reviews & risks - Business Today",
+            "url": "https://news.google.com/rss/articles/CBMi3AFBVV95cUxQcXJjLXhGam0yQVVZVlNkbGRncHdBRVZmQ1FjNHVrQ3hVbGdqUlY5Tzk0Z2pPdlRzRl9yU3hmZ1hiMmczOGZBSmFoV1ZlbE9UNENlR0d3YzZsUmZlLVdOb3ZEdm5rQXVIb19JSmI0SXFxUS1FNHBLNUUyR0ZScnI2ejlKalV4a2JPVnVFUkNvRkZhU05SNkpyYlFpUGtVMlVJbTBfUXJVb3NGS0p0Y2RleEhqQU5iM3o4MUFnT1RlVHc1Wm1KT1VTTUx5SWJrOTJselpJM2pNMTJYTnR50gHiAUFVX3lxTE1jeXJlUjhfbnpXcXZSNmNUdFpfMWktVlNYMUx2eXZkRi1iMEJheC1aT2pSMUZObmpNZHQ1ZnVxSHU5QU1nN3BVUXpyMy1aY18tYTV3eG1OdnhieDJ4cFB2anBkSDJncmpnX2xPOXROd0VvVlFnZmljQnlpYUIxZlZVSDF1RE93c0FYRjhQYmlLNXFDSlgyTjhrVXlJQzhGcTMwWDhpV2NNdnBEM0l0RGpZWEZGNlhMNHVxS3NTcWZCT09tM0FBYnQySnNCVnlWSHROVmZFVVdyWFdMLXpZbU5tQlE?oc=5",
+            "source": "Business Today",
+            "sentiment": "Bearish",
+            "pillar": "brokerage"
+          },
+          {
+            "title": "Shriram Food, Oswal Cables, Transline IPO Day 1: Bids, GMP - NewsDrum",
+            "url": "https://news.google.com/rss/articles/CBMipwFBVV95cUxNMjlNTDBXUGF5d1JoWk5GbGhtbm01NVZwb0ZIYzRFd2lOY3VwaEZFVndzYXREREprYzJWSG9zVFlfNWgwSnpxNW9KaGs4cjhnSWZlVlpKVDJPU3NIVUVzaUN2ZmtocDVaVEI2ZzZXMmJ6ZnFQNFNBR25uNFNSZFQxcWVNQ09aeURUMHk0amJoMDFjbTNMNHpsWHJ2cGZSaDFPWXc4a1pJWdIBpwFBVV95cUxNMjlNTDBXUGF5d1JoWk5GbGhtbm01NVZwb0ZIYzRFd2lOY3VwaEZFVndzYXREREprYzJWSG9zVFlfNWgwSnpxNW9KaGs4cjhnSWZlVlpKVDJPU3NIVUVzaUN2ZmtocDVaVEI2ZzZXMmJ6ZnFQNFNBR25uNFNSZFQxcWVNQ09aeURUMHk0amJoMDFjbTNMNHpsWHJ2cGZSaDFPWXc4a1pJWQ?oc=5",
+            "source": "NewsDrum",
+            "sentiment": "Neutral",
+            "pillar": "brokerage"
+          },
+          {
+            "title": "Oswal Cables IPO Analysis: Apply or Avoid? - IPO Watch",
+            "url": "https://news.google.com/rss/articles/CBMiYkFVX3lxTE5pYnJKeVFXSnphQkZLRHF6VEJTakdGdEhZYVI2NFZHZU94QlMyOFA2Rk8wSDdtQ0hlcG5tZlQtQTdLbnUwMlZHTkZONndzcG9ZMmxHNFZhaEQyY2lxOXNrRURn?oc=5",
+            "source": "IPO Watch",
+            "sentiment": "Neutral",
+            "pillar": "brokerage"
+          }
+        ],
+        "youtube_reviews": [
+          {
+            "title": "Oswal Cables IPO Review || Should You Apply? || Paryan Sharma - YouTube",
+            "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTFA2Q0pKSHZoOXY0Ny1GNWNIdzlsc21qWXZvdjRDc2FvVTcyby1BSGh6WGNIU3NTMkFlMDJ3cXJlVGtDWTRTQnVaUnJ2eVhqbW1kYXc4Nlp3?oc=5",
+            "source": "YouTube",
+            "sentiment": "Bullish",
+            "pillar": "youtube"
+          },
+          {
+            "title": "3 IPO comparison | shriram food vs Oswal Cables vs transline Technologies | Latest upcoming IPO GMP - YouTube",
+            "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE9YdGM0cmgybkJzVHphUHpBT213bkcyVWRhaXBKZ0xfamZRXzBnVTFfWk82eXgwdVVTMGNJdHBVWUFTUE16Z21nUU9tQ2NWeFh2TmtmSkVB?oc=5",
+            "source": "YouTube",
+            "sentiment": "Neutral",
+            "pillar": "youtube"
+          },
+          {
+            "title": "Oswal Cables IPO Review | Oswal Cables IPO latest GMP | Transline Technologies | Upcoming IPO GMP - YouTube",
+            "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE9HaDFFOE1pTUlBN0xDS04zd3VtS1VUblB6c1ZycUZjcDV5SVZoRTBxNmlDc2pjOVd2UHZSaDEwQkZBc3lUWklyLUl4ZlVWOXNIb3RvY0dB?oc=5",
+            "source": "YouTube",
+            "sentiment": "Neutral",
+            "pillar": "youtube"
+          },
+          {
+            "title": "Transline Technologies IPO review | Transline IPO latest GMP | Oswal Cables IPO | shriram food GMP - YouTube",
+            "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE1oaVh0bTFUTFlsOHE2S0tPV2luYWFTVE8zdEVqWWVFSEJIbzg0S19QMzBOVTJuVXhjc0l5NVNJZlhYUkpmaHlPMmdKLWxCczZZa0MyQ2JR?oc=5",
+            "source": "YouTube",
+            "sentiment": "Neutral",
+            "pillar": "youtube"
+          }
+        ],
+        "reddit_chatter": [],
+        "fetched_at_ist": "31 Dec 2026, 03:18 PM IST",
+        "fetched_at_iso": "2026-12-31T15:18:24.696913+05:30"
       },
       "cognitive_analysis": {
         "bull_thesis": [
@@ -273,17 +370,13 @@
         },
         "lessons_applied": "Past accuracy 75.0% (APPLY 100.0%), avg GMP error ±4.2%.",
         "provider_used": "deterministic",
-        "generated_at_ist": "31 Dec 2026, 02:23 PM IST"
+        "generated_at_ist": "31 Dec 2026, 03:18 PM IST"
       },
-      "qib_velocity_per_hr": 0.04,
+      "qib_velocity_per_hr": 0.03,
       "is_late_surge": false,
-      "fetched_at_ist": "31 Dec 2026, 02:23 PM IST",
+      "fetched_at_ist": "31 Dec 2026, 03:18 PM IST",
       "source_url": "https://ipoji.com/ipo-subscription-status",
-      "fetch_status": "ok",
-      "summary_fingerprint": "allotment_pending|q6|t12|g0",
-      "summary_en": "Bidding closed at 6.09x (QIB 1.46x · NII 14.59x · Retail 5.09x). Allotment expected 31 Dec 2026. Expected listing: 4 Jan 2027. Indicative GMP stands at ₹1 (+0.9%).",
-      "summary_te": "Oswal Cables బిడ్డింగ్ ముగిసింది (6.09x: QIB 1.46x · NII 14.59x · Retail 5.09x). అలాట్‌మెంట్: 31 Dec 2026 · లిస్టింగ్: 4 Jan 2027 · GMP: ₹1 (+0.9%).",
-      "summary_hi": "Oswal Cables की बोली बंद हुई (6.09x: QIB 1.46x · NII 14.59x · Retail 5.09x)। अलॉटमेंट: 31 Dec 2026 · लिस्टिंग: 4 Jan 2027 · GMP: ₹1 (+0.9%)।"
+      "fetch_status": "ok"
     },
     {
       "name": "Transline Technologies",
@@ -294,6 +387,10 @@
       "badge_color": "red",
       "verdict_locked": true,
       "plain_reason": "Bidding closed at 12.20x (QIB 1.64x · NII 36.42x · Retail 7.85x). Allotment expected 31 Dec 2026. Expected listing: 4 Jan 2027. Indicative GMP stands at ₹1.75 (+0.7%).",
+      "summary_fingerprint": "allotment_pending|q7|t24|g0|cpending",
+      "summary_en": "Bidding closed at 12.20x (QIB 1.64x · NII 36.42x · Retail 7.85x). Allotment expected 31 Dec 2026. Expected listing: 4 Jan 2027. Indicative GMP stands at ₹1.75 (+0.7%).",
+      "summary_te": "Transline Technologies బిడ్డింగ్ ముగిసింది (12.20x: QIB 1.64x · NII 36.42x · Retail 7.85x). అలాట్‌మెంట్: 31 Dec 2026 · లిస్టింగ్: 4 Jan 2027 · GMP: ₹1.75 (+0.7%).",
+      "summary_hi": "Transline Technologies की बोली बंद हुई (12.20x: QIB 1.64x · NII 36.42x · Retail 7.85x)। अलॉटमेंट: 31 Dec 2026 · लिस्टिंग: 4 Jan 2027 · GMP: ₹1.75 (+0.7%)।",
       "issue_size": "₹429 Cr",
       "issue_size_cr": 429.0,
       "fresh_pct": 0,
@@ -344,9 +441,9 @@
       "gmp_warning": "Falling from ₹18 down to ₹4 — risk is higher than reward.",
       "gmp_spread_rs": 0.0,
       "field_freshness": {
-        "subscription": "31 Dec 2026, 02:23 PM IST",
-        "gmp": "31 Dec 2026, 02:23 PM IST",
-        "calendar": "31 Dec 2026, 02:23 PM IST"
+        "subscription": "31 Dec 2026, 03:18 PM IST",
+        "gmp": "31 Dec 2026, 03:18 PM IST",
+        "calendar": "31 Dec 2026, 03:18 PM IST"
       },
       "pros": [
         "Profit grew steadily from ₹35 Cr to ₹70 Cr (2024 to 2026)",
@@ -394,19 +491,19 @@
         "sentiment": 0.0
       },
       "exit_guidance": "Thin/flat listing buffer: prioritize capital protection and exit quickly if below issue price.",
-      "ai_bull_case": "Strong NII subscription shows speculative interest in the stock.",
-      "ai_bear_case": "The 100% OFS structure signals an exit strategy for existing promoters rather than growth capital.",
+      "ai_bull_case": "Strong NII interest indicates speculative appetite.",
+      "ai_bear_case": "100% OFS structure signals promoter exit rather than growth funding.",
       "ai_judge_verdict": "Skip",
-      "ai_summary": "Pure OFS issues are generally red flags for long-term investors.",
+      "ai_summary": "The 100% OFS is a major red flag for long-term investors despite NII activity.",
       "ai_risk_flags": [
         "100% OFS",
         "Low GMP"
       ],
-      "ai_exit_plan": "Avoid application.",
+      "ai_exit_plan": "Avoid participation.",
       "ai_confidence": "high",
       "ai_verified": true,
       "ai_provider": "gemini:gemini-3.1-flash-lite",
-      "ai_updated_at_ist": "31 Dec 2026, 02:23 PM IST",
+      "ai_updated_at_ist": "31 Dec 2026, 03:18 PM IST",
       "smart_money_signal": "bNII Smart Money",
       "anchor_lockin_30d": "30 Jan 2027",
       "anchor_lockin_90d": "31 Mar 2027",
@@ -432,12 +529,117 @@
         "updated_at_ist": "30 Dec 2026, 04:47 PM IST"
       },
       "community_buzz": {
-        "bullish": [],
-        "red_flags": [],
-        "sources": [],
-        "summary": "No reviews found yet",
-        "fetched_at_ist": "31 Dec 2026, 12:30 PM IST",
-        "fetched_at_iso": "2026-12-31T12:30:18.647014+05:30"
+        "bullish": [
+          "[YouTube] Transline Technologies IPO Full Review | Transline Technologies IPO Analysis | Apply Or Not? - YouTube"
+        ],
+        "red_flags": [
+          "[Business Today] Transline Technologies IPO opens today: Should you subscribe or skip? Rating, reviews & risks - Business Today",
+          "[Univest] Transline Technologies IPO Day 2: Subscription Status, Price Band Rs 252 to Rs 265, Lot Size, Financials and Risks - Uni"
+        ],
+        "sources": [
+          {
+            "title": "Business Standard: Transline Technologies IPO: Why analysts find",
+            "url": "https://news.google.com/rss/articles/CBMi2AFBVV95cUxNQnktZkFaeWhaaVlZbDBCMzR4aW15V09BMTVBNC1aakF4OXYyWHRUbkxTSWZjQWlOcXZiM0JOVk8ta1MyRHlSUDZRR2JWUGlVTkxUdTgzUk93bm1DTmUtQ2IyNG5wbE9ZdE44ZlNfUkNIc1ZacnJiWEw3c3h5UGVUM0JHRzBWRjhtZkFnNHNrUmdfbmh4U2c2Uk5QNG5GRVowTFNLSnpERUZqazdVem85TlphTmNoN0tMUmx4YlFuWUZVRXBkRXZKbDdxMW9xbW1SUktQNnlFc27SAd4BQVVfeXFMTlZqMmpMQzBNaFZNMUNwX1Z0LV9mbXQ1dllNUTJNVjgzc1J5ajVoT2twbzNHb3FWTkFUcmtMSGxGSUJ6NVcybFAxREE1bDN0WlYyRm9OTDVlR2pHQjBNYzA1ankxbGd4Tkc3b0llcGN3c0FxenI3NlZSMllyY0FZeEJsRjE3N1NWVXdqY0RTbXNDa21nY1MtZ0ZaZmtySHZmSXFsMWVhcVloenV0elVCS29fdVAxVXJZcnNnRXhSZnJ2dHJNQTh0a0VhcVA2M0VRb2o2NUdUZ1EyY2hrOWhR?oc=5",
+            "pillar": "brokerage"
+          },
+          {
+            "title": "IPO Watch: Transline Technologies IPO Analysis: Apply or",
+            "url": "https://news.google.com/rss/articles/CBMib0FVX3lxTFB6ZzV0UTQxdGZRSk5sOEh0VjlmeW1SakJURm1Xbmwxa2VobG5vQkEzM0JSdTFPNTYwa3BvX3BxMmxyalQtd2hrSDljVW5LN0NYLWpyS29WNXVjbmlsRDcyR2QxR2FBNmw4YlNhanlpNA?oc=5",
+            "pillar": "brokerage"
+          },
+          {
+            "title": "Business Today: Transline Technologies IPO opens today: Shoul",
+            "url": "https://news.google.com/rss/articles/CBMi8gFBVV95cUxNbk1ybG12UzlVQjB4ZTBJOEYweTNnUTZleXBLT1BfRkc4Y3FTVDlkLUMycmF0X3JSakQ2blNMR1pUQXJnd0ZXM0ZHN0Z4WmdDTGp0bTZWeGZPenFBVVdLTjZoSkhiRHJqRkVEYmV2UnIzazF5ell6T1NkLVJHblozMzN5WlpFcWVIbUphYy1qSG1zN2VkZkJRZXBoeFd5QVhmNWw1Nk9fd0hIR3h1QnVNQWVDdGQ2d3JUUExHcjQ2OHVXU2NyY2ZJZjk2ZXk5NUVXSTFkczZnR2lscDhfQ3U3ZjB2cXF5S0VJcV96QUk2U09vQdIB9wFBVV95cUxQWE4wMlQ5UVNHaGVWWnJ2VXoxU2p0d0JRNXVseXNXZVE5ZENJY2xvcUFPdnpqMWpvTk5YMGt6WGZpeTZqZW9ZQmFmcTNZdlpZbDVUbW16cFp1ZDhrQVB6Skw5TzVWYm5UU3poMUNxMXBTQmpsZHZrbElXdlgzZHlPM3Y4ZVVSSks1ZDk2RkZrTUtUT3JyUnBXcmZRUk8waTBUVTlwdzU1d3NEZTdaN3JjdGZWMVVLdmNDblNjQXZncFV2OUtXV21oZHFGbXlfallNV2d0SXFKbG8tSHB1d0pTb0REUnZCTGtieUFqaXJYNFppa04yeExv?oc=5",
+            "pillar": "brokerage"
+          },
+          {
+            "title": "Univest: Transline Technologies IPO Day 2: Subscriptio",
+            "url": "https://news.google.com/rss/articles/CBMi9gFBVV95cUxQYXlFZWgxZEU5VzlmdUYyS3h5TjZKa3BlS29ucHRtdTFlVzhLQ1lQZEFqUVNsZEpnNTVxSmpTYlZrS3puRkRSb0xoWnl1VG5Uc2Nsc2VnVlZOSEQ2LS1scUUyZUNVeGVVcnRiN09zQndCN0dZNE83am5nQXFRSTVKcl9tUHA2TFBrMUZrVHRuUnVDdURiQ0VDbzl6MkxjamoyalpOaWJuTEtqemFyLTVBekhaeThQRFBKZzR0RnhxZVJzaUZpU3g2Z1JIazI1aTZhNEZXSGVFT1BKMTVrZF9GYTlVbkswVWdSMFhsS21vS25VOTJWdnc?oc=5",
+            "pillar": "brokerage"
+          },
+          {
+            "title": "YouTube: Transline Technologies IPO Full Review | Tran",
+            "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE02WlU4cThmQm81c3R3LWhHalRBdVFsbkZLcXk2OUV1R3NrNkRpV3k0b2JEbW93cW9uY2ZRNVFIRUlXNndlalV3Y3o5a2lMRE9kdkxYWVZB?oc=5",
+            "pillar": "youtube"
+          },
+          {
+            "title": "YouTube: 3 IPO comparison | shriram food vs Oswal Cabl",
+            "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE9YdGM0cmgybkJzVHphUHpBT213bkcyVWRhaXBKZ0xfamZRXzBnVTFfWk82eXgwdVVTMGNJdHBVWUFTUE16Z21nUU9tQ2NWeFh2TmtmSkVB?oc=5",
+            "pillar": "youtube"
+          }
+        ],
+        "summary": "Mixed consensus (11% bullish / 29% cautious) across 4 brokerage note(s), 4 YouTube review(s).",
+        "consensus": {
+          "bullish_pct": 11,
+          "neutral_pct": 60,
+          "bearish_pct": 29,
+          "verdict": "Mixed",
+          "summary": "Mixed consensus (11% bullish / 29% cautious) across 4 brokerage note(s), 4 YouTube review(s).",
+          "total_mentions": 8
+        },
+        "brokerage_reviews": [
+          {
+            "title": "Transline Technologies IPO: Why analysts find it a compelling long-term bet - Business Standard",
+            "url": "https://news.google.com/rss/articles/CBMi2AFBVV95cUxNQnktZkFaeWhaaVlZbDBCMzR4aW15V09BMTVBNC1aakF4OXYyWHRUbkxTSWZjQWlOcXZiM0JOVk8ta1MyRHlSUDZRR2JWUGlVTkxUdTgzUk93bm1DTmUtQ2IyNG5wbE9ZdE44ZlNfUkNIc1ZacnJiWEw3c3h5UGVUM0JHRzBWRjhtZkFnNHNrUmdfbmh4U2c2Uk5QNG5GRVowTFNLSnpERUZqazdVem85TlphTmNoN0tMUmx4YlFuWUZVRXBkRXZKbDdxMW9xbW1SUktQNnlFc27SAd4BQVVfeXFMTlZqMmpMQzBNaFZNMUNwX1Z0LV9mbXQ1dllNUTJNVjgzc1J5ajVoT2twbzNHb3FWTkFUcmtMSGxGSUJ6NVcybFAxREE1bDN0WlYyRm9OTDVlR2pHQjBNYzA1ankxbGd4Tkc3b0llcGN3c0FxenI3NlZSMllyY0FZeEJsRjE3N1NWVXdqY0RTbXNDa21nY1MtZ0ZaZmtySHZmSXFsMWVhcVloenV0elVCS29fdVAxVXJZcnNnRXhSZnJ2dHJNQTh0a0VhcVA2M0VRb2o2NUdUZ1EyY2hrOWhR?oc=5",
+            "source": "Business Standard",
+            "sentiment": "Neutral",
+            "pillar": "brokerage"
+          },
+          {
+            "title": "Transline Technologies IPO Analysis: Apply or Avoid? - IPO Watch",
+            "url": "https://news.google.com/rss/articles/CBMib0FVX3lxTFB6ZzV0UTQxdGZRSk5sOEh0VjlmeW1SakJURm1Xbmwxa2VobG5vQkEzM0JSdTFPNTYwa3BvX3BxMmxyalQtd2hrSDljVW5LN0NYLWpyS29WNXVjbmlsRDcyR2QxR2FBNmw4YlNhanlpNA?oc=5",
+            "source": "IPO Watch",
+            "sentiment": "Neutral",
+            "pillar": "brokerage"
+          },
+          {
+            "title": "Transline Technologies IPO opens today: Should you subscribe or skip? Rating, reviews & risks - Business Today",
+            "url": "https://news.google.com/rss/articles/CBMi8gFBVV95cUxNbk1ybG12UzlVQjB4ZTBJOEYweTNnUTZleXBLT1BfRkc4Y3FTVDlkLUMycmF0X3JSakQ2blNMR1pUQXJnd0ZXM0ZHN0Z4WmdDTGp0bTZWeGZPenFBVVdLTjZoSkhiRHJqRkVEYmV2UnIzazF5ell6T1NkLVJHblozMzN5WlpFcWVIbUphYy1qSG1zN2VkZkJRZXBoeFd5QVhmNWw1Nk9fd0hIR3h1QnVNQWVDdGQ2d3JUUExHcjQ2OHVXU2NyY2ZJZjk2ZXk5NUVXSTFkczZnR2lscDhfQ3U3ZjB2cXF5S0VJcV96QUk2U09vQdIB9wFBVV95cUxQWE4wMlQ5UVNHaGVWWnJ2VXoxU2p0d0JRNXVseXNXZVE5ZENJY2xvcUFPdnpqMWpvTk5YMGt6WGZpeTZqZW9ZQmFmcTNZdlpZbDVUbW16cFp1ZDhrQVB6Skw5TzVWYm5UU3poMUNxMXBTQmpsZHZrbElXdlgzZHlPM3Y4ZVVSSks1ZDk2RkZrTUtUT3JyUnBXcmZRUk8waTBUVTlwdzU1d3NEZTdaN3JjdGZWMVVLdmNDblNjQXZncFV2OUtXV21oZHFGbXlfallNV2d0SXFKbG8tSHB1d0pTb0REUnZCTGtieUFqaXJYNFppa04yeExv?oc=5",
+            "source": "Business Today",
+            "sentiment": "Bearish",
+            "pillar": "brokerage"
+          },
+          {
+            "title": "Transline Technologies IPO Day 2: Subscription Status, Price Band Rs 252 to Rs 265, Lot Size, Financials and Risks - Uni",
+            "url": "https://news.google.com/rss/articles/CBMi9gFBVV95cUxQYXlFZWgxZEU5VzlmdUYyS3h5TjZKa3BlS29ucHRtdTFlVzhLQ1lQZEFqUVNsZEpnNTVxSmpTYlZrS3puRkRSb0xoWnl1VG5Uc2Nsc2VnVlZOSEQ2LS1scUUyZUNVeGVVcnRiN09zQndCN0dZNE83am5nQXFRSTVKcl9tUHA2TFBrMUZrVHRuUnVDdURiQ0VDbzl6MkxjamoyalpOaWJuTEtqemFyLTVBekhaeThQRFBKZzR0RnhxZVJzaUZpU3g2Z1JIazI1aTZhNEZXSGVFT1BKMTVrZF9GYTlVbkswVWdSMFhsS21vS25VOTJWdnc?oc=5",
+            "source": "Univest",
+            "sentiment": "Bearish",
+            "pillar": "brokerage"
+          }
+        ],
+        "youtube_reviews": [
+          {
+            "title": "Transline Technologies IPO Full Review | Transline Technologies IPO Analysis | Apply Or Not? - YouTube",
+            "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE02WlU4cThmQm81c3R3LWhHalRBdVFsbkZLcXk2OUV1R3NrNkRpV3k0b2JEbW93cW9uY2ZRNVFIRUlXNndlalV3Y3o5a2lMRE9kdkxYWVZB?oc=5",
+            "source": "YouTube",
+            "sentiment": "Bullish",
+            "pillar": "youtube"
+          },
+          {
+            "title": "3 IPO comparison | shriram food vs Oswal Cables vs transline Technologies | Latest upcoming IPO GMP - YouTube",
+            "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE9YdGM0cmgybkJzVHphUHpBT213bkcyVWRhaXBKZ0xfamZRXzBnVTFfWk82eXgwdVVTMGNJdHBVWUFTUE16Z21nUU9tQ2NWeFh2TmtmSkVB?oc=5",
+            "source": "YouTube",
+            "sentiment": "Neutral",
+            "pillar": "youtube"
+          },
+          {
+            "title": "Don’t Ignore This AI IPO: Transline Technologies Breakdown! - YouTube",
+            "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE9VZnZfMjBMNjRyM1NUV2xYQXNZOE12MldSejZxQ0dzVHJhcHR2SHBtR2k3Wmljb01PMV9lWm52dVF3STROTWFWb3hWbDlBd3ZtZjJKQmJ3?oc=5",
+            "source": "YouTube",
+            "sentiment": "Neutral",
+            "pillar": "youtube"
+          },
+          {
+            "title": "Oswal Cables IPO Review | Oswal Cables IPO latest GMP | Transline Technologies | Upcoming IPO GMP - YouTube",
+            "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE9HaDFFOE1pTUlBN0xDS04zd3VtS1VUblB6c1ZycUZjcDV5SVZoRTBxNmlDc2pjOVd2UHZSaDEwQkZBc3lUWklyLUl4ZlVWOXNIb3RvY0dB?oc=5",
+            "source": "YouTube",
+            "sentiment": "Neutral",
+            "pillar": "youtube"
+          }
+        ],
+        "reddit_chatter": [],
+        "fetched_at_ist": "31 Dec 2026, 03:18 PM IST",
+        "fetched_at_iso": "2026-12-31T15:18:24.696913+05:30"
       },
       "cognitive_analysis": {
         "bull_thesis": [
@@ -456,17 +658,13 @@
         },
         "lessons_applied": "Past accuracy 75.0% (APPLY 100.0%), avg GMP error ±4.2%.",
         "provider_used": "deterministic",
-        "generated_at_ist": "31 Dec 2026, 02:23 PM IST"
+        "generated_at_ist": "31 Dec 2026, 03:18 PM IST"
       },
       "qib_velocity_per_hr": 0.03,
       "is_late_surge": false,
-      "fetched_at_ist": "31 Dec 2026, 02:23 PM IST",
+      "fetched_at_ist": "31 Dec 2026, 03:18 PM IST",
       "source_url": "https://ipoji.com/ipo-subscription-status",
-      "fetch_status": "ok",
-      "summary_fingerprint": "allotment_pending|q7|t24|g0",
-      "summary_en": "Bidding closed at 12.20x (QIB 1.64x · NII 36.42x · Retail 7.85x). Allotment expected 31 Dec 2026. Expected listing: 4 Jan 2027. Indicative GMP stands at ₹1.75 (+0.7%).",
-      "summary_te": "Transline Technologies బిడ్డింగ్ ముగిసింది (12.20x: QIB 1.64x · NII 36.42x · Retail 7.85x). అలాట్‌మెంట్: 31 Dec 2026 · లిస్టింగ్: 4 Jan 2027 · GMP: ₹1.75 (+0.7%).",
-      "summary_hi": "Transline Technologies की बोली बंद हुई (12.20x: QIB 1.64x · NII 36.42x · Retail 7.85x)। अलॉटमेंट: 31 Dec 2026 · लिस्टिंग: 4 Jan 2027 · GMP: ₹1.75 (+0.7%)।"
+      "fetch_status": "ok"
     },
     {
       "name": "Shriram Food Industry",
@@ -477,6 +675,10 @@
       "badge_color": "amber",
       "verdict_locked": true,
       "plain_reason": "Bidding closed at 12.51x (QIB 23.03x · NII 24.68x · Retail 7.34x). Allotment expected 31 Dec 2026. Expected listing: 4 Jan 2027. GMP is flat right now.",
+      "summary_fingerprint": "allotment_pending|q92|t25|g0|cpending",
+      "summary_en": "Bidding closed at 12.51x (QIB 23.03x · NII 24.68x · Retail 7.34x). Allotment expected 31 Dec 2026. Expected listing: 4 Jan 2027. GMP is flat right now.",
+      "summary_te": "Shriram Food Industry బిడ్డింగ్ ముగిసింది (12.51x: QIB 23.03x · NII 24.68x · Retail 7.34x). అలాట్‌మెంట్: 31 Dec 2026 · లిస్టింగ్: 4 Jan 2027 · GMP: ₹0 (0.0%).",
+      "summary_hi": "Shriram Food Industry की बोली बंद हुई (12.51x: QIB 23.03x · NII 24.68x · Retail 7.34x)। अलॉटमेंट: 31 Dec 2026 · लिस्टिंग: 4 Jan 2027 · GMP: ₹0 (0.0%)।",
       "issue_size": "₹150.43 Cr",
       "issue_size_cr": 150.43,
       "fresh_pct": 100,
@@ -527,9 +729,9 @@
       "gmp_warning": "Mainboard issue below ₹250 Cr carries a narrow 5% Day-1 circuit cap; flat GMP offers no buffer.",
       "gmp_spread_rs": 0.0,
       "field_freshness": {
-        "subscription": "31 Dec 2026, 02:23 PM IST",
-        "gmp": "31 Dec 2026, 02:23 PM IST",
-        "calendar": "31 Dec 2026, 02:23 PM IST"
+        "subscription": "31 Dec 2026, 03:18 PM IST",
+        "gmp": "31 Dec 2026, 03:18 PM IST",
+        "calendar": "31 Dec 2026, 03:18 PM IST"
       },
       "pros": [
         "100% fresh issue — proceeds go into the business",
@@ -569,19 +771,19 @@
         "sentiment": 0.3
       },
       "exit_guidance": "Small issue (<₹250 Cr) with 5% circuit cap: monitor order book closely on Day 1.",
-      "ai_bull_case": "High subscription levels across all categories demonstrate strong market demand.",
-      "ai_bear_case": "The 5% circuit limit and zero GMP suggest a stagnant listing with liquidity constraints.",
+      "ai_bull_case": "High subscription levels across all categories suggest strong demand.",
+      "ai_bear_case": "Zero GMP and a 5% circuit limit indicate limited upside potential.",
       "ai_judge_verdict": "Skip",
-      "ai_summary": "High subscription does not compensate for the lack of listing premium and circuit restrictions.",
+      "ai_summary": "High subscription is offset by the lack of GMP and restrictive circuit limits.",
       "ai_risk_flags": [
         "5% Circuit",
         "Zero GMP"
       ],
-      "ai_exit_plan": "Avoid application.",
+      "ai_exit_plan": "Avoid participation.",
       "ai_confidence": "medium",
       "ai_verified": true,
       "ai_provider": "gemini:gemini-3.1-flash-lite",
-      "ai_updated_at_ist": "31 Dec 2026, 02:23 PM IST",
+      "ai_updated_at_ist": "31 Dec 2026, 03:18 PM IST",
       "smart_money_signal": "Institutional-Led",
       "anchor_lockin_30d": "30 Jan 2027",
       "anchor_lockin_90d": "31 Mar 2027",
@@ -607,12 +809,117 @@
         "updated_at_ist": "30 Dec 2026, 04:47 PM IST"
       },
       "community_buzz": {
-        "bullish": [],
-        "red_flags": [],
-        "sources": [],
-        "summary": "No reviews found yet",
-        "fetched_at_ist": "31 Dec 2026, 12:30 PM IST",
-        "fetched_at_iso": "2026-12-31T12:30:18.647014+05:30"
+        "bullish": [
+          "[The Economic Times] Shriram Food Industry IPO booked nearly 3x on Day 1. Should you apply? Check price band and other details - The Economic",
+          "[The Economic Times] Shriram Food Industry IPO booked nearly 6x as QIBs drive demand on Day 2. Should you apply? - The Economic Times"
+        ],
+        "red_flags": [
+          "[Business Today] Shriram Food Industry IPO opens: Should you apply or avoid? Check rating, reviews & risks - Business Today"
+        ],
+        "sources": [
+          {
+            "title": "The Economic Times: Shriram Food Industry IPO booked nearly 3x on",
+            "url": "https://news.google.com/rss/articles/CBMiggJBVV95cUxQYkF5bHliQXJIbG9RYnhyT1dNR055Um43UzdUR2xLSGVaemxndXFtY1J0M09pMjBmcWtNbF9rV2gtYWdsZGRrVGdPVlFXSDdJd25TLXUtRDZmOWs2UW84ZW9iSy1PTGVjZTNyLUc5Qjd4Yk9aRTFhSVFwdTZPb0loZEx6SkNhUDhyZUR0QW82WHVrVEFMa2ZXbExjNUVzam5yczBWZm9TV28xTzJ6UWoxemhrQnFGOVBESFY2V0c3aklYVlFsQTF5a3R2U2NaY0VEZGg2Z1V3aDk1S1ZWY0wxajd6ckNKNWdsLW5fZ205THUzQUFOY0Y1Q3BUaFZCSmp5MVHSAYcCQVVfeXFMTlI5ck9WbGt0R05FRVhTYTJwU19yRWZnWmpMa3NKWVpwRnkwRk5rNFdIcTY4S3dnV0ozUXBDZ0h5QmVnZENzdUpYb1ZBNUVpTHA1UHNld0pCRUs5ak5WWm1RQjdZek55MzF0M24wcXo0Q2d4TmRKV2poZktBZldMREtVSXFSWjlwRC01WGVNQ19VYWxqcEh0RUNlUkN3RlZjVGlubUx2YXNqQm9IXzg4TFVXQ1JYTEdvYnZYX3NucXZXdk9BM1JCS2U1X2FoZ3d3WGZsRDlYZUViSjRlbS0teUQtbWs0WldRZFhnQWhHNl8xb05HT2g5ejBrYmI0V1JDdVpsbE0yYm8?oc=5",
+            "pillar": "brokerage"
+          },
+          {
+            "title": "Business Today: Shriram Food Industry IPO opens: Should you a",
+            "url": "https://news.google.com/rss/articles/CBMi7AFBVV95cUxNblNNa205NGxDZmNiSWx4eWU2bHpJblh6NDQxZnY2NEdnd2lYN3JiNHFCbmtJSUVRaFNpN3dUWGNBQzNsMnZUU3B5bXJjTHdscGI5eW1CNG03TFBuUFpES3FCQTdjUDdEVnlqWnQtMHFWQWt5UHpOVjB6WnV0aUVBQW5WdGJlZk9RYk1ERkVZSDEzNmVTd3oyS2JNd285NUxqa01wNnZQeDRxSVBIdXpYaE9LVGZLZGlnWGc4Y3IxRkJTVmpvNndOcDk0c0lVdVBqN0cxejA0dEFaTlp3dllWR2szallyY0ZrWXdYbdIB8gFBVV95cUxQSHZYblpsQ2NEOERSUUVHektsdjdqbmpfU1dPbGgxMWFNSE13eDhCUTJrZWNfX2ZTRjlRV1dvLV9sZVc0UnUtUHVSMnVxT3BSUEJEX2RUN0kyVDdUTENPbkFGX004VGk3QVVkc3ZyaDdCS3o0SWNSWERXSWVnWnFtM3k5Z3U0NWhDSGVuMUwtaUZyYnR3cDcxTVA3UWZaS2ljQVZUZFQ5YU1rN3Ewdkl1YXF0Q3JNdU4wVU5icUVtYTJ5M2pwc0J0WDByQVgtS1FIS0l4T0g4WnhVa2ZaOXRTSUY5OWVJX3RNOG1kS3ptbTRtUQ?oc=5",
+            "pillar": "brokerage"
+          },
+          {
+            "title": "IPO Watch: Shriram Food Industry IPO Analysis: Apply or ",
+            "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTFBTZGw0cnBlbWNOaGs5ZHBGNGlBVHViRnZDU2w3U3pnUEsxanU4cHFVcFZpdjcyTm5WTXJuSkl4SC16Y3htU281UXI4RjdRQ1NmWktHMzZBdWFRQkFieEI3YXpNaEI2MWJfZENLbnZR?oc=5",
+            "pillar": "brokerage"
+          },
+          {
+            "title": "The Economic Times: Shriram Food Industry IPO booked nearly 6x as",
+            "url": "https://news.google.com/rss/articles/CBMi3gFBVV95cUxOYzZfSkY0blJJN3FjZ3hSbWxzWFZJMkxZRHdmXzRRTE92MUs3ZFB5dkVRY0wxUGUzdm9iYWt5RHFWUUNmRUFpdS1kWmlTU185X3VBTHFEMnZoeXZPZ1VFaktCMFdKMFpCUE55VUVIWnhseHd0TXFoQnJMbUpLZmtCQzVuOC01Y2J4TjBmbDBna3JGR0dyTzZyTHp4dlNVUFQzaTJydUdsZFY3Q25YbEptX3c4T3h5YXdhbDZ5T00yaUxxcmRpSktZRHZvR2VseDdQN3Mtd041VXZvZ1psRnfSAeMBQVVfeXFMTndaME5BRlhXaFFQSzNkcW0za1ZlTDYtWHg1cmI1eW9PSE9MUk1wTnQ0X0JxRE50MEo5YlpyNFR0a01yQ1lIWThXWkc1MEk3NGtmTGl1VHNBVVRHZjgxOFB6aEJSMmhKN3hsRHJuRnU0QmsyR3ZhdXUyUklnRnJJRW5mbGlsQnMtTGNmOEJzWU9Lei1va2NYMjl4UmhsVno1c3JXQTNvZ3RzT0JTYWV4cmZOcmx0dW9NR0k2V2l6bGpWV0Y2QlpCazg5V25XelNpUDlnTlVRWUpldHBTRG5IaGNOSFk?oc=5",
+            "pillar": "brokerage"
+          },
+          {
+            "title": "YouTube: 3 IPO comparison | shriram food vs Oswal Cabl",
+            "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE9YdGM0cmgybkJzVHphUHpBT213bkcyVWRhaXBKZ0xfamZRXzBnVTFfWk82eXgwdVVTMGNJdHBVWUFTUE16Z21nUU9tQ2NWeFh2TmtmSkVB?oc=5",
+            "pillar": "youtube"
+          },
+          {
+            "title": "YouTube: Transline Technologies IPO review | Transline",
+            "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE1oaVh0bTFUTFlsOHE2S0tPV2luYWFTVE8zdEVqWWVFSEJIbzg0S19QMzBOVTJuVXhjc0l5NVNJZlhYUkpmaHlPMmdKLWxCczZZa0MyQ2JR?oc=5",
+            "pillar": "youtube"
+          }
+        ],
+        "summary": "Mixed consensus (29% bullish / 14% cautious) across 4 brokerage note(s), 4 YouTube review(s).",
+        "consensus": {
+          "bullish_pct": 29,
+          "neutral_pct": 57,
+          "bearish_pct": 14,
+          "verdict": "Mixed",
+          "summary": "Mixed consensus (29% bullish / 14% cautious) across 4 brokerage note(s), 4 YouTube review(s).",
+          "total_mentions": 8
+        },
+        "brokerage_reviews": [
+          {
+            "title": "Shriram Food Industry IPO booked nearly 3x on Day 1. Should you apply? Check price band and other details - The Economic",
+            "url": "https://news.google.com/rss/articles/CBMiggJBVV95cUxQYkF5bHliQXJIbG9RYnhyT1dNR055Um43UzdUR2xLSGVaemxndXFtY1J0M09pMjBmcWtNbF9rV2gtYWdsZGRrVGdPVlFXSDdJd25TLXUtRDZmOWs2UW84ZW9iSy1PTGVjZTNyLUc5Qjd4Yk9aRTFhSVFwdTZPb0loZEx6SkNhUDhyZUR0QW82WHVrVEFMa2ZXbExjNUVzam5yczBWZm9TV28xTzJ6UWoxemhrQnFGOVBESFY2V0c3aklYVlFsQTF5a3R2U2NaY0VEZGg2Z1V3aDk1S1ZWY0wxajd6ckNKNWdsLW5fZ205THUzQUFOY0Y1Q3BUaFZCSmp5MVHSAYcCQVVfeXFMTlI5ck9WbGt0R05FRVhTYTJwU19yRWZnWmpMa3NKWVpwRnkwRk5rNFdIcTY4S3dnV0ozUXBDZ0h5QmVnZENzdUpYb1ZBNUVpTHA1UHNld0pCRUs5ak5WWm1RQjdZek55MzF0M24wcXo0Q2d4TmRKV2poZktBZldMREtVSXFSWjlwRC01WGVNQ19VYWxqcEh0RUNlUkN3RlZjVGlubUx2YXNqQm9IXzg4TFVXQ1JYTEdvYnZYX3NucXZXdk9BM1JCS2U1X2FoZ3d3WGZsRDlYZUViSjRlbS0teUQtbWs0WldRZFhnQWhHNl8xb05HT2g5ejBrYmI0V1JDdVpsbE0yYm8?oc=5",
+            "source": "The Economic Times",
+            "sentiment": "Bullish",
+            "pillar": "brokerage"
+          },
+          {
+            "title": "Shriram Food Industry IPO opens: Should you apply or avoid? Check rating, reviews & risks - Business Today",
+            "url": "https://news.google.com/rss/articles/CBMi7AFBVV95cUxNblNNa205NGxDZmNiSWx4eWU2bHpJblh6NDQxZnY2NEdnd2lYN3JiNHFCbmtJSUVRaFNpN3dUWGNBQzNsMnZUU3B5bXJjTHdscGI5eW1CNG03TFBuUFpES3FCQTdjUDdEVnlqWnQtMHFWQWt5UHpOVjB6WnV0aUVBQW5WdGJlZk9RYk1ERkVZSDEzNmVTd3oyS2JNd285NUxqa01wNnZQeDRxSVBIdXpYaE9LVGZLZGlnWGc4Y3IxRkJTVmpvNndOcDk0c0lVdVBqN0cxejA0dEFaTlp3dllWR2szallyY0ZrWXdYbdIB8gFBVV95cUxQSHZYblpsQ2NEOERSUUVHektsdjdqbmpfU1dPbGgxMWFNSE13eDhCUTJrZWNfX2ZTRjlRV1dvLV9sZVc0UnUtUHVSMnVxT3BSUEJEX2RUN0kyVDdUTENPbkFGX004VGk3QVVkc3ZyaDdCS3o0SWNSWERXSWVnWnFtM3k5Z3U0NWhDSGVuMUwtaUZyYnR3cDcxTVA3UWZaS2ljQVZUZFQ5YU1rN3Ewdkl1YXF0Q3JNdU4wVU5icUVtYTJ5M2pwc0J0WDByQVgtS1FIS0l4T0g4WnhVa2ZaOXRTSUY5OWVJX3RNOG1kS3ptbTRtUQ?oc=5",
+            "source": "Business Today",
+            "sentiment": "Bearish",
+            "pillar": "brokerage"
+          },
+          {
+            "title": "Shriram Food Industry IPO Analysis: Apply or Avoid? - IPO Watch",
+            "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTFBTZGw0cnBlbWNOaGs5ZHBGNGlBVHViRnZDU2w3U3pnUEsxanU4cHFVcFZpdjcyTm5WTXJuSkl4SC16Y3htU281UXI4RjdRQ1NmWktHMzZBdWFRQkFieEI3YXpNaEI2MWJfZENLbnZR?oc=5",
+            "source": "IPO Watch",
+            "sentiment": "Neutral",
+            "pillar": "brokerage"
+          },
+          {
+            "title": "Shriram Food Industry IPO booked nearly 6x as QIBs drive demand on Day 2. Should you apply? - The Economic Times",
+            "url": "https://news.google.com/rss/articles/CBMi3gFBVV95cUxOYzZfSkY0blJJN3FjZ3hSbWxzWFZJMkxZRHdmXzRRTE92MUs3ZFB5dkVRY0wxUGUzdm9iYWt5RHFWUUNmRUFpdS1kWmlTU185X3VBTHFEMnZoeXZPZ1VFaktCMFdKMFpCUE55VUVIWnhseHd0TXFoQnJMbUpLZmtCQzVuOC01Y2J4TjBmbDBna3JGR0dyTzZyTHp4dlNVUFQzaTJydUdsZFY3Q25YbEptX3c4T3h5YXdhbDZ5T00yaUxxcmRpSktZRHZvR2VseDdQN3Mtd041VXZvZ1psRnfSAeMBQVVfeXFMTndaME5BRlhXaFFQSzNkcW0za1ZlTDYtWHg1cmI1eW9PSE9MUk1wTnQ0X0JxRE50MEo5YlpyNFR0a01yQ1lIWThXWkc1MEk3NGtmTGl1VHNBVVRHZjgxOFB6aEJSMmhKN3hsRHJuRnU0QmsyR3ZhdXUyUklnRnJJRW5mbGlsQnMtTGNmOEJzWU9Lei1va2NYMjl4UmhsVno1c3JXQTNvZ3RzT0JTYWV4cmZOcmx0dW9NR0k2V2l6bGpWV0Y2QlpCazg5V25XelNpUDlnTlVRWUpldHBTRG5IaGNOSFk?oc=5",
+            "source": "The Economic Times",
+            "sentiment": "Bullish",
+            "pillar": "brokerage"
+          }
+        ],
+        "youtube_reviews": [
+          {
+            "title": "3 IPO comparison | shriram food vs Oswal Cables vs transline Technologies | Latest upcoming IPO GMP - YouTube",
+            "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE9YdGM0cmgybkJzVHphUHpBT213bkcyVWRhaXBKZ0xfamZRXzBnVTFfWk82eXgwdVVTMGNJdHBVWUFTUE16Z21nUU9tQ2NWeFh2TmtmSkVB?oc=5",
+            "source": "YouTube",
+            "sentiment": "Neutral",
+            "pillar": "youtube"
+          },
+          {
+            "title": "Transline Technologies IPO review | Transline IPO latest GMP | Oswal Cables IPO | shriram food GMP - YouTube",
+            "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE1oaVh0bTFUTFlsOHE2S0tPV2luYWFTVE8zdEVqWWVFSEJIbzg0S19QMzBOVTJuVXhjc0l5NVNJZlhYUkpmaHlPMmdKLWxCczZZa0MyQ2JR?oc=5",
+            "source": "YouTube",
+            "sentiment": "Neutral",
+            "pillar": "youtube"
+          },
+          {
+            "title": "Shriram Food IPO review | shriram IPO latest GMP | Transline technologies | Oswal cables #ipo - YouTube",
+            "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE1oMy0xRWMyYmcwdDJSbkt2a0NwTVRBYkplOFBxSm5FU2xkdC12MENqLWhmYlhaRVlIRUFnQUptYWFWX0x5WTlnMHVWcE1Xa1d0cG5aWndR?oc=5",
+            "source": "YouTube",
+            "sentiment": "Neutral",
+            "pillar": "youtube"
+          },
+          {
+            "title": "Anjali Labtech Lists at 50% Premium| Oswal Cables| Transline Tech| Shriram Food में होगी कितनी कमाई? - YouTube",
+            "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTFBJZl81OFR5cTA4S1V5Ym9iOEpkb25YenU0NElqazZrX29NeWFiYTA4OHNqVDN4d3JURnN3UTVlYWhQVmpDT19PRkx5a0N3YVg1eTAtalNR?oc=5",
+            "source": "YouTube",
+            "sentiment": "Neutral",
+            "pillar": "youtube"
+          }
+        ],
+        "reddit_chatter": [],
+        "fetched_at_ist": "31 Dec 2026, 03:18 PM IST",
+        "fetched_at_iso": "2026-12-31T15:18:24.696913+05:30"
       },
       "cognitive_analysis": {
         "bull_thesis": [
@@ -632,17 +939,13 @@
         },
         "lessons_applied": "Past accuracy 75.0% (APPLY 100.0%), avg GMP error ±4.2%.",
         "provider_used": "deterministic",
-        "generated_at_ist": "31 Dec 2026, 02:23 PM IST"
+        "generated_at_ist": "31 Dec 2026, 03:18 PM IST"
       },
-      "qib_velocity_per_hr": 0.28,
+      "qib_velocity_per_hr": 0.27,
       "is_late_surge": false,
-      "fetched_at_ist": "31 Dec 2026, 02:23 PM IST",
+      "fetched_at_ist": "31 Dec 2026, 03:18 PM IST",
       "source_url": "https://ipoji.com/ipo-subscription-status",
-      "fetch_status": "ok",
-      "summary_fingerprint": "allotment_pending|q92|t25|g0",
-      "summary_en": "Bidding closed at 12.51x (QIB 23.03x · NII 24.68x · Retail 7.34x). Allotment expected 31 Dec 2026. Expected listing: 4 Jan 2027. GMP is flat right now.",
-      "summary_te": "Shriram Food Industry బిడ్డింగ్ ముగిసింది (12.51x: QIB 23.03x · NII 24.68x · Retail 7.34x). అలాట్‌మెంట్: 31 Dec 2026 · లిస్టింగ్: 4 Jan 2027 · GMP: ₹0 (0.0%).",
-      "summary_hi": "Shriram Food Industry की बोली बंद हुई (12.51x: QIB 23.03x · NII 24.68x · Retail 7.34x)। अलॉटमेंट: 31 Dec 2026 · लिस्टिंग: 4 Jan 2027 · GMP: ₹0 (0.0%)।"
+      "fetch_status": "ok"
     },
     {
       "name": "Conceptia Technologies",
@@ -653,6 +956,10 @@
       "badge_color": "amber",
       "verdict_locked": true,
       "plain_reason": "Bidding closed at 1037.65x (QIB 239.27x · NII 1997.13x · Retail 1077.10x). Allotment expected 31 Dec 2026. Expected listing: 4 Jan 2027. Indicative GMP stands at ₹52 (+64.2%).",
+      "summary_fingerprint": "allotment_pending|q957|t2075|g32|cpending",
+      "summary_en": "Bidding closed at 1037.65x (QIB 239.27x · NII 1997.13x · Retail 1077.10x). Allotment expected 31 Dec 2026. Expected listing: 4 Jan 2027. Indicative GMP stands at ₹52 (+64.2%).",
+      "summary_te": "Conceptia Technologies బిడ్డింగ్ ముగిసింది (1037.65x: QIB 239.27x · NII 1997.13x · Retail 1077.10x). అలాట్‌మెంట్: 31 Dec 2026 · లిస్టింగ్: 4 Jan 2027 · GMP: ₹52 (+64.2%).",
+      "summary_hi": "Conceptia Technologies की बोली बंद हुई (1037.65x: QIB 239.27x · NII 1997.13x · Retail 1077.10x)। अलॉटमेंट: 31 Dec 2026 · लिस्टिंग: 4 Jan 2027 · GMP: ₹52 (+64.2%)।",
       "issue_size": "₹21.07 Cr",
       "issue_size_cr": 21.07,
       "fresh_pct": 100,
@@ -703,9 +1010,9 @@
       "gmp_warning": "",
       "gmp_spread_rs": 0.0,
       "field_freshness": {
-        "subscription": "31 Dec 2026, 02:23 PM IST",
-        "gmp": "31 Dec 2026, 02:23 PM IST",
-        "calendar": "31 Dec 2026, 02:23 PM IST"
+        "subscription": "31 Dec 2026, 03:18 PM IST",
+        "gmp": "31 Dec 2026, 03:18 PM IST",
+        "calendar": "31 Dec 2026, 03:18 PM IST"
       },
       "pros": [],
       "cons": [],
@@ -746,19 +1053,20 @@
         "sentiment": 0.5
       },
       "exit_guidance": "SME high-beta: book partial/full on listing spike if volume thins; watch 5% circuit lock.",
-      "ai_bull_case": "Massive subscription numbers and a high GMP indicate significant listing day potential.",
-      "ai_bear_case": "Extreme retail oversubscription and SME liquidity risks make this a high-volatility trap.",
+      "ai_bull_case": "Massive subscription numbers and high GMP indicate significant listing pop potential.",
+      "ai_bear_case": "Extreme retail oversubscription and SME liquidity risks make it a high-volatility trap.",
       "ai_judge_verdict": "Watch till 4 PM",
-      "ai_summary": "High potential gains are offset by extreme SME liquidity risks and potential for sharp corrections.",
+      "ai_summary": "High potential gains are balanced by extreme SME liquidity and volatility risks.",
       "ai_risk_flags": [
         "SME Liquidity Risk",
-        "Crowded Retail"
+        "Crowded Retail",
+        "5% Circuit"
       ],
-      "ai_exit_plan": "Sell immediately upon listing if premium holds.",
+      "ai_exit_plan": "Book profits immediately if listing is positive.",
       "ai_confidence": "medium",
       "ai_verified": true,
       "ai_provider": "gemini:gemini-3.1-flash-lite",
-      "ai_updated_at_ist": "31 Dec 2026, 02:23 PM IST",
+      "ai_updated_at_ist": "31 Dec 2026, 03:18 PM IST",
       "smart_money_signal": "Small-Bucket QIB",
       "anchor_lockin_30d": "30 Jan 2027",
       "anchor_lockin_90d": "31 Mar 2027",
@@ -781,10 +1089,59 @@
       "community_buzz": {
         "bullish": [],
         "red_flags": [],
-        "sources": [],
-        "summary": "No reviews found yet",
-        "fetched_at_ist": "31 Dec 2026, 12:30 PM IST",
-        "fetched_at_iso": "2026-12-31T12:30:18.647014+05:30"
+        "sources": [
+          {
+            "title": "YouTube: CONCEPTIA TECHNOLOGIES LIMITED IPO Review By ",
+            "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE9lNFh2T2MzalBYcmJOU0ktbG15cGFvTVlZQ0UzWVFiMXZaOWREOFAwUXY5a2VFUkFoUDZRdm5VWnozeE5GdzlyZHJsZlgwNks4SWJjTU1n?oc=5",
+            "pillar": "youtube"
+          },
+          {
+            "title": "YouTube: Conceptia Technologies IPO Review - YouTube",
+            "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE5WZDhON0ZhY0sxaTktVG5JOHBSZXZCVS1zY2owSUh5eHdzOUxBNkVHUHgySXExUTlWVHpBMVN0QnloR1otcU9NeklHcERiVktPNV9iVTdn?oc=5",
+            "pillar": "youtube"
+          },
+          {
+            "title": "YouTube: Conceptia Technologies SME IPO Analysis - You",
+            "url": "https://news.google.com/rss/articles/CBMiVEFVX3lxTE1hZmlVd19aeS15Q0NNT2wwZk05Tlk0MHh3T1FPQl9kT3B2ek9SZjNiazBtLUprR3NNaHJwczdhbDJ0UV9qVnVTbEo5cFo4OTR1c1FxSA?oc=5",
+            "pillar": "youtube"
+          }
+        ],
+        "summary": "Mixed consensus (0% bullish / 0% cautious) across 3 YouTube review(s).",
+        "consensus": {
+          "bullish_pct": 0,
+          "neutral_pct": 100,
+          "bearish_pct": 0,
+          "verdict": "Mixed",
+          "summary": "Mixed consensus (0% bullish / 0% cautious) across 3 YouTube review(s).",
+          "total_mentions": 3
+        },
+        "brokerage_reviews": [],
+        "youtube_reviews": [
+          {
+            "title": "CONCEPTIA TECHNOLOGIES LIMITED IPO Review By Business Remedies - YouTube",
+            "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE9lNFh2T2MzalBYcmJOU0ktbG15cGFvTVlZQ0UzWVFiMXZaOWREOFAwUXY5a2VFUkFoUDZRdm5VWnozeE5GdzlyZHJsZlgwNks4SWJjTU1n?oc=5",
+            "source": "YouTube",
+            "sentiment": "Neutral",
+            "pillar": "youtube"
+          },
+          {
+            "title": "Conceptia Technologies IPO Review - YouTube",
+            "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE5WZDhON0ZhY0sxaTktVG5JOHBSZXZCVS1zY2owSUh5eHdzOUxBNkVHUHgySXExUTlWVHpBMVN0QnloR1otcU9NeklHcERiVktPNV9iVTdn?oc=5",
+            "source": "YouTube",
+            "sentiment": "Neutral",
+            "pillar": "youtube"
+          },
+          {
+            "title": "Conceptia Technologies SME IPO Analysis - YouTube",
+            "url": "https://news.google.com/rss/articles/CBMiVEFVX3lxTE1hZmlVd19aeS15Q0NNT2wwZk05Tlk0MHh3T1FPQl9kT3B2ek9SZjNiazBtLUprR3NNaHJwczdhbDJ0UV9qVnVTbEo5cFo4OTR1c1FxSA?oc=5",
+            "source": "YouTube",
+            "sentiment": "Neutral",
+            "pillar": "youtube"
+          }
+        ],
+        "reddit_chatter": [],
+        "fetched_at_ist": "31 Dec 2026, 03:18 PM IST",
+        "fetched_at_iso": "2026-12-31T15:18:24.696913+05:30"
       },
       "cognitive_analysis": {
         "bull_thesis": [
@@ -805,17 +1162,13 @@
         },
         "lessons_applied": "Past accuracy 75.0% (APPLY 100.0%), avg GMP error ±4.2%.",
         "provider_used": "deterministic",
-        "generated_at_ist": "31 Dec 2026, 02:23 PM IST"
+        "generated_at_ist": "31 Dec 2026, 03:18 PM IST"
       },
       "qib_velocity_per_hr": 0.0,
       "is_late_surge": false,
-      "fetched_at_ist": "31 Dec 2026, 02:23 PM IST",
+      "fetched_at_ist": "31 Dec 2026, 03:18 PM IST",
       "source_url": "https://ipoji.com/ipo-subscription-status",
-      "fetch_status": "ok",
-      "summary_fingerprint": "allotment_pending|q957|t2075|g32",
-      "summary_en": "Bidding closed at 1037.65x (QIB 239.27x · NII 1997.13x · Retail 1077.10x). Allotment expected 31 Dec 2026. Expected listing: 4 Jan 2027. Indicative GMP stands at ₹52 (+64.2%).",
-      "summary_te": "Conceptia Technologies బిడ్డింగ్ ముగిసింది (1037.65x: QIB 239.27x · NII 1997.13x · Retail 1077.10x). అలాట్‌మెంట్: 31 Dec 2026 · లిస్టింగ్: 4 Jan 2027 · GMP: ₹52 (+64.2%).",
-      "summary_hi": "Conceptia Technologies की बोली बंद हुई (1037.65x: QIB 239.27x · NII 1997.13x · Retail 1077.10x)। अलॉटमेंट: 31 Dec 2026 · लिस्टिंग: 4 Jan 2027 · GMP: ₹52 (+64.2%)।"
+      "fetch_status": "ok"
     }
   ]
 }
