@@ -3,7 +3,7 @@
     "oswal cables": {
       "stage": "allotment_pending",
       "qib_ge_10": false,
-      "gmp_pct": 1.0,
+      "gmp_pct": 2.0,
       "verdict": "WAIT / SKIP"
     },
     "transline technologies": {
