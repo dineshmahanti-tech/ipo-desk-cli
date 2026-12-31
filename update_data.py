@@ -20,6 +20,11 @@ from src.ev import (
     compute_velocity_deltas,
 )
 from src.ingest import fetch_multi_source_bundle, validate_dashboard_schema
+from src.investor_intel import (
+    compute_anchor_lockin_dates,
+    compute_category_strategy,
+    compute_smart_money_signal,
+)
 from src.lifecycle import graduate_listed_ipos, parse_ist_date
 from src.reconcile import reconcile_ipo_fields
 from src.rollback import (
@@ -30,6 +35,7 @@ from src.rollback import (
     should_reject_wipe,
 )
 from src.sentiment import fetch_ipo_sentiment
+from src.sources.allotment import check_allotment_statuses
 from src.sources.cmp import refresh_recent_listings_cmp
 from src.sources.regime import compute_market_regime, fetch_nifty_5d_change_pct
 from src.sources.rhp_digest import build_rhp_digest, needs_rhp_digest
@@ -129,8 +135,13 @@ class IpoEntry(BaseModel):
     ai_risk_flags: List[str] = Field(default_factory=list)
     ai_exit_plan: Optional[str] = None
     ai_confidence: Optional[str] = None
+    ai_verified: Optional[bool] = None
     ai_provider: Optional[str] = None
     ai_updated_at_ist: Optional[str] = None
+    smart_money_signal: str = ""
+    anchor_lockin_30d: Optional[str] = None
+    anchor_lockin_90d: Optional[str] = None
+    category_strategy: Dict[str, Any] = Field(default_factory=dict)
     rhp_digest: Dict[str, Any] = Field(default_factory=dict)
     fetched_at_ist: str = ""
     source_url: str = ""
@@ -555,8 +566,14 @@ def main() -> int:
             ipo["fetched_at_ist"] = now_ist
             ipo["source_url"] = telemetry["source_url"]
             ipo["fetch_status"] = telemetry["fetch_status"]
+            ipo["smart_money_signal"] = compute_smart_money_signal(ipo)
+            ipo.update(compute_anchor_lockin_dates(str(ipo.get("allotment_date") or ""), now_dt=now_dt))
+            ipo["category_strategy"] = compute_category_strategy(ipo, charges_rs=charges_rs)
             if needs_rhp_digest(ipo):
                 ipo["rhp_digest"] = build_rhp_digest(ipo, now_ist=now_dt)
+
+        # Automatic allotment live poller (on or after allotment date)
+        allotment_flipped = check_allotment_statuses(existing["ipos"], now_ist=now_dt)
 
         # Optional free AI Analyst (30-min cooldown, never modifies numeric fields)
         ai_result = run_ai_analysis(existing["ipos"], meta=meta, now_ist=now_dt, interval_minutes=30)
@@ -568,6 +585,7 @@ def main() -> int:
                     ipo.update(ins)
             meta["ai_last_run_iso"] = ai_result["run_iso"]
             meta["ai_last_run_ist"] = ai_result["run_ist"]
+            meta["ai_last_fingerprint"] = ai_result.get("fingerprint", "")
             meta["ai_provider"] = ai_result["provider"]
             meta["ai_status"] = "ok"
             meta["ai_top_pick"] = ai_result.get("top_pick", "")
@@ -606,6 +624,15 @@ def main() -> int:
         meta["sources_health"] = telemetry.get("sources_health", {})
         meta["gmp_matched_count"] = gmp_matched
         meta["cmp_updated_count"] = cmp_updated
+        meta["allotment_flipped_count"] = allotment_flipped
+        # Canary: count consecutive 0-row runs per feed
+        streaks = dict(meta.get("feed_zero_streak") or {})
+        for feed_key, feed_info in (telemetry.get("sources_health") or {}).items():
+            if int(feed_info.get("count") or 0) == 0:
+                streaks[feed_key] = int(streaks.get(feed_key) or 0) + 1
+            else:
+                streaks[feed_key] = 0
+        meta["feed_zero_streak"] = streaks
         alerts_sent = dispatch_alerts(existing["ipos"], meta=meta, now_ist=now_dt)
         meta["last_alerts_count"] = len(alerts_sent)
         meta["nifty_5d_pct"] = nifty_5d

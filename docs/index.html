@@ -689,6 +689,13 @@
       const allotStatus = ipo.allotment_status || 'Pending';
       const win = isClosed ? null : getApplyWindowState(ipo.countdown_target);
 
+      if (isClosed) {
+        // Keep closed card compact
+      }
+      const smBadge = ipo.smart_money_signal
+        ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/25">${escapeHtml(ipo.smart_money_signal)}</span>`
+        : '';
+
       return `
         <div data-ipo-card="${escapeHtml(ipo.name)}" class="glass-card rounded-2xl p-5 flex flex-col justify-between hover:border-emerald-500/50 transition cursor-pointer shadow-lg relative ${isClosed ? 'opacity-95' : ''}">
           <button type="button" data-track-ipo="${escapeHtml(ipo.name)}" class="absolute top-4 right-4 text-lg cursor-pointer ${isTracked ? 'text-amber-400' : 'text-slate-400 hover:text-amber-400'}">${isTracked ? '★' : '☆'}</button>
@@ -696,6 +703,7 @@
             <div class="flex items-center gap-1.5 flex-wrap mb-1.5 pr-6">
               ${boardBadge}
               <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${escapeHtml(ipo.sector)}</span>
+              ${smBadge}
               ${isClosed ? `<span class="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-slate-500/15 text-slate-600 dark:text-slate-300 border border-slate-500/30">Closed</span>` : ''}
             </div>
             <div class="flex items-center justify-between gap-2 mb-2">
@@ -1021,8 +1029,10 @@
             <div class="flex justify-between items-center"><h4 class="text-xs font-bold uppercase text-slate-500">Score Breakdown</h4><span class="text-xs font-black text-emerald-500">${escapeHtml(ipo.score_out_of_5)}</span></div>
             ${renderBreakdownBars(ipo.breakdown)}
           </div>
+          ${ipo.anchor_lockin_30d ? `<div class="bg-slate-50 dark:bg-slate-950/40 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 text-xs flex flex-wrap justify-between gap-2"><span><strong>Anchor 30D Unlock:</strong> ${escapeHtml(ipo.anchor_lockin_30d)}</span><span><strong>Anchor 90D Unlock:</strong> ${escapeHtml(ipo.anchor_lockin_90d || 'TBD')}</span></div>` : ''}
+          ${ipo.category_strategy?.recommended && !ipo.is_sme ? `<div class="bg-sky-500/10 border border-sky-500/20 rounded-2xl p-3.5 text-xs space-y-1"><div class="font-bold text-sky-700 dark:text-sky-300">Category Strategy: ${escapeHtml(ipo.category_strategy.recommended)}</div><div class="text-[11px] text-slate-600 dark:text-slate-300 flex flex-wrap gap-3"><span>Retail: ₹${Number(ipo.category_strategy.retail_capital || 0).toLocaleString('en-IN')}</span>${ipo.category_strategy.snii_capital ? `<span>sNII: ₹${Number(ipo.category_strategy.snii_capital).toLocaleString('en-IN')}</span>` : ''}${ipo.category_strategy.bnii_capital ? `<span>bNII: ₹${Number(ipo.category_strategy.bnii_capital).toLocaleString('en-IN')}</span>` : ''}</div></div>` : ''}
           ${ipo.rhp_digest?.business_summary ? `<div class="bg-slate-50 dark:bg-slate-950/40 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 text-xs space-y-1"><div class="font-bold text-slate-600 dark:text-slate-300 uppercase text-[10px]">Business &amp; RHP Digest</div><p>${escapeHtml(ipo.rhp_digest.business_summary)}</p><p class="text-slate-500">${escapeHtml(ipo.rhp_digest.proceeds_use || '')}</p></div>` : ''}
-          ${(ipo.ai_summary || ipo.ai_bull_case || ipo.ai_bear_case) ? `<div class="bg-indigo-500/10 border border-indigo-500/25 rounded-2xl p-4 text-xs space-y-1.5"><div class="flex items-center justify-between"><div class="font-bold text-indigo-600 dark:text-indigo-300">🤖 AI Committee (${escapeHtml(ipo.ai_provider || 'AI')} · ${escapeHtml(ipo.ai_updated_at_ist || '')})</div>${ipo.ai_judge_verdict ? `<span class="text-[10px] font-black px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-700 dark:text-indigo-200">${escapeHtml(ipo.ai_judge_verdict)}</span>` : ''}</div>${ipo.ai_summary ? `<p>${escapeHtml(ipo.ai_summary)}</p>` : ''}${ipo.ai_bull_case ? `<p class="text-emerald-700 dark:text-emerald-300"><strong>Bull:</strong> ${escapeHtml(ipo.ai_bull_case)}</p>` : ''}${ipo.ai_bear_case ? `<p class="text-rose-700 dark:text-rose-300"><strong>Bear:</strong> ${escapeHtml(ipo.ai_bear_case)}</p>` : ''}${(ipo.ai_risk_flags || []).length ? `<div class="flex flex-wrap gap-1 pt-0.5">${ipo.ai_risk_flags.map(rf => `<span class="text-[10px] px-2 py-0.5 rounded bg-rose-500/15 text-rose-700 dark:text-rose-300 font-bold">${escapeHtml(rf)}</span>`).join('')}</div>` : ''}${ipo.ai_exit_plan ? `<p class="font-semibold">Exit Plan: ${escapeHtml(ipo.ai_exit_plan)}</p>` : ''}</div>` : ''}
+          ${(ipo.ai_summary || ipo.ai_bull_case || ipo.ai_bear_case) ? `<div class="bg-indigo-500/10 border border-indigo-500/25 rounded-2xl p-4 text-xs space-y-1.5"><div class="flex items-center justify-between flex-wrap gap-1"><div class="font-bold text-indigo-600 dark:text-indigo-300">🤖 AI Committee (${escapeHtml(ipo.ai_provider || 'AI')} · ${escapeHtml(ipo.ai_updated_at_ist || '')}) ${ipo.ai_verified === false ? '<span class="text-rose-500">[Verify #s]</span>' : ''}</div>${ipo.ai_judge_verdict ? `<span class="text-[10px] font-black px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-700 dark:text-indigo-200">${escapeHtml(ipo.ai_judge_verdict)}</span>` : ''}</div>${ipo.ai_summary ? `<p>${escapeHtml(ipo.ai_summary)}</p>` : ''}${ipo.ai_bull_case ? `<p class="text-emerald-700 dark:text-emerald-300"><strong>Bull:</strong> ${escapeHtml(ipo.ai_bull_case)}</p>` : ''}${ipo.ai_bear_case ? `<p class="text-rose-700 dark:text-rose-300"><strong>Bear:</strong> ${escapeHtml(ipo.ai_bear_case)}</p>` : ''}${(ipo.ai_risk_flags || []).length ? `<div class="flex flex-wrap gap-1 pt-0.5">${ipo.ai_risk_flags.map(rf => `<span class="text-[10px] px-2 py-0.5 rounded bg-rose-500/15 text-rose-700 dark:text-rose-300 font-bold">${escapeHtml(rf)}</span>`).join('')}</div>` : ''}${ipo.ai_exit_plan ? `<p class="font-semibold">Exit Plan: ${escapeHtml(ipo.ai_exit_plan)}</p>` : ''}</div>` : ''}
           ${ipo.exit_guidance ? `<div class="bg-emerald-500/10 border border-emerald-500/20 rounded-2xl p-4 text-xs"><div class="font-bold text-emerald-700 dark:text-emerald-300 mb-1">🎯 Listing-Day Exit Guidance</div>${escapeHtml(ipo.exit_guidance)}</div>` : ''}
           ${sources.length ? `<div class="text-xs space-y-1"><div class="font-bold text-[10px] uppercase text-slate-500">News (${escapeHtml(ipo.crowd_mood)})</div>${sources.map(s => `<div><a href="${escapeHtml(safeUrl(s.url))}" target="_blank" rel="noopener noreferrer" class="text-sky-600 dark:text-sky-400 hover:underline">${escapeHtml(s.title)}</a></div>`).join('')}</div>` : ''}
           <div class="bg-slate-50 dark:bg-slate-950/40 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 flex items-center justify-between flex-wrap gap-2 text-xs">
@@ -1054,7 +1064,12 @@
     function openHealthModal() {
       const m = metaData || {};
       const sh = m.sources_health || {};
-      const srcRows = Object.entries(sh).map(([k, v]) => `<div>• <strong>${escapeHtml(k)}:</strong> ${escapeHtml(v.status || 'unknown')} (${Number(v.count || 0)} rows)</div>`).join('');
+      const streaks = m.feed_zero_streak || {};
+      const srcRows = Object.entries(sh).map(([k, v]) => {
+        const st = Number(streaks[k] || 0);
+        const warn = st >= 3 ? ` <span class="text-rose-500 font-bold">[0-row streak: ${st}]</span>` : '';
+        return `<div>• <strong>${escapeHtml(k)}:</strong> ${escapeHtml(v.status || 'unknown')} (${Number(v.count || 0)} rows)${warn}</div>`;
+      }).join('');
       const provText = m.ai_provider || (m.ai_status === 'error' ? 'Configured (model/API error)' : 'Not configured');
       document.getElementById('health-content').innerHTML = `
         <div class="p-3 rounded-xl bg-slate-100 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-1">
