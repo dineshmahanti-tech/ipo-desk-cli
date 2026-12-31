@@ -1,12 +1,12 @@
 {
-  "last_run_ist": "31 Dec 2026, 09:33 AM IST",
+  "last_run_ist": "31 Dec 2026, 10:23 AM IST",
   "fetch_status": "ok",
   "source_url": "https://ipoji.com/ipo-subscription-status",
   "error_message": null,
   "invariant_warnings_count": 0,
   "ai_status": "degraded",
   "ai_last_reason": "gemini:gemini-2.5-flash [HTTP 404]: HTTP Error 404: Not Found | gemini:gemini-2.5-flash-lite [HTTP 404]: HTTP Error 404: Not Found",
-  "ai_last_run_ist": "31 Dec 2026, 09:33 AM IST",
+  "ai_last_run_ist": "31 Dec 2026, 10:23 AM IST",
   "ai_provider": "gemini:gemini-3.1-flash-lite",
   "ai_top_pick": "None",
   "sources_health": {
@@ -15,14 +15,14 @@
       "count": 366
     },
     "gmp": {
-      "status": "partial",
-      "count": 0,
+      "status": "ok",
+      "count": 40,
       "details": [
         {
           "url": "https://www.investorgain.com/report/live-ipo-gmp/331/",
-          "status": "partial",
-          "count": 0,
-          "error": "No parseable GMP table"
+          "status": "ok",
+          "count": 40,
+          "error": null
         },
         {
           "url": "https://ipowatch.in/ipo-grey-market-premium-latest-ipo-gmp/",
@@ -35,18 +35,6 @@
           "status": "partial",
           "count": 0,
           "error": "No parseable GMP table"
-        },
-        {
-          "url": "https://www.ipocentral.in/ipo-gmp-grey-market-premium/",
-          "status": "failed",
-          "count": 0,
-          "error": "HTTP Error 403: Forbidden"
-        },
-        {
-          "url": "https://www.ipomaster.net/live-ipo-gmp/",
-          "status": "failed",
-          "count": 0,
-          "error": "HTTP Error 404: Not Found"
         }
       ]
     },
@@ -69,14 +57,14 @@
       ]
     }
   },
-  "gmp_matched_count": 0,
+  "gmp_matched_count": 4,
   "cmp_updated_count": 0,
   "last_alerts_count": 0,
-  "nifty_5d_pct": -0.6,
+  "nifty_5d_pct": -0.67,
   "allotment_flipped_count": 0,
   "feed_zero_streak": {
     "subscriptions": 0,
-    "gmp": 2,
+    "gmp": 0,
     "calendar": 0
   },
   "ai_model_cache": {
@@ -110,27 +98,27 @@
       }
     ]
   },
-  "last_ai_attempt_ist": "31 Dec 2026, 09:33 AM IST",
-  "ai_last_run_iso": "2026-12-31T09:33:54.898127+05:30",
-  "last_ai_success_ist": "31 Dec 2026, 09:33 AM IST",
-  "last_ai_success_iso": "2026-12-31T09:33:54.898127+05:30",
-  "ai_last_fingerprint": "bd3d5638e0a9a1c8",
+  "last_ai_attempt_ist": "31 Dec 2026, 10:23 AM IST",
+  "ai_last_run_iso": "2026-12-31T10:23:18.544784+05:30",
+  "last_ai_success_ist": "31 Dec 2026, 10:23 AM IST",
+  "last_ai_success_iso": "2026-12-31T10:23:18.544784+05:30",
+  "ai_last_fingerprint": "69571a6f6214a6f6",
   "model_used": "gemini-3.1-flash-lite",
   "last_alerted_state": {
     "ai_status": "degraded",
-    "gmp_zero": true,
+    "gmp_zero": false,
     "ipos": {
       "oswal cables": {
         "stage": "allotment_pending",
         "allot": "Pending",
         "qib_ge_10": false,
-        "gmp_pct": 1.9
+        "gmp_pct": 0.9
       },
       "transline technologies": {
         "stage": "allotment_pending",
         "allot": "Pending",
         "qib_ge_10": false,
-        "gmp_pct": 1.5
+        "gmp_pct": 0.7
       },
       "shriram food industry": {
         "stage": "allotment_pending",
@@ -142,21 +130,9 @@
         "stage": "allotment_pending",
         "allot": "Pending",
         "qib_ge_10": true,
-        "gmp_pct": 0.0
-      },
-      "twinkle papers": {
-        "stage": "open",
-        "allot": "Pending",
-        "qib_ge_10": false,
-        "gmp_pct": 0.0
-      },
-      "sri priyanka geo commex": {
-        "stage": "open",
-        "allot": "Pending",
-        "qib_ge_10": true,
-        "gmp_pct": 0.0
+        "gmp_pct": 64.2
       }
     }
   },
-  "last_alerted_state_hash": "2ebf68fc8d896a4e"
+  "last_alerted_state_hash": "58485c912c6a03c5"
 }

@@ -1,18 +1,19 @@
 {
-  "last_updated_ist": "31 Dec 2026, 09:33 AM IST",
+  "schema_version": "2.0",
+  "last_updated_ist": "31 Dec 2026, 10:23 AM IST",
   "status": "live",
   "fetch_status": "ok",
   "source_url": "https://ipoji.com/ipo-subscription-status",
   "error_message": null,
   "market_mood": "MIXED / CAREFUL",
-  "market_mood_plain": "Nifty 50 is choppy (-0.6% 5D). Stick to quality demand and avoid hype.",
+  "market_mood_plain": "Nifty 50 is choppy (-0.7% 5D). Stick to quality demand and avoid hype.",
   "summary": {
     "open_count": 0,
     "closing_today_count": 0,
     "upcoming_count": 0,
     "allotment_count": 4,
-    "top_ev_name": "Oswal Cables",
-    "top_ev_value": 48.0,
+    "top_ev_name": "Conceptia Technologies",
+    "top_ev_value": 77.0,
     "ai_top_pick": "None",
     "track_record": {
       "total": 4,
@@ -126,23 +127,25 @@
       "retail_odds": "~1 in 5 (20%)",
       "retail_odds_prob": 0.1965,
       "retail_odds_label": "~1 in 5 (20%)",
-      "net_gain_per_lot": 242.0,
-      "ev_per_pan": 48.0,
+      "net_gain_per_lot": 101.0,
+      "ev_per_pan": 20.0,
       "delta_qib": 1.0,
-      "delta_gmp_pct": 1.9,
+      "delta_gmp_pct": 0.9,
       "registrar": "KFin Technologies",
       "allotment_status": "Pending",
       "allotment_url": "https://kosmic.kfintech.com/ipostatus/",
       "rhp_url": null,
-      "gmp_text": "₹2 (+1.9%)",
-      "gmp_amount": 2.0,
-      "gmp_pct": 1.9,
-      "gmp_min": null,
-      "gmp_max": null,
-      "gmp_source_count": 0,
-      "gmp_sources": [],
+      "gmp_text": "₹1 (+0.9%)",
+      "gmp_amount": 1.0,
+      "gmp_pct": 0.9,
+      "gmp_min": 1.0,
+      "gmp_max": 1.0,
+      "gmp_source_count": 1,
+      "gmp_sources": [
+        "https://www.investorgain.com/report/live-ipo-gmp/331/"
+      ],
       "gmp_spread_warning": "",
-      "gmp_profit": "~₹282 profit / lot",
+      "gmp_profit": "~₹141 / lot",
       "gmp_warning": "Very low extra profit right now. Wait for big buyers today.",
       "pros": [
         "Last 6 months profit (₹44.2 Cr) already beat full year 2026 (₹28.9 Cr)",
@@ -178,41 +181,41 @@
         ],
         "summary": "Discussions highlight valuation concerns or sluggish grey market momentum."
       },
-      "score_out_of_5": "2.4/5",
-      "score_num": 2.4,
+      "score_out_of_5": "2.3/5",
+      "score_num": 2.3,
       "confidence_reason": "Low QIB + thin GMP",
       "breakdown": {
-        "gmp": 0.08,
+        "gmp": 0.04,
         "qib": 0.15,
         "nii": 0.97,
         "retail": 1.0,
         "sentiment": 0.15
       },
       "exit_guidance": "Thin/flat listing buffer: prioritize capital protection and exit quickly if below issue price.",
-      "ai_bull_case": "Decent QIB interest and moderate retail participation suggest some institutional support.",
-      "ai_bear_case": "Negligible GMP indicates lack of listing day excitement.",
+      "ai_bull_case": "Moderate QIB interest suggests institutional support for the cable manufacturing sector.",
+      "ai_bear_case": "Negligible GMP and low overall score indicate a lack of market enthusiasm.",
       "ai_judge_verdict": "Skip",
-      "ai_summary": "The risk-to-reward ratio is unattractive given the low GMP and cautious market sentiment.",
+      "ai_summary": "The risk-to-reward ratio is unattractive given the near-zero GMP and cautious market sentiment.",
       "ai_risk_flags": [
         "Low GMP",
-        "Cautious sentiment"
+        "Low score"
       ],
-      "ai_exit_plan": "Exit on listing if any minor premium exists.",
-      "ai_confidence": "medium",
+      "ai_exit_plan": "Avoid participation.",
+      "ai_confidence": "high",
       "ai_verified": true,
       "ai_provider": "gemini:gemini-3.1-flash-lite",
-      "ai_updated_at_ist": "31 Dec 2026, 09:33 AM IST",
+      "ai_updated_at_ist": "31 Dec 2026, 10:23 AM IST",
       "smart_money_signal": "HNI-Driven (Low QIB)",
       "anchor_lockin_30d": "30 Jan 2027",
       "anchor_lockin_90d": "31 Mar 2027",
       "category_strategy": {
         "recommended": "Retail (1 lot / PAN)",
         "retail_capital": 14946,
-        "retail_ev": 48.0,
+        "retail_ev": 20.0,
         "snii_capital": 209244,
-        "snii_ev": 279.0,
+        "snii_ev": 138.0,
         "bnii_capital": 1001382,
-        "bnii_ev": 1266.0
+        "bnii_ev": 632.0
       },
       "is_listing_today": false,
       "listing_playbook": "Thin cushion: protect capital — avoid averaging down and exit quickly if below issue price.",
@@ -225,7 +228,7 @@
         ],
         "updated_at_ist": "30 Dec 2026, 04:47 PM IST"
       },
-      "fetched_at_ist": "31 Dec 2026, 09:33 AM IST",
+      "fetched_at_ist": "31 Dec 2026, 10:23 AM IST",
       "source_url": "https://ipoji.com/ipo-subscription-status",
       "fetch_status": "ok"
     },
@@ -266,23 +269,25 @@
       "retail_odds": "~1 in 8 (13%)",
       "retail_odds_prob": 0.1274,
       "retail_odds_label": "~1 in 8 (13%)",
-      "net_gain_per_lot": 184.0,
-      "ev_per_pan": 23.0,
+      "net_gain_per_lot": 58.0,
+      "ev_per_pan": 7.0,
       "delta_qib": 0.85,
-      "delta_gmp_pct": 1.5,
+      "delta_gmp_pct": 0.7,
       "registrar": "MUFG Intime (Link Intime)",
       "allotment_status": "Pending",
       "allotment_url": "https://in.mpms.mufg.com/Initial_Offer/public-issues.html",
       "rhp_url": null,
-      "gmp_text": "₹4 (+1.5%)",
-      "gmp_amount": 4.0,
-      "gmp_pct": 1.5,
-      "gmp_min": null,
-      "gmp_max": null,
-      "gmp_source_count": 0,
-      "gmp_sources": [],
+      "gmp_text": "₹1.75 (+0.7%)",
+      "gmp_amount": 1.75,
+      "gmp_pct": 0.7,
+      "gmp_min": 1.75,
+      "gmp_max": 1.75,
+      "gmp_source_count": 1,
+      "gmp_sources": [
+        "https://www.investorgain.com/report/live-ipo-gmp/331/"
+      ],
       "gmp_spread_warning": "",
-      "gmp_profit": "~₹224 profit / lot",
+      "gmp_profit": "~₹98 / lot",
       "gmp_warning": "Falling from ₹18 down to ₹4 — risk is higher than reward.",
       "pros": [
         "Profit grew steadily from ₹35 Cr to ₹70 Cr (2024 to 2026)",
@@ -299,11 +304,15 @@
       "data_warnings": [],
       "data_confidence": "medium",
       "source_conflicts": [],
-      "crowd_mood": "Mixed (2 mentions)",
+      "crowd_mood": "Cautious (3 mentions)",
       "sentiment_data": {
-        "mood": "Mixed",
-        "mentions": 2,
+        "mood": "Cautious",
+        "mentions": 3,
         "sources": [
+          {
+            "title": "Transline Technologies IPO Day 2: Subscription Status, Price Band Rs 252 to Rs 265, Lot Size, Financials and Risks - Univest",
+            "url": "https://news.google.com/rss/articles/CBMi9gFBVV95cUxQYXlFZWgxZEU5VzlmdUYyS3h5TjZKa3BlS29ucHRtdTFlVzhLQ1lQZEFqUVNsZEpnNTVxSmpTYlZrS3puRkRSb0xoWnl1VG5Uc2Nsc2VnVlZOSEQ2LS1scUUyZUNVeGVVcnRiN09zQndCN0dZNE83am5nQXFRSTVKcl9tUHA2TFBrMUZrVHRuUnVDdURiQ0VDbzl6MkxjamoyalpOaWJuTEtqemFyLTVBekhaeThQRFBKZzR0RnhxZVJzaUZpU3g2Z1JIazI1aTZhNEZXSGVFT1BKMTVrZF9GYTlVbkswVWdSMFhsS21vS25VOTJWdnc?oc=5"
+          },
           {
             "title": "Transline Technologies IPO Price Band Rs 252-265: Date, Lot Size, GMP - Univest",
             "url": "https://news.google.com/rss/articles/CBMi2AFBVV95cUxPWDJRTVdSaGVaRzJEdEFDZURoVUEzMThaeDNQVWQ5c3FjRzFFaGpoM19sdzN6VURpQlVKYjFwLUJsUVJ6U25pNGQ1S2VtTWtYS2hUdkVhZE9FN3lKaTA3ZTYtUmpTTnNITUhmTUw4Zms3X3BZZk02b1VlTF90emNrcVJYSjFqRjZhVjdIc3pzeUc4eldpZkpHSV9ZRXJ1T3g1Y1FVSWVMSTkwQU9nYVFkNmNWTnZpNzNMaW1jY2xjSHAzSUlRR3A5NVdMZnZHeUdWSWJDa1c2QmQ?oc=5"
@@ -313,23 +322,23 @@
             "url": "https://news.google.com/rss/articles/CBMi1gFBVV95cUxPeW9wTm9BUzJwSlZ1dVJSVmhMT2d4dU9nbnJaa0JjTVlaSUNBWjN3b2d5QTJDZG9DMDBSdDZtd0NhMy0tbENPMDljQ0YxbkplUmt6dG1WQl9UT1pMR010ckNfS005M1VTTGtMZlRQZVQ4cnJ1WVBJbnRMQy1qbFVvem12TjdjVnNwbHlGQmpoaGhNcUVESEJqbEU4TWM3Tk44TzcyNE9ZdXh1cXRxNmtoMUlZZjdPaG9URVhfWGdEc0NmLXp2YUtPNjZWTHc5Q2Y0cWtFZW1n0gHbAUFVX3lxTE81LUNUa3MxejF3dzNzcmMxY1B3Ul96dUw3YUdsWE5yemY4SUtCR003OE9teU1NdW5BbTBFX2NEWThaUFlvRUJuODg2bko4T05xN3Q5dW1Bc18yX2xmRmNWc1lUT0tRVDBvRjh6SV9nSExkVlZlU3JOQnIxQUJUMHU2RHVBLWRsNFNFbXoxTXM1bTRvOVVMX1FVTmxJQVBoY25FOFFPN2RsNy1oWlNfTUtLZjVILTJoUUR3R25VejMyX1BLWEpNOW5ZRXVaMjdPYzZXaUlIcU96a1hIYw?oc=5"
           }
         ],
-        "summary": "Opinions are divided; investors are weighing growth potential against pricing risks."
+        "summary": "Discussions highlight valuation concerns or sluggish grey market momentum."
       },
-      "score_out_of_5": "2.4/5",
-      "score_num": 2.4,
+      "score_out_of_5": "2.2/5",
+      "score_num": 2.2,
       "confidence_reason": "Low QIB + thin GMP + 100% OFS",
       "breakdown": {
-        "gmp": 0.06,
+        "gmp": 0.03,
         "qib": 0.16,
         "nii": 1.0,
         "retail": 1.0,
-        "sentiment": 0.15
+        "sentiment": 0.0
       },
       "exit_guidance": "Thin/flat listing buffer: prioritize capital protection and exit quickly if below issue price.",
-      "ai_bull_case": "Strong NII subscription levels suggest speculative interest.",
-      "ai_bear_case": "The 100% OFS structure signals an exit for existing shareholders rather than growth capital.",
+      "ai_bull_case": "Strong NII subscription indicates speculative interest in the stock.",
+      "ai_bear_case": "The 100% OFS structure signals an exit strategy for existing promoters rather than growth capital.",
       "ai_judge_verdict": "Skip",
-      "ai_summary": "High NII subscription is offset by the 100% OFS red flag and poor GMP.",
+      "ai_summary": "The 100% OFS combined with weak GMP makes this a high-risk proposition for retail investors.",
       "ai_risk_flags": [
         "100% OFS",
         "Low GMP"
@@ -338,18 +347,18 @@
       "ai_confidence": "high",
       "ai_verified": true,
       "ai_provider": "gemini:gemini-3.1-flash-lite",
-      "ai_updated_at_ist": "31 Dec 2026, 09:33 AM IST",
+      "ai_updated_at_ist": "31 Dec 2026, 10:23 AM IST",
       "smart_money_signal": "bNII Smart Money",
       "anchor_lockin_30d": "30 Jan 2027",
       "anchor_lockin_90d": "31 Mar 2027",
       "category_strategy": {
         "recommended": "Retail (1 lot / PAN)",
         "retail_capital": 14840,
-        "retail_ev": 23.0,
+        "retail_ev": 7.0,
         "snii_capital": 207760,
-        "snii_ev": 128.0,
+        "snii_ev": 55.0,
         "bnii_capital": 1009120,
-        "bnii_ev": 357.0
+        "bnii_ev": 156.0
       },
       "is_listing_today": false,
       "listing_playbook": "Thin cushion: protect capital — avoid averaging down and exit quickly if below issue price.",
@@ -363,7 +372,7 @@
         ],
         "updated_at_ist": "30 Dec 2026, 04:47 PM IST"
       },
-      "fetched_at_ist": "31 Dec 2026, 09:33 AM IST",
+      "fetched_at_ist": "31 Dec 2026, 10:23 AM IST",
       "source_url": "https://ipoji.com/ipo-subscription-status",
       "fetch_status": "ok"
     },
@@ -415,10 +424,12 @@
       "gmp_text": "₹0 (0.0%)",
       "gmp_amount": 0.0,
       "gmp_pct": 0.0,
-      "gmp_min": null,
-      "gmp_max": null,
-      "gmp_source_count": 0,
-      "gmp_sources": [],
+      "gmp_min": 0.0,
+      "gmp_max": 0.0,
+      "gmp_source_count": 1,
+      "gmp_sources": [
+        "https://www.investorgain.com/report/live-ipo-gmp/331/"
+      ],
       "gmp_spread_warning": "",
       "gmp_profit": "~₹0 / lot",
       "gmp_warning": "Mainboard issue below ₹250 Cr carries a narrow 5% Day-1 circuit cap; flat GMP offers no buffer.",
@@ -460,19 +471,19 @@
         "sentiment": 0.3
       },
       "exit_guidance": "Small issue (<₹250 Cr) with 5% circuit cap: monitor order book closely on Day 1.",
-      "ai_bull_case": "Strong subscription numbers across all categories suggest high retail demand.",
-      "ai_bear_case": "Zero GMP and a 5% circuit limit make this a liquidity trap.",
+      "ai_bull_case": "High subscription levels across all categories show strong retail and institutional demand.",
+      "ai_bear_case": "The 5% circuit limit and zero GMP suggest limited upside potential and liquidity constraints.",
       "ai_judge_verdict": "Skip",
-      "ai_summary": "Despite high subscription, the lack of GMP and small-cap circuit constraints limit upside potential.",
+      "ai_summary": "Despite high subscription, the lack of GMP and restrictive circuit limits make this a value trap.",
       "ai_risk_flags": [
         "5% Circuit",
         "Zero GMP"
       ],
       "ai_exit_plan": "Avoid participation.",
-      "ai_confidence": "high",
+      "ai_confidence": "medium",
       "ai_verified": true,
       "ai_provider": "gemini:gemini-3.1-flash-lite",
-      "ai_updated_at_ist": "31 Dec 2026, 09:33 AM IST",
+      "ai_updated_at_ist": "31 Dec 2026, 10:23 AM IST",
       "smart_money_signal": "Institutional-Led",
       "anchor_lockin_30d": "30 Jan 2027",
       "anchor_lockin_90d": "31 Mar 2027",
@@ -497,7 +508,7 @@
         ],
         "updated_at_ist": "30 Dec 2026, 04:47 PM IST"
       },
-      "fetched_at_ist": "31 Dec 2026, 09:33 AM IST",
+      "fetched_at_ist": "31 Dec 2026, 10:23 AM IST",
       "source_url": "https://ipoji.com/ipo-subscription-status",
       "fetch_status": "ok"
     },
@@ -538,29 +549,30 @@
       "retail_odds": "~1 in 1077 (0%)",
       "retail_odds_prob": 0.0009,
       "retail_odds_label": "~1 in 1077 (0%)",
-      "net_gain_per_lot": 0.0,
-      "ev_per_pan": 0.0,
+      "net_gain_per_lot": 83160.0,
+      "ev_per_pan": 77.0,
       "delta_qib": 0.0,
-      "delta_gmp_pct": 0.0,
+      "delta_gmp_pct": 64.2,
       "registrar": null,
       "allotment_status": "Pending",
       "allotment_url": null,
       "rhp_url": null,
-      "gmp_text": "₹0 (0%)",
-      "gmp_amount": 0.0,
-      "gmp_pct": 0.0,
-      "gmp_min": null,
-      "gmp_max": null,
-      "gmp_source_count": 0,
-      "gmp_sources": [],
+      "gmp_text": "₹52 (+64.2%)",
+      "gmp_amount": 52.0,
+      "gmp_pct": 64.2,
+      "gmp_min": 52.0,
+      "gmp_max": 52.0,
+      "gmp_source_count": 1,
+      "gmp_sources": [
+        "https://www.investorgain.com/report/live-ipo-gmp/331/"
+      ],
       "gmp_spread_warning": "",
-      "gmp_profit": "₹0 / lot",
+      "gmp_profit": "~₹83,200 / lot",
       "gmp_warning": "",
       "pros": [],
       "cons": [],
       "red_flags": [
         "SME Liquidity Risk",
-        "Zero/Flat GMP",
         "Crowded Retail (>30x)",
         "Data Check"
       ],
@@ -569,39 +581,47 @@
       "source_conflicts": [
         "Board mismatch (Mainboard vs SME) across sources — verify RHP/exchange"
       ],
-      "crowd_mood": "Neutral (0 mentions)",
+      "crowd_mood": "Mixed (2 mentions)",
       "sentiment_data": {
-        "mood": "Neutral",
-        "mentions": 0,
-        "sources": [],
-        "summary": "No recent chatter found — awaiting broader market discussion."
+        "mood": "Mixed",
+        "mentions": 2,
+        "sources": [
+          {
+            "title": "Indian IPO GMP Updates Put Conceptia at ₹50 Premium Today - Multibagg AI",
+            "url": "https://news.google.com/rss/articles/CBMihAFBVV95cUxOSWxuZ3UzaGloVlNZdXFTcjVSd2pMdlJEY3RtbmRiVC1FdW9vbjB5NTQ4eHlyNU04bXFOdWxuWEtrSTQyb2Y2YVhBamt6QnVWRUdNQTRlQjliOFBVZ0V0Wk9Ia0xORk1vcnZhR2NsdFZvaHpsaXlwMGJwYnowMnh2SS1IUFc?oc=5"
+          },
+          {
+            "title": "Conceptia Technologies IPO Price Band Rs 77-81: Date, Lot, GMP - Univest",
+            "url": "https://news.google.com/rss/articles/CBMizgFBVV95cUxQRzVPTG0xc2RzTDRuWTlvX0ZnVWRsV2xjQ1gxRWZ6Y3czQ2cyclBKV2VWX3lLQUVSWVFpaGRpUkRsaW1OVW5YbXhOUTBYSDUzMjByaFYzd0RGN1hfTlB3Z1dFLXJGVjYzaHZIbjRwMktBV0FGbWkyZU9ieTZqZjY4cUpDaU5UcE5tUGVwYVhVS2JwVVRuSjZZWndEU1Rhbk1nR2xRbTVCNWp2ZUJwMXdPdk1hLVdWMnZ6Wm1GWXVBbWIyajhhOVFqS2lkdFZfQQ?oc=5"
+          }
+        ],
+        "summary": "Opinions are divided; investors are weighing growth potential against pricing risks."
       },
-      "score_out_of_5": "2.7/5",
-      "score_num": 2.7,
-      "confidence_reason": "Strong QIB + flat GMP",
+      "score_out_of_5": "3.8/5",
+      "score_num": 3.8,
+      "confidence_reason": "Strong QIB + healthy GMP",
       "breakdown": {
-        "gmp": 0.0,
+        "gmp": 1.0,
         "qib": 0.7,
         "nii": 1.0,
         "retail": 0.55,
-        "sentiment": 0.45
+        "sentiment": 0.5
       },
-      "exit_guidance": "SME liquidity risk: avoid chasing open; strict stop-loss if allotted and flat/negative.",
-      "ai_bull_case": "Massive oversubscription indicates extreme retail frenzy.",
-      "ai_bear_case": "Extreme retail crowding and zero GMP suggest a high probability of a listing day trap.",
-      "ai_judge_verdict": "Skip",
-      "ai_summary": "The massive oversubscription is a classic sign of a retail trap in a low-liquidity SME stock.",
+      "exit_guidance": "SME high-beta: book partial/full on listing spike if volume thins; watch 5% circuit lock.",
+      "ai_bull_case": "Massive oversubscription and high GMP indicate significant listing day pop potential.",
+      "ai_bear_case": "Extreme retail crowding and SME liquidity risks create a high probability of a post-listing dump.",
+      "ai_judge_verdict": "Watch till 4 PM",
+      "ai_summary": "While the GMP is attractive, the extreme oversubscription levels suggest a high risk of volatility and liquidity traps.",
       "ai_risk_flags": [
         "SME Liquidity Risk",
-        "Crowded Retail",
-        "Zero GMP"
+        "Crowded Retail"
       ],
-      "ai_exit_plan": "Avoid participation.",
-      "ai_confidence": "high",
+      "ai_exit_plan": "Sell immediately upon listing if profit is realized.",
+      "ai_confidence": "medium",
       "ai_verified": true,
       "ai_provider": "gemini:gemini-3.1-flash-lite",
-      "ai_updated_at_ist": "31 Dec 2026, 09:33 AM IST",
-      "smart_money_signal": "Institutional-Led",
+      "ai_updated_at_ist": "31 Dec 2026, 10:23 AM IST",
+      "smart_money_signal": "Small-Bucket QIB",
       "anchor_lockin_30d": "30 Jan 2027",
       "anchor_lockin_90d": "31 Mar 2027",
       "category_strategy": {
@@ -611,7 +631,7 @@
         "bnii_capital": 0
       },
       "is_listing_today": false,
-      "listing_playbook": "[5% Circuit] Flat/weak GMP: prioritize capital protection on listing; strict exit if opening is negative.",
+      "listing_playbook": "[5% Circuit] Strong implied open: consider booking 50% near open spike; trail stop-loss on rest below VWAP.",
       "rhp_digest": {
         "business_summary": "Conceptia Technologies is a Mainboard issuer operating in Mainboard.",
         "proceeds_use": "Primary fresh issue (100% fresh): capital goes toward company growth/operations rather than promoter exit.",
@@ -620,7 +640,7 @@
         ],
         "updated_at_ist": "30 Dec 2026, 05:19 PM IST"
       },
-      "fetched_at_ist": "31 Dec 2026, 09:33 AM IST",
+      "fetched_at_ist": "31 Dec 2026, 10:23 AM IST",
       "source_url": "https://ipoji.com/ipo-subscription-status",
       "fetch_status": "ok"
     }
