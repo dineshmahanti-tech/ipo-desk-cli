@@ -189,6 +189,13 @@
   });
 </script>
 
+<a
+  href="#main-content"
+  class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:px-3 focus:py-2 focus:rounded-lg focus:bg-emerald-500 focus:text-slate-950 focus:font-bold focus:text-xs"
+>
+  Skip to content
+</a>
+
 <div class="w-full max-w-6xl mx-auto px-3 sm:px-4 py-3 sm:py-5 pb-24 lg:pb-10 min-w-0">
   <HeaderBar
     {dark}
@@ -246,7 +253,7 @@
   </div>
 
   <!-- Desktop Nav -->
-  <nav class="hidden lg:flex items-center gap-1.5 mb-4 text-xs font-bold">
+  <nav aria-label="Primary navigation" class="hidden lg:flex items-center gap-1.5 mb-4 text-xs font-bold">
     {#each [
       ['live', 'Live / Closed'],
       ['upcoming', 'Upcoming'],
@@ -265,6 +272,7 @@
     {/each}
   </nav>
 
+  <main id="main-content">
   {#if loading && !data}
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
       {#each [1, 2, 3] as _}
@@ -448,14 +456,19 @@
       {/if}
     </div>
   {/if}
+  </main>
 
-  <footer class="mt-8 pt-4 border-t border-white/[0.06] text-[11px] text-slate-500">
-    <strong>Disclaimer:</strong> Educational &amp; research tool only — not SEBI-registered investment advice. GMP is unofficial and indicative.
+  <footer class="mt-8 pt-4 border-t border-white/[0.06] text-[11px] text-slate-400 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+    <p><strong>Disclaimer:</strong> Educational &amp; research tool only — not SEBI-registered investment advice. GMP is unofficial and indicative.</p>
+    <div class="flex flex-wrap items-center gap-3 shrink-0 font-semibold">
+      <a href="https://github.com/dineshmahanti-tech/ipo-desk-cli#data-freshness--limitations" target="_blank" rel="noopener noreferrer" class="hover:text-emerald-400 underline">Methodology</a>
+      <a href="https://github.com/dineshmahanti-tech/ipo-desk-cli#readme" target="_blank" rel="noopener noreferrer" class="hover:text-emerald-400 underline">Privacy &amp; Source</a>
+    </div>
   </footer>
 </div>
 
 <!-- Mobile Bottom Navigation -->
-<nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 glass-panel chrome-blur border-t border-white/[0.08] flex items-center justify-around py-2 text-[10px] font-bold">
+<nav aria-label="Mobile navigation" class="lg:hidden fixed bottom-0 inset-x-0 z-30 glass-panel chrome-blur border-t border-white/[0.08] flex items-center justify-around py-2 text-[10px] font-bold">
   <button type="button" onclick={() => (tab = 'live')} class="flex flex-col items-center gap-0.5 {tab === 'live' ? 'text-emerald-400' : 'text-slate-400'}"><Flame class="w-4 h-4" />Live</button>
   <button type="button" onclick={() => (tab = 'upcoming')} class="flex flex-col items-center gap-0.5 {tab === 'upcoming' ? 'text-emerald-400' : 'text-slate-400'}"><Calendar class="w-4 h-4" />Soon</button>
   <button type="button" onclick={() => (tab = 'allot')} class="flex flex-col items-center gap-0.5 {tab === 'allot' ? 'text-emerald-400' : 'text-slate-400'}"><Activity class="w-4 h-4" />Allot</button>

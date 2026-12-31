@@ -1,0 +1,16 @@
+# ILoveIPO — Full Reference
+
+## Overview
+ILoveIPO tracks Indian Mainboard and SME IPOs with strictly IST (Asia/Kolkata) timestamps, deterministic Expected Value (EV/PAN) and allotment odds math, lifecycle-aware multilingual summaries (EN/TE/HI), 3-pillar crowd consensus (Brokerages, YouTube reviews, Reddit chatter), and grounded Bull/Bear/Judge debate memos.
+
+## Public Read-Only JSON Endpoints
+- Dashboard (`schema_version: "2.0"`): https://raw.githubusercontent.com/dineshmahanti-tech/ipo-desk-cli/main/docs/data.json
+- Track record outcomes: https://raw.githubusercontent.com/dineshmahanti-tech/ipo-desk-cli/main/docs/track_record.json
+- Historical snapshots: https://raw.githubusercontent.com/dineshmahanti-tech/ipo-desk-cli/main/docs/history.json
+- Calibration analytics: https://raw.githubusercontent.com/dineshmahanti-tech/ipo-desk-cli/main/docs/analytics.json
+- Pipeline health: https://raw.githubusercontent.com/dineshmahanti-tech/ipo-desk-cli/main/docs/health.json
+
+## Guardrails & Disclaimer
+- Numeric IPO math is computed strictly in Python and never mutated by LLMs.
+- Unofficial GMP quotes are indicative only and carry no regulatory guarantee.
+- Educational research only — not SEBI-registered investment advice.

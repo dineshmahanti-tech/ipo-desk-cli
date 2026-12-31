@@ -1,0 +1,9 @@
+# ILoveIPO
+
+> Bid smarter. Skip the hype. — Live Indian Mainboard & SME IPO research dashboard (IST).
+
+- App: https://iloveipo.pages.dev/
+- Full reference: https://iloveipo.pages.dev/llms-full.txt
+- Source repository: https://github.com/dineshmahanti-tech/ipo-desk-cli
+- Live data feed (schema v2.0): https://raw.githubusercontent.com/dineshmahanti-tech/ipo-desk-cli/main/docs/data.json
+- Disclaimer: Educational research tool only — not SEBI-registered investment advice. GMP is unofficial and indicative.
