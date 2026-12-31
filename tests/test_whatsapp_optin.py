@@ -11,6 +11,10 @@ def test_worker_has_whatsapp_optin_and_meta_cloud_api_routes():
     assert "WHATSAPP_PHONE_NUMBER_ID" in worker
     assert "env.SUBSCRIBERS" in worker
     assert "E164_RE" in worker
+    assert "WELCOME_MSG" in worker
+    assert "GOODBYE_MSG" in worker
+    assert "confirmation_sent" in worker
+    assert "sendWhatsappText" in worker
 
 
 def test_web_alerts_modal_has_whatsapp_optin_without_secrets():

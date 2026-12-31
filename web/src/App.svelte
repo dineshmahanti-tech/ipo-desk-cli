@@ -137,15 +137,31 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ phone })
       });
-      const res = (await resp.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      const res = (await resp.json().catch(() => ({}))) as {
+        ok?: boolean;
+        status?: string;
+        confirmation_sent?: boolean;
+        error?: string;
+      };
       if (resp.ok && res.ok) {
-        waStatus = {
-          ok: true,
-          text: subscribe
-            ? 'Subscribed! You will receive Day-3 & allotment WhatsApp alerts.'
-            : 'Unsubscribed successfully.'
-        };
-        if (!subscribe) waPhone = '';
+        if (subscribe) {
+          waStatus = {
+            ok: true,
+            text: res.confirmation_sent
+              ? 'Subscribed! Check your WhatsApp for a welcome message.'
+              : res.status === 'already_subscribed'
+                ? 'You are already subscribed to WhatsApp alerts.'
+                : 'Subscribed! You will receive Day-3 & allotment WhatsApp alerts.'
+          };
+        } else {
+          waStatus = {
+            ok: true,
+            text: res.confirmation_sent
+              ? 'Unsubscribed — check WhatsApp for your confirmation message.'
+              : 'Unsubscribed successfully.'
+          };
+          waPhone = '';
+        }
       } else {
         waStatus = { ok: false, text: res.error || 'Could not update subscription right now.' };
       }

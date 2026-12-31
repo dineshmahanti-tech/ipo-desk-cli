@@ -291,6 +291,47 @@ async function handleWhyDebate(request, env) {
 
 const E164_RE = /^\+[1-9]\d{7,14}$/;
 
+const WELCOME_MSG =
+  "Welcome to I❤️IPO Alerts! 🎉\n\n" +
+  "You're subscribed. Here's what we'll send you:\n" +
+  "• New Mainboard & SME IPO opens\n" +
+  "• Day-3 closing alerts (2:30–4:00 PM IST)\n" +
+  "• QIB & GMP surge alerts\n" +
+  "• Allotment Live & Listing-day CDSL TPIN reminders\n\n" +
+  "Live desk: https://iloveipo.pages.dev\n" +
+  "Unsubscribe anytime from the Alerts bell on the website.";
+
+const GOODBYE_MSG =
+  "You've been unsubscribed from I❤️IPO WhatsApp Alerts — sorry to see you go! 👋\n\n" +
+  "Your number has been removed from our alert list and you won't receive further messages.\n" +
+  "You can re-subscribe anytime at https://iloveipo.pages.dev.";
+
+async function sendWhatsappText(env, e164Phone, text) {
+  if (!env.WHATSAPP_CLOUD_TOKEN || !env.WHATSAPP_PHONE_NUMBER_ID) {
+    return false;
+  }
+  const to = String(e164Phone || "").replace(/^\+/, "");
+  const endpoint = `https://graph.facebook.com/v21.0/${env.WHATSAPP_PHONE_NUMBER_ID}/messages`;
+  try {
+    const resp = await fetchWithTimeout(endpoint, {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${env.WHATSAPP_CLOUD_TOKEN}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        messaging_product: "whatsapp",
+        to,
+        type: "text",
+        text: { body: text }
+      })
+    }, 8000);
+    return resp.ok;
+  } catch {
+    return false;
+  }
+}
+
 async function handleWhatsappSubscribe(request, env, subscribe) {
   if (!env.SUBSCRIBERS) {
     return jsonResponse(
@@ -309,15 +350,24 @@ async function handleWhatsappSubscribe(request, env, subscribe) {
     );
   }
   const key = `wa:${phone}`;
+  const existing = await env.SUBSCRIBERS.get(key);
   if (subscribe) {
     await env.SUBSCRIBERS.put(
       key,
       JSON.stringify({ active: true, subscribed_at: new Date().toISOString() })
     );
-    return jsonResponse({ ok: true, status: "subscribed" }, 200, request);
+    // Send welcome confirmation once (skip if already subscribed to avoid repeat spam)
+    const confirmation_sent = existing ? false : await sendWhatsappText(env, phone, WELCOME_MSG);
+    return jsonResponse(
+      { ok: true, status: existing ? "already_subscribed" : "subscribed", confirmation_sent },
+      200,
+      request
+    );
   }
   await env.SUBSCRIBERS.delete(key);
-  return jsonResponse({ ok: true, status: "unsubscribed" }, 200, request);
+  // Send farewell confirmation only if they were actually subscribed
+  const confirmation_sent = existing ? await sendWhatsappText(env, phone, GOODBYE_MSG) : false;
+  return jsonResponse({ ok: true, status: "unsubscribed", confirmation_sent }, 200, request);
 }
 
 async function handleWhatsappBroadcast(request, env) {
@@ -338,30 +388,12 @@ async function handleWhatsappBroadcast(request, env) {
     return jsonResponse({ ok: false, error: "Missing message" }, 400, request);
   }
   const listed = await env.SUBSCRIBERS.list({ prefix: "wa:" });
-  const endpoint = `https://graph.facebook.com/v21.0/${env.WHATSAPP_PHONE_NUMBER_ID}/messages`;
   let sent = 0;
   let failed = 0;
   for (const item of listed.keys || []) {
-    const to = item.name.slice(3).replace(/^\+/, "");
-    try {
-      const resp = await fetchWithTimeout(endpoint, {
-        method: "POST",
-        headers: {
-          "Authorization": `Bearer ${env.WHATSAPP_CLOUD_TOKEN}`,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          messaging_product: "whatsapp",
-          to,
-          type: "text",
-          text: { body: text }
-        })
-      }, 8000);
-      if (resp.ok) sent++;
-      else failed++;
-    } catch {
-      failed++;
-    }
+    const ok = await sendWhatsappText(env, item.name.slice(3), text);
+    if (ok) sent++;
+    else failed++;
   }
   return jsonResponse({ ok: true, sent, failed }, 200, request);
 }
