@@ -214,6 +214,8 @@ tempCodeRunnerFile.py
 qa_screenshots/
 web/node_modules/
 web/dist/
+!web/src/lib/
+!web/src/lib/**
 
 # Ruff stuff:
 .ruff_cache/

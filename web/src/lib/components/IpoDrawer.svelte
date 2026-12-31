@@ -1,0 +1,183 @@
+<script lang="ts">
+  import { Download, ExternalLink, X } from 'lucide-svelte';
+  import { downloadPngCard, parseNum } from '../api';
+  import type { IpoEntry } from '../types';
+  import { REGISTRARS } from '../types';
+
+  let {
+    ipo,
+    updatedIst,
+    onClose
+  }: {
+    ipo: IpoEntry | null;
+    updatedIst: string;
+    onClose: () => void;
+  } = $props();
+
+  let simPct = $state(0);
+  let lang = $state<'en' | 'te' | 'hi'>('en');
+
+  $effect(() => {
+    if (ipo) {
+      simPct = Math.max(-20, Math.min(100, Math.round(Number(ipo.gmp_pct || 0))));
+      lang = 'en';
+    }
+  });
+
+  const lotCost = $derived(ipo ? Number(ipo.lot_cost_num || parseNum(ipo.lot_cost) || 0) : 0);
+  const netAfterTax = $derived.by(() => {
+    const gross = (lotCost * simPct) / 100;
+    const beforeTax = gross - 40;
+    const tax = beforeTax > 0 ? beforeTax * 0.2 : 0;
+    return Math.round(beforeTax - tax);
+  });
+  const breakEven = $derived.by(() => {
+    if (!ipo) return 'N/A';
+    const cp = parseNum(ipo.cutoff_price);
+    const sh = Number(ipo.shares || 0);
+    return cp > 0 && sh > 0 ? `₹${(cp + 40 / sh).toFixed(2)}` : 'N/A';
+  });
+  const localizedSummary = $derived.by(() => {
+    if (!ipo) return '';
+    if (lang === 'te') {
+      return `${ipo.name}: నిర్ణయం ${ipo.verdict} (${ipo.score_out_of_5 || ''}). GMP: ${ipo.gmp_text || 'N/A'} · మొత్తం సబ్‌స్క్రిప్షన్: ${ipo.sub_total || '0x'}.`;
+    }
+    if (lang === 'hi') {
+      return `${ipo.name}: निर्णय ${ipo.verdict} (${ipo.score_out_of_5 || ''})। GMP: ${ipo.gmp_text || 'N/A'} · कुल सब्सक्रिप्शन: ${ipo.sub_total || '0x'}।`;
+    }
+    return ipo.plain_reason || 'Review official RHP financials before applying.';
+  });
+
+  function saveCard() {
+    if (!ipo) return;
+    const accent = ipo.badge_color === 'green' ? '#10b981' : ipo.badge_color === 'red' ? '#f43f5e' : '#f59e0b';
+    downloadPngCard(
+      ipo.name,
+      ipo.is_sme ? 'SME' : 'MAINBOARD',
+      ipo.verdict,
+      ipo.score_out_of_5 || '',
+      accent,
+      [
+        ['LOT COST', ipo.lot_cost || 'N/A'],
+        ['GMP', ipo.gmp_text || 'N/A'],
+        ['TOTAL SUB', ipo.sub_total || 'N/A'],
+        ['QIB', `${ipo.sub_qib ?? 0}x`],
+        ['ODDS', ipo.retail_odds_label || 'N/A'],
+        ['EV / PAN', `₹${Number(ipo.ev_per_pan || 0).toLocaleString('en-IN')}`]
+      ],
+      updatedIst
+    );
+  }
+</script>
+
+{#if ipo}
+  <!-- svelte-ignore a11y_click_events_have_key_events -->
+  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <div
+    onclick={onClose}
+    class="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-md flex items-end sm:items-center justify-center sm:p-4"
+  >
+    <div
+      onclick={(e) => e.stopPropagation()}
+      class="sheet-rise glass-panel rounded-t-3xl sm:rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl relative space-y-4"
+    >
+      <div class="w-10 h-1 rounded-full bg-slate-400/40 mx-auto sm:hidden"></div>
+      <button
+        type="button"
+        onclick={onClose}
+        class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-200/80 dark:bg-white/10 flex items-center justify-center cursor-pointer"
+      >
+        <X class="w-4 h-4" />
+      </button>
+
+      <div>
+        <div class="text-[10px] font-black uppercase tracking-wider text-emerald-400">
+          {ipo.is_sme ? 'SME' : 'MAINBOARD'} · {ipo.issue_size || 'TBD'} · {ipo.max_day1_move || ''}
+        </div>
+        <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight mt-0.5">{ipo.name}</h2>
+        <p class="text-xs text-slate-500 mt-0.5">
+          Price: {ipo.price_band || 'TBD'} · Lot: {ipo.lot_cost || 'Unavailable'} · Allotment: {ipo.allotment_date || 'TBD'} · Listing: {ipo.listing_date || 'TBD'}
+        </p>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center bg-slate-100/70 dark:bg-black/30 rounded-2xl p-3 border border-slate-200/70 dark:border-white/[0.06] tabular-mono text-xs">
+        <div><div class="text-[9px] text-slate-500 uppercase">Odds</div><strong>{ipo.retail_odds_label || 'N/A'}</strong></div>
+        <div><div class="text-[9px] text-slate-500 uppercase">Net Gain</div><strong>₹{Number(ipo.net_gain_per_lot || 0).toLocaleString('en-IN')}</strong></div>
+        <div><div class="text-[9px] text-slate-500 uppercase">EV / PAN</div><strong class="text-emerald-400">₹{Number(ipo.ev_per_pan || 0).toLocaleString('en-IN')}</strong></div>
+        <div><div class="text-[9px] text-slate-500 uppercase">Break-Even</div><strong>{breakEven}</strong></div>
+      </div>
+
+      {#if lotCost > 0}
+        <div class="bg-slate-100/70 dark:bg-white/[0.03] rounded-2xl p-4 border border-slate-200/70 dark:border-white/[0.07] space-y-2.5 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-bold">What-If Listing Simulator</span>
+            <div class="flex gap-1 text-[10px]">
+              <button type="button" onclick={() => (simPct = -5)} class="px-2 py-0.5 rounded bg-rose-500/15 text-rose-400 font-bold cursor-pointer">Bear -5%</button>
+              <button type="button" onclick={() => (simPct = Math.round(Number(ipo?.gmp_pct || 0)))} class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-400 font-bold cursor-pointer">GMP {Math.round(Number(ipo.gmp_pct || 0))}%</button>
+              <button type="button" onclick={() => (simPct = 40)} class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 font-bold cursor-pointer">Bull +40%</button>
+            </div>
+          </div>
+          <input type="range" min="-20" max="100" step="1" bind:value={simPct} class="w-full accent-emerald-500 cursor-pointer" />
+          <div class="flex justify-between tabular-mono text-[11px]">
+            <span>Move: <strong>{simPct >= 0 ? '+' : ''}{simPct}%</strong></span>
+            <span>After ₹40 + 20% STCG: <strong class={netAfterTax >= 0 ? 'text-emerald-400' : 'text-rose-400'}>{netAfterTax >= 0 ? '+' : ''}₹{netAfterTax.toLocaleString('en-IN')}</strong></span>
+          </div>
+        </div>
+      {/if}
+
+      <div class="bg-slate-100/70 dark:bg-white/[0.03] rounded-2xl p-3.5 border border-slate-200/70 dark:border-white/[0.07] text-xs space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-bold uppercase text-slate-500">Quick Summary</span>
+          <div class="flex gap-1 text-[10px]">
+            <button type="button" onclick={() => (lang = 'en')} class="px-2 py-0.5 rounded font-bold cursor-pointer {lang === 'en' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-white/10'}">EN</button>
+            <button type="button" onclick={() => (lang = 'te')} class="px-2 py-0.5 rounded font-bold cursor-pointer {lang === 'te' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-white/10'}">తెలుగు</button>
+            <button type="button" onclick={() => (lang = 'hi')} class="px-2 py-0.5 rounded font-bold cursor-pointer {lang === 'hi' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-white/10'}">हिन्दी</button>
+          </div>
+        </div>
+        <p class="leading-relaxed">{localizedSummary}</p>
+      </div>
+
+      <div class="bg-slate-100/70 dark:bg-black/30 rounded-2xl p-3.5 border border-slate-200/70 dark:border-white/[0.06] space-y-2 text-xs">
+        <div class="flex justify-between font-bold tabular-mono">
+          <span class="text-emerald-400">Fresh: {ipo.fresh_pct ?? 0}%</span>
+          <span class="text-rose-400">OFS: {ipo.ofs_pct ?? 0}%</span>
+        </div>
+        <div class="h-2 rounded-full overflow-hidden flex bg-slate-300/30 dark:bg-white/10">
+          <div class="bg-emerald-500 h-full" style="width:{ipo.fresh_pct ?? 0}%"></div>
+          <div class="bg-rose-500 h-full" style="width:{ipo.ofs_pct ?? 0}%"></div>
+        </div>
+        <div class="flex justify-between tabular-mono text-[11px] text-slate-400">
+          <span>QIB: <strong class="text-slate-200">{ipo.sub_qib ?? 0}x</strong></span>
+          <span>NII: <strong class="text-slate-200">{ipo.sub_nii ?? 0}x</strong></span>
+          <span>Retail: <strong class="text-slate-200">{ipo.sub_retail ?? 0}x</strong></span>
+        </div>
+      </div>
+
+      {#if ipo.community_buzz}
+        <div class="bg-slate-100/70 dark:bg-white/[0.03] rounded-2xl p-3.5 border border-slate-200/70 dark:border-white/[0.07] text-xs space-y-1">
+          <div class="font-bold">Community &amp; Reviews</div>
+          {#if (ipo.community_buzz.bullish || []).length}
+            <p><span class="text-emerald-400 font-bold">Bullish:</span> {ipo.community_buzz.bullish?.join(' · ')}</p>
+          {/if}
+          {#if (ipo.community_buzz.red_flags || []).length}
+            <p><span class="text-rose-400 font-bold">Red Flags:</span> {ipo.community_buzz.red_flags?.join(' · ')}</p>
+          {/if}
+          {#if !(ipo.community_buzz.bullish || []).length && !(ipo.community_buzz.red_flags || []).length}
+            <p class="text-slate-500">{ipo.community_buzz.summary || 'No reviews found yet'}</p>
+          {/if}
+        </div>
+      {/if}
+
+      <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-200/70 dark:border-white/[0.06] text-xs">
+        <button type="button" onclick={saveCard} class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-violet-500/20 text-violet-300 border border-violet-500/30 font-bold cursor-pointer">
+          <Download class="w-3.5 h-3.5" /> Save PNG Card
+        </button>
+        {#each REGISTRARS.slice(0, 3) as r}
+          <a href={r.url} target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-white/5 border border-white/10 font-bold hover:border-emerald-400">
+            {r.label} <ExternalLink class="w-3 h-3" />
+          </a>
+        {/each}
+      </div>
+    </div>
+  </div>
+{/if}

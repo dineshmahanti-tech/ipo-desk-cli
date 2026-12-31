@@ -1,0 +1,151 @@
+<script lang="ts">
+  import { ArrowRight, Star, Zap } from 'lucide-svelte';
+  import type { IpoEntry } from '../types';
+  import { parseNum } from '../api';
+
+  let {
+    ipo,
+    isClosed = false,
+    isTracked = false,
+    isCompared = false,
+    onOpen,
+    onToggleTrack,
+    onToggleCompare
+  }: {
+    ipo: IpoEntry;
+    isClosed?: boolean;
+    isTracked?: boolean;
+    isCompared?: boolean;
+    onOpen: (ipo: IpoEntry) => void;
+    onToggleTrack: (name: string) => void;
+    onToggleCompare: (name: string) => void;
+  } = $props();
+
+  const scoreVal = $derived(Math.max(0, Math.min(5, Number(ipo.score_num ?? parseNum(ipo.score_out_of_5)))));
+  const circum = 94.25;
+  const offset = $derived((circum * (1 - scoreVal / 5)).toFixed(1));
+  const ringStroke = $derived(
+    ipo.badge_color === 'green' ? '#10b981' : ipo.badge_color === 'red' ? '#f43f5e' : '#f59e0b'
+  );
+  const badgeClass = $derived(
+    ipo.badge_color === 'green'
+      ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+      : ipo.badge_color === 'red'
+        ? 'bg-rose-500/15 text-rose-400 border-rose-500/30'
+        : 'bg-amber-500/15 text-amber-400 border-amber-500/30'
+  );
+  const cleanSector = $derived.by(() => {
+    const s = String(ipo.sector || '').trim();
+    const sl = s.toLowerCase();
+    return !s || sl === 'mainboard' || sl === 'sme' || sl === 'general' ? '' : s;
+  });
+  const lotMissing = $derived(
+    (ipo.lot_cost_num ?? parseNum(ipo.lot_cost)) <= 0 || String(ipo.lot_cost || '').toUpperCase() === 'TBD'
+  );
+</script>
+
+<!-- svelte-ignore a11y_click_events_have_key_events -->
+<!-- svelte-ignore a11y_no_static_element_interactions -->
+<div
+  onclick={() => onOpen(ipo)}
+  class="glass-panel rounded-2xl p-4 sm:p-5 flex flex-col justify-between cursor-pointer relative transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-400/40 min-w-0"
+>
+  <button
+    type="button"
+    onclick={(e) => { e.stopPropagation(); onToggleTrack(ipo.name); }}
+    class="absolute top-3.5 right-3.5 p-1 rounded-lg hover:bg-white/10 transition cursor-pointer"
+    title="Track IPO"
+  >
+    <Star class="w-4 h-4 {isTracked ? 'fill-amber-400 text-amber-400' : 'text-slate-400'}" />
+  </button>
+
+  <div class="min-w-0">
+    <div class="flex items-center gap-1.5 flex-wrap mb-2 pr-7">
+      <span
+        class="text-[10px] font-black uppercase px-2 py-0.5 rounded border {ipo.is_sme
+          ? 'bg-purple-500/15 text-purple-300 border-purple-500/30'
+          : 'bg-sky-500/15 text-sky-300 border-sky-500/30'}"
+      >
+        {ipo.is_sme ? 'SME' : 'Mainboard'}
+      </span>
+      {#if cleanSector}
+        <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-slate-200/70 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 truncate max-w-[140px]">
+          {cleanSector}
+        </span>
+      {/if}
+      {#if ipo.is_late_surge}
+        <span class="inline-flex items-center gap-1 text-[10px] font-black uppercase px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">
+          <Zap class="w-3 h-3" /> Late Surge
+        </span>
+      {/if}
+      {#if isClosed}
+        <span class="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-slate-500/15 text-slate-400 border border-slate-500/25">Closed</span>
+      {/if}
+    </div>
+
+    <div class="flex items-center justify-between gap-2 mb-3 min-w-0">
+      <div class="min-w-0">
+        <h3 class="text-[15px] font-extrabold tracking-tight truncate">{ipo.name}</h3>
+        <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-black uppercase border {badgeClass}">
+          {ipo.verdict}
+        </span>
+      </div>
+
+      <div class="relative w-11 h-11 shrink-0 flex items-center justify-center">
+        <svg class="w-11 h-11 -rotate-90" viewBox="0 0 36 36">
+          <circle cx="18" cy="18" r="15" fill="none" stroke="currentColor" class="text-slate-300/40 dark:text-white/10" stroke-width="3" />
+          <circle
+            cx="18"
+            cy="18"
+            r="15"
+            fill="none"
+            stroke={ringStroke}
+            stroke-width="3"
+            stroke-linecap="round"
+            stroke-dasharray={circum}
+            stroke-dashoffset={offset}
+            class="transition-all duration-500"
+          />
+        </svg>
+        <span class="absolute tabular-mono text-[10px] font-extrabold">{scoreVal.toFixed(1)}</span>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-3 gap-1.5 bg-slate-100/80 dark:bg-black/30 rounded-xl p-2.5 mb-2.5 border border-slate-200/70 dark:border-white/[0.06] text-center">
+      <div class="min-w-0">
+        <div class="text-[9px] uppercase tracking-wider text-slate-500">Lot</div>
+        <div class="tabular-mono text-xs font-bold truncate">{lotMissing ? 'N/A' : ipo.lot_cost}</div>
+      </div>
+      <div class="min-w-0">
+        <div class="text-[9px] uppercase tracking-wider text-slate-500">GMP</div>
+        <div class="tabular-mono text-xs font-bold text-emerald-500 truncate">{ipo.gmp_text || 'N/A'}</div>
+      </div>
+      <div class="min-w-0">
+        <div class="text-[9px] uppercase tracking-wider text-slate-500">Sub</div>
+        <div class="tabular-mono text-xs font-bold truncate">{ipo.sub_total || '0x'}</div>
+      </div>
+    </div>
+
+    <div class="flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400 tabular-mono mb-2.5">
+      <span class="truncate">{isClosed ? `Allot: ${ipo.allotment_date || 'TBD'}` : ipo.close_date || 'TBD'}</span>
+      <span class="truncate">{ipo.retail_odds_label || 'Odds N/A'}</span>
+      <span class="font-bold {(ipo.ev_per_pan ?? 0) > 0 ? 'text-emerald-400' : ''}">EV ₹{Number(ipo.ev_per_pan || 0).toLocaleString('en-IN')}</span>
+    </div>
+  </div>
+
+  <div class="pt-2.5 border-t border-slate-200/70 dark:border-white/[0.06] flex items-center justify-between gap-2 text-xs">
+    <span class="inline-flex items-center gap-1 font-bold text-emerald-500 text-[11px]">
+      {lotMissing ? 'Lot/Price Unavailable' : 'Deep Dive'}
+      <ArrowRight class="w-3.5 h-3.5" />
+    </span>
+    <button
+      type="button"
+      onclick={(e) => { e.stopPropagation(); onToggleCompare(ipo.name); }}
+      class="px-2.5 py-1 rounded-lg text-[10px] font-bold border transition cursor-pointer {isCompared
+        ? 'bg-sky-500 text-white border-sky-500'
+        : 'bg-white/60 dark:bg-white/[0.04] border-slate-300 dark:border-white/10 hover:border-sky-400'}"
+    >
+      {isCompared ? '✓ Added' : '+ Compare'}
+    </button>
+  </div>
+</div>
