@@ -9,6 +9,17 @@ def compute_ev_metrics(ipo: Dict[str, Any], charges_rs: float = 40.0) -> Dict[st
     sub_retail = max(0.0, float(ipo.get("sub_retail") or 0.0))
     shares = max(1, int(ipo.get("shares") or 1))
     gmp_amount = float(ipo.get("gmp_amount") or 0.0)
+    stage = str(ipo.get("lifecycle_stage") or "").lower()
+    lot_cost_num = float(ipo.get("lot_cost_num") or 0.0)
+    close_raw = str(ipo.get("close_date") or "").strip().upper()
+
+    if stage in ("unknown_date", "withdrawn", "stale") or (lot_cost_num <= 0 and close_raw in ("TBD", "N/A")):
+        return {
+            "retail_odds_prob": 0.0,
+            "retail_odds_label": "N/A (data incomplete)",
+            "net_gain_per_lot": 0.0,
+            "ev_per_pan": 0.0,
+        }
 
     if sub_retail <= 0.0:
         odds_prob = 0.0

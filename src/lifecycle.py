@@ -10,6 +10,9 @@ _MONTH_MAP = {
 }
 
 
+_WITHDRAWN_TOKENS = ("withdrawn", "cancelled", "canceled", "postponed", "deferred", "pulled")
+
+
 def parse_ist_date(
     text: str,
     default_year: Optional[int] = None,
@@ -18,9 +21,12 @@ def parse_ist_date(
     """
     Parse flexible date strings like '30 Dec 2026', '4 Jan 2027', 'Today, 30 Dec, 5:00 PM'
     into IST datetime, handling Dec↔Jan year rollover when year is omitted.
+    Rejects far-future sentinel years (e.g. 2050, 2099).
     """
+    now_ist = datetime.now(IST)
     if default_year is None:
-        default_year = datetime.now(IST).year
+        default_year = now_ist.year
+    max_valid_year = max(default_year, now_ist.year) + 1
     if not text:
         return None
     s = str(text).strip()
@@ -30,7 +36,10 @@ def parse_ist_date(
     # ISO-8601 fast path
     try:
         dt = datetime.fromisoformat(s)
-        return dt.astimezone(IST) if dt.tzinfo else dt.replace(tzinfo=IST)
+        dt = dt.astimezone(IST) if dt.tzinfo else dt.replace(tzinfo=IST)
+        if dt.year > max_valid_year or dt.year < 2000:
+            return None
+        return dt
     except ValueError:
         pass
 
@@ -44,6 +53,8 @@ def parse_ist_date(
     month = _MONTH_MAP[mon_key]
     if match.group(3):
         year = int(match.group(3))
+        if year > max_valid_year or year < 2000:
+            return None
     else:
         year = default_year
         if ref_month == 12 and month <= 2:
@@ -56,11 +67,27 @@ def parse_ist_date(
         return None
 
 
+def is_withdrawn_ipo(ipo: Dict[str, Any]) -> bool:
+    """Return True if an IPO is marked withdrawn, cancelled, or postponed."""
+    blob = " ".join([
+        str(ipo.get("status") or ""),
+        str(ipo.get("lifecycle_stage") or ""),
+        str(ipo.get("verdict") or ""),
+        str(ipo.get("close_date") or ""),
+        str(ipo.get("name") or ""),
+    ]).lower()
+    return any(tok in blob for tok in _WITHDRAWN_TOKENS)
+
+
 def classify_lifecycle_stage(ipo: Dict[str, Any], now_ist: Optional[datetime] = None) -> str:
     """
     Determine an IPO's lifecycle stage from its IST dates:
       'upcoming' | 'open' | 'closing_today' | 'allotment_pending' | 'allotment_out' | 'listed'
+      | 'withdrawn' | 'unknown_date' | 'stale'
     """
+    if is_withdrawn_ipo(ipo):
+        return "withdrawn"
+
     now = (now_ist or datetime.now(IST)).astimezone(IST)
     today = now.date()
 
@@ -78,10 +105,10 @@ def classify_lifecycle_stage(ipo: Dict[str, Any], now_ist: Optional[datetime] = 
 
     if close_dt:
         if now > close_dt:
+            if (today - close_dt.date()).days > 7 and not allot_dt:
+                return "stale"
             if ipo.get("allotment_status") == "Live":
                 return "allotment_out"
-            if allot_dt and today >= allot_dt.date():
-                return "allotment_pending"
             return "allotment_pending"
         if close_dt.date() == today:
             return "closing_today"
@@ -89,7 +116,10 @@ def classify_lifecycle_stage(ipo: Dict[str, Any], now_ist: Optional[datetime] = 
     if open_dt and today < open_dt.date():
         return "upcoming"
 
-    return "open"
+    if close_dt and (not open_dt or open_dt.date() <= today):
+        return "open"
+
+    return "unknown_date"
 
 
 def graduate_listed_ipos(
@@ -99,7 +129,7 @@ def graduate_listed_ipos(
 ) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
     """
     Automatically move IPOs whose lifecycle_stage == 'listed' out of active `ipos`
-    into `recent_listings`, preserving their frozen pre-listing verdict.
+    into `recent_listings`, and drop withdrawn/unknown_date/stale entries from active.
     """
     now = (now_ist or datetime.now(IST)).astimezone(IST)
     existing_names = {(r.get("name") or "").strip().lower() for r in recent_listings}
@@ -110,6 +140,9 @@ def graduate_listed_ipos(
         ipo["lifecycle_stage"] = stage
         if stage in ("allotment_pending", "allotment_out", "listed"):
             ipo["verdict_locked"] = True
+
+        if stage in ("withdrawn", "unknown_date", "stale"):
+            continue
 
         if stage == "listed":
             name_key = (ipo.get("name") or "").strip().lower()

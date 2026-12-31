@@ -63,7 +63,8 @@ def parse_subscription_html(html: str, source_url: str = "") -> List[Dict[str, A
             if not raw_name or raw_name.lower() in ("company", "total", "ipo"):
                 continue
 
-            is_sme = "sme" in raw_name.lower()
+            row_blob = " ".join(cells).lower()
+            is_sme = any(tok in row_blob for tok in ("bse sme", "nse sme", "emerge", "sme"))
             sub_qib = parse_multiplier(cells[col_qib]) if col_qib >= 0 else 0.0
             sub_nii = parse_multiplier(cells[col_nii]) if col_nii >= 0 else 0.0
             sub_bnii = parse_multiplier(cells[col_bnii]) if 0 <= col_bnii < len(cells) else 0.0

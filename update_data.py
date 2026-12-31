@@ -202,17 +202,25 @@ _NON_IPO_TOKENS = ("invit", "reit", "ncd", "bond", "rights issue", "debenture")
 
 
 def _is_recent_or_upcoming(live: Dict[str, Any], now_dt: datetime, max_age_days: int = 3) -> bool:
-    """Keep only active, upcoming, or very recently closed IPO rows (skip old historical rows)."""
+    """Keep only active, upcoming, or very recently closed IPO rows (skip old, withdrawn, or sentinel dates)."""
     name_lower = str(live.get("name") or "").lower()
     if any(tok in name_lower for tok in _NON_IPO_TOKENS):
         return False
+    blob_lower = " ".join([
+        name_lower,
+        str(live.get("status") or "").lower(),
+        str(live.get("close_date") or "").lower(),
+    ])
+    if any(tok in blob_lower for tok in ("withdrawn", "cancelled", "canceled", "postponed", "deferred")):
+        return False
+    raw_close = str(live.get("countdown_target") or live.get("close_date") or "").strip()
     close_dt = parse_ist_date(
-        str(live.get("countdown_target") or live.get("close_date") or ""),
+        raw_close,
         default_year=now_dt.year,
         ref_month=now_dt.month,
     )
     if close_dt is None:
-        return True
+        return raw_close == ""
     return close_dt.date() >= (now_dt.date() - timedelta(days=max_age_days))
 
 
@@ -273,7 +281,7 @@ def merge_live_ipos(
             day1_move = "5% Circuit" if (is_sme or (0 < size_cr < 250.0)) else "20% Max Move"
             existing_ipos.append({
                 "name": clean_name,
-                "sector": "SME" if is_sme else "Mainboard",
+                "sector": "General",
                 "is_sme": is_sme,
                 "verdict": "WAIT / SKIP",
                 "badge_color": "amber",

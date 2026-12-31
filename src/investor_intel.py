@@ -31,7 +31,19 @@ def compute_smart_money_signal(ipo: Dict[str, Any]) -> str:
     snii = float(ipo.get("sub_snii") or 0.0)
     nii = float(ipo.get("sub_nii") or 0.0)
     retail = float(ipo.get("sub_retail") or 0.0)
+    is_sme = bool(ipo.get("is_sme", False))
+    size_cr = float(ipo.get("issue_size_cr") or 0.0)
+    raw_total = str(ipo.get("sub_total") or "").lower().replace("x", "").replace(",", "").strip()
+    try:
+        sub_total = float(raw_total) if raw_total else 0.0
+    except ValueError:
+        sub_total = 0.0
 
+    if 0.0 < sub_total < 1.0:
+        return "Undersubscribed"
+    tiny_qib_bucket = is_sme or (0.0 < size_cr < 60.0)
+    if qib >= 10.0 and tiny_qib_bucket:
+        return "Small-Bucket QIB"
     if qib >= 10.0 and (bnii >= 10.0 or nii >= 10.0):
         return "Institutional-Led"
     if qib >= 10.0:

@@ -727,8 +727,9 @@
     function getScoreNum(ipo) { return typeof ipo.score_num === 'number' ? ipo.score_num : parseNum(ipo.score_out_of_5 || '0'); }
 
     function buildIpoCardHtml(ipo, opts = {}) {
-      const lotCost = ipo.lot_cost_num || parseNum(ipo.lot_cost) || 15000;
-      const maxLots = lotCost > 0 ? Math.floor(userBudget / lotCost) : 0;
+      const rawLotCost = ipo.lot_cost_num || parseNum(ipo.lot_cost) || 0;
+      const lotMissing = rawLotCost <= 0 || String(ipo.lot_cost || '').trim().toUpperCase() === 'TBD';
+      const maxLots = !lotMissing ? Math.floor(userBudget / rawLotCost) : 0;
       const isTracked = trackedIpos.includes(ipo.name);
       const isCmp = compareIpos.includes(ipo.name);
       const isClosed = Boolean(opts.isClosed);
@@ -758,7 +759,12 @@
           <div>
             <div class="flex items-center gap-1.5 flex-wrap mb-1.5 pr-6">
               ${boardBadge}
-              <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${escapeHtml(ipo.sector)}</span>
+              ${(() => {
+                const sec = String(ipo.sector || '').trim();
+                const sl = sec.toLowerCase();
+                if (!sec || sl === 'mainboard' || sl === 'sme' || sl === 'general') return '';
+                return `<span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${escapeHtml(sec)}</span>`;
+              })()}
               ${smBadge}
               ${isClosed ? `<span class="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-slate-500/15 text-slate-600 dark:text-slate-300 border border-slate-500/30">Closed</span>` : ''}
             </div>
@@ -797,7 +803,7 @@
             <p class="text-xs text-slate-600 dark:text-slate-300 mb-3 line-clamp-2">${escapeHtml(ipo.plain_reason)}</p>
           </div>
           <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 text-xs">
-            <span>Lot: <strong>${escapeHtml(ipo.lot_cost)}</strong>${isClosed ? '' : ` (${maxLots > 0 ? `${maxLots}x` : 'low'})`}</span>
+            <span>${lotMissing ? 'Lot/Price: <strong>Unavailable</strong>' : `Lot: <strong>${escapeHtml(ipo.lot_cost)}</strong>${isClosed ? '' : ` (${maxLots > 0 ? `${maxLots}x` : 'low'})`}`}</span>
             <button type="button" data-compare-ipo="${escapeHtml(ipo.name)}" class="px-2.5 py-1 rounded-lg text-[10px] font-bold border cursor-pointer ${isCmp ? 'bg-sky-500 text-white border-sky-500' : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700'}">${isCmp ? '✓ Added' : '+ Compare'}</button>
           </div>
         </div>
