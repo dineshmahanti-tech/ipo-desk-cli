@@ -1,0 +1,22 @@
+{
+  "generated_at_ist": "31 Dec 2026, 12:37 PM IST",
+  "total_records": 4,
+  "total_evaluated": 4,
+  "hits": 3,
+  "hit_rate_pct": 75.0,
+  "apply_hit_rate_pct": 100.0,
+  "skip_saved_count": 1,
+  "avg_gmp_error_pct": 4.2,
+  "avg_listing_gain_pct": 23.3,
+  "best_call": {
+    "name": "Anjali Labtech",
+    "listing_pct": 50.0,
+    "verdict": "STRONG APPLY"
+  },
+  "worst_call": {
+    "name": "APPL Containers",
+    "listing_pct": 3.8,
+    "verdict": "SKIP"
+  },
+  "calibration_note": "Strong APPLY discipline (100.0% hit rate) — current thresholds well calibrated."
+}

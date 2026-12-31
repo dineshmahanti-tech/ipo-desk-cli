@@ -149,6 +149,8 @@ class IpoEntry(BaseModel):
     listing_playbook: str = ""
     rhp_digest: Dict[str, Any] = Field(default_factory=dict)
     community_buzz: Dict[str, Any] = Field(default_factory=dict)
+    qib_velocity_per_hr: float = 0.0
+    is_late_surge: bool = False
     fetched_at_ist: str = ""
     source_url: str = ""
     fetch_status: str = "ok"
@@ -584,6 +586,8 @@ def main() -> int:
                 history_cache,
             )
             ipo.update(vel_info)
+            from src.velocity import compute_velocity_metrics
+            ipo.update(compute_velocity_metrics(ipo.get("name", ""), float(ipo.get("sub_qib", 0.0)), history_cache, now_ist=now_dt))
 
             data_warnings = validate_ipo_invariants(ipo)
             ipo["data_warnings"] = data_warnings
@@ -652,6 +656,9 @@ def main() -> int:
         enrich_track_record_postmortems(track_records)
         atomic_write_json(TRACK_RECORD_PATH, track_records)
         track_summary = compute_track_record_summary(track_records)
+        from src.calibration import compute_calibration_analytics
+        analytics_payload = compute_calibration_analytics(track_records, now_ist=now_dt)
+        atomic_write_json(DATA_PATH.parent / "analytics.json", analytics_payload)
 
         # Objective Nifty 50 + listing hit-rate market regime
         nifty_5d = fetch_nifty_5d_change_pct()

@@ -330,6 +330,7 @@
   <script>
     let dashboardData = null;
     let metaData = null;
+    let analyticsData = null;
     let trackRecordData = [];
     let historyData = [];
     let activeTab = 'live';
@@ -815,6 +816,7 @@
                 return `<span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${escapeHtml(sec)}</span>`;
               })()}
               ${smBadge}
+              ${ipo.is_late_surge ? `<span class="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">⚡ Late QIB Surge</span>` : ''}
               ${isClosed ? `<span class="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-slate-500/15 text-slate-600 dark:text-slate-300 border border-slate-500/30">Closed</span>` : ''}
             </div>
             <div class="flex items-center justify-between gap-2 mb-2">
@@ -1032,11 +1034,14 @@
 
     function renderTrackRecord() {
       const tr = dashboardData?.summary?.track_record || { total: 0, hits: 0, hit_rate_pct: 0, avg_apply_gain_pct: 0, avg_skip_gain_pct: 0 };
+      const an = analyticsData || {};
+      const gmpErrText = typeof an.avg_gmp_error_pct === 'number' ? `±${an.avg_gmp_error_pct}%` : 'N/A';
+      const applyHrText = typeof an.apply_hit_rate_pct === 'number' ? `${an.apply_hit_rate_pct}%` : `${tr.hit_rate_pct}%`;
       document.getElementById('track-stats').innerHTML = `
-        <div class="glass-card rounded-2xl p-4"><div class="text-[10px] text-slate-500 uppercase">Tracked Listings</div><div class="text-xl font-black">${tr.total}</div></div>
-        <div class="glass-card rounded-2xl p-4"><div class="text-[10px] text-slate-500 uppercase">Model Hit Rate</div><div class="text-xl font-black text-emerald-500">${tr.hit_rate_pct}%</div></div>
-        <div class="glass-card rounded-2xl p-4"><div class="text-[10px] text-slate-500 uppercase">Avg Apply Gain</div><div class="text-xl font-black text-emerald-500">${tr.avg_apply_gain_pct >= 0 ? '+' : ''}${tr.avg_apply_gain_pct}%</div></div>
-        <div class="glass-card rounded-2xl p-4"><div class="text-[10px] text-slate-500 uppercase">Avg Skip Gain</div><div class="text-xl font-black">${tr.avg_skip_gain_pct >= 0 ? '+' : ''}${tr.avg_skip_gain_pct}%</div></div>
+        <div class="glass-card rounded-2xl p-4 tabular-nums"><div class="text-[10px] text-slate-500 uppercase">Tracked Listings</div><div class="text-xl font-black">${tr.total}</div></div>
+        <div class="glass-card rounded-2xl p-4 tabular-nums"><div class="text-[10px] text-slate-500 uppercase">APPLY Hit Rate</div><div class="text-xl font-black text-emerald-500">${applyHrText}</div></div>
+        <div class="glass-card rounded-2xl p-4 tabular-nums"><div class="text-[10px] text-slate-500 uppercase">GMP Error</div><div class="text-xl font-black text-amber-500">${gmpErrText}</div></div>
+        <div class="glass-card rounded-2xl p-4 tabular-nums"><div class="text-[10px] text-slate-500 uppercase">SKIP Saved</div><div class="text-xl font-black">${Number(an.skip_saved_count || 0)}</div></div>
       `;
       const container = document.getElementById('recent-listings');
       const allListings = dashboardData?.recent_listings || [];
@@ -1636,12 +1641,13 @@
 
     async function loadDashboard() {
       try {
-        const [dataRes, histRes, metaRes, briefRes, trRes] = await Promise.all([
+        const [dataRes, histRes, metaRes, briefRes, trRes, anRes] = await Promise.all([
           fetchFreshJson('data.json'),
           fetchFreshJson('history.json').catch(() => null),
           fetchFreshJson('meta.json').catch(() => null),
           fetchFreshJson('briefing.json').catch(() => null),
           fetchFreshJson('track_record.json').catch(() => null),
+          fetchFreshJson('analytics.json').catch(() => null),
         ]);
         const swHeader = dataRes.headers.get('X-SW-Cache') || '';
         dashboardData = await dataRes.json();
@@ -1649,6 +1655,7 @@
         if (metaRes && metaRes.ok) metaData = await metaRes.json();
         if (briefRes && briefRes.ok) renderBriefing(await briefRes.json());
         if (trRes && trRes.ok) trackRecordData = await trRes.json();
+        if (anRes && anRes.ok) analyticsData = await anRes.json();
 
         document.getElementById('updated-at').textContent = dashboardData.last_updated_ist || 'Unknown';
         updateLiveDataAgeBadge(dashboardData.last_updated_ist);
