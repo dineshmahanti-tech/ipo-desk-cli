@@ -1,12 +1,12 @@
 {
   "schema_version": "2.0",
-  "last_updated_ist": "31 Dec 2026, 03:18 PM IST",
+  "last_updated_ist": "31 Dec 2026, 04:16 PM IST",
   "status": "live",
   "fetch_status": "ok",
   "source_url": "https://ipoji.com/ipo-subscription-status",
   "error_message": null,
   "market_mood": "MIXED / CAREFUL",
-  "market_mood_plain": "Nifty 50 is choppy (-0.1% 5D). Stick to quality demand and avoid hype.",
+  "market_mood_plain": "Nifty 50 is choppy (+0.1% 5D). Stick to quality demand and avoid hype.",
   "summary": {
     "open_count": 0,
     "closing_today_count": 0,
@@ -90,13 +90,13 @@
     }
   ],
   "agent_meta": {
-    "last_run_ist": "31 Dec 2026, 03:18 PM IST",
+    "last_run_ist": "31 Dec 2026, 04:16 PM IST",
     "state_hash": "f1340cd0f4816ad2",
     "changed": false,
     "change_reasons": [],
     "budget_cap": 4,
     "calls_used": 0,
-    "tokens_saved_runs": 5,
+    "tokens_saved_runs": 6,
     "provider_used": "gemini:gemini-3.1-flash-lite",
     "model_used": "gemini-3.1-flash-lite",
     "ai_status": "skipped_unchanged",
@@ -114,7 +114,7 @@
       "badge_color": "amber",
       "verdict_locked": true,
       "plain_reason": "Bidding closed at 6.09x (QIB 1.46x · NII 14.59x · Retail 5.09x). Allotment expected 31 Dec 2026. Expected listing: 4 Jan 2027. Indicative GMP stands at ₹1 (+0.9%).",
-      "summary_fingerprint": "allotment_pending|q6|t12|g0|cpending",
+      "summary_fingerprint": "allotment_pending|q6|t12|g0|cmixed",
       "summary_en": "Bidding closed at 6.09x (QIB 1.46x · NII 14.59x · Retail 5.09x). Allotment expected 31 Dec 2026. Expected listing: 4 Jan 2027. Indicative GMP stands at ₹1 (+0.9%).",
       "summary_te": "Oswal Cables బిడ్డింగ్ ముగిసింది (6.09x: QIB 1.46x · NII 14.59x · Retail 5.09x). అలాట్‌మెంట్: 31 Dec 2026 · లిస్టింగ్: 4 Jan 2027 · GMP: ₹1 (+0.9%).",
       "summary_hi": "Oswal Cables की बोली बंद हुई (6.09x: QIB 1.46x · NII 14.59x · Retail 5.09x)। अलॉटमेंट: 31 Dec 2026 · लिस्टिंग: 4 Jan 2027 · GMP: ₹1 (+0.9%)।",
@@ -168,9 +168,9 @@
       "gmp_warning": "Very low extra profit right now. Wait for big buyers today.",
       "gmp_spread_rs": 0.0,
       "field_freshness": {
-        "subscription": "31 Dec 2026, 03:18 PM IST",
-        "gmp": "31 Dec 2026, 03:18 PM IST",
-        "calendar": "31 Dec 2026, 03:18 PM IST"
+        "subscription": "31 Dec 2026, 04:16 PM IST",
+        "gmp": "31 Dec 2026, 04:16 PM IST",
+        "calendar": "31 Dec 2026, 04:16 PM IST"
       },
       "pros": [
         "Last 6 months profit (₹44.2 Cr) already beat full year 2026 (₹28.9 Cr)",
@@ -370,11 +370,11 @@
         },
         "lessons_applied": "Past accuracy 75.0% (APPLY 100.0%), avg GMP error ±4.2%.",
         "provider_used": "deterministic",
-        "generated_at_ist": "31 Dec 2026, 03:18 PM IST"
+        "generated_at_ist": "31 Dec 2026, 04:16 PM IST"
       },
       "qib_velocity_per_hr": 0.03,
       "is_late_surge": false,
-      "fetched_at_ist": "31 Dec 2026, 03:18 PM IST",
+      "fetched_at_ist": "31 Dec 2026, 04:16 PM IST",
       "source_url": "https://ipoji.com/ipo-subscription-status",
       "fetch_status": "ok"
     },
@@ -387,7 +387,7 @@
       "badge_color": "red",
       "verdict_locked": true,
       "plain_reason": "Bidding closed at 12.20x (QIB 1.64x · NII 36.42x · Retail 7.85x). Allotment expected 31 Dec 2026. Expected listing: 4 Jan 2027. Indicative GMP stands at ₹1.75 (+0.7%).",
-      "summary_fingerprint": "allotment_pending|q7|t24|g0|cpending",
+      "summary_fingerprint": "allotment_pending|q7|t24|g0|cmixed",
       "summary_en": "Bidding closed at 12.20x (QIB 1.64x · NII 36.42x · Retail 7.85x). Allotment expected 31 Dec 2026. Expected listing: 4 Jan 2027. Indicative GMP stands at ₹1.75 (+0.7%).",
       "summary_te": "Transline Technologies బిడ్డింగ్ ముగిసింది (12.20x: QIB 1.64x · NII 36.42x · Retail 7.85x). అలాట్‌మెంట్: 31 Dec 2026 · లిస్టింగ్: 4 Jan 2027 · GMP: ₹1.75 (+0.7%).",
       "summary_hi": "Transline Technologies की बोली बंद हुई (12.20x: QIB 1.64x · NII 36.42x · Retail 7.85x)। अलॉटमेंट: 31 Dec 2026 · लिस्टिंग: 4 Jan 2027 · GMP: ₹1.75 (+0.7%)।",
@@ -441,9 +441,9 @@
       "gmp_warning": "Falling from ₹18 down to ₹4 — risk is higher than reward.",
       "gmp_spread_rs": 0.0,
       "field_freshness": {
-        "subscription": "31 Dec 2026, 03:18 PM IST",
-        "gmp": "31 Dec 2026, 03:18 PM IST",
-        "calendar": "31 Dec 2026, 03:18 PM IST"
+        "subscription": "31 Dec 2026, 04:16 PM IST",
+        "gmp": "31 Dec 2026, 04:16 PM IST",
+        "calendar": "31 Dec 2026, 04:16 PM IST"
       },
       "pros": [
         "Profit grew steadily from ₹35 Cr to ₹70 Cr (2024 to 2026)",
@@ -658,11 +658,11 @@
         },
         "lessons_applied": "Past accuracy 75.0% (APPLY 100.0%), avg GMP error ±4.2%.",
         "provider_used": "deterministic",
-        "generated_at_ist": "31 Dec 2026, 03:18 PM IST"
+        "generated_at_ist": "31 Dec 2026, 04:16 PM IST"
       },
       "qib_velocity_per_hr": 0.03,
       "is_late_surge": false,
-      "fetched_at_ist": "31 Dec 2026, 03:18 PM IST",
+      "fetched_at_ist": "31 Dec 2026, 04:16 PM IST",
       "source_url": "https://ipoji.com/ipo-subscription-status",
       "fetch_status": "ok"
     },
@@ -675,7 +675,7 @@
       "badge_color": "amber",
       "verdict_locked": true,
       "plain_reason": "Bidding closed at 12.51x (QIB 23.03x · NII 24.68x · Retail 7.34x). Allotment expected 31 Dec 2026. Expected listing: 4 Jan 2027. GMP is flat right now.",
-      "summary_fingerprint": "allotment_pending|q92|t25|g0|cpending",
+      "summary_fingerprint": "allotment_pending|q92|t25|g0|cmixed",
       "summary_en": "Bidding closed at 12.51x (QIB 23.03x · NII 24.68x · Retail 7.34x). Allotment expected 31 Dec 2026. Expected listing: 4 Jan 2027. GMP is flat right now.",
       "summary_te": "Shriram Food Industry బిడ్డింగ్ ముగిసింది (12.51x: QIB 23.03x · NII 24.68x · Retail 7.34x). అలాట్‌మెంట్: 31 Dec 2026 · లిస్టింగ్: 4 Jan 2027 · GMP: ₹0 (0.0%).",
       "summary_hi": "Shriram Food Industry की बोली बंद हुई (12.51x: QIB 23.03x · NII 24.68x · Retail 7.34x)। अलॉटमेंट: 31 Dec 2026 · लिस्टिंग: 4 Jan 2027 · GMP: ₹0 (0.0%)।",
@@ -729,9 +729,9 @@
       "gmp_warning": "Mainboard issue below ₹250 Cr carries a narrow 5% Day-1 circuit cap; flat GMP offers no buffer.",
       "gmp_spread_rs": 0.0,
       "field_freshness": {
-        "subscription": "31 Dec 2026, 03:18 PM IST",
-        "gmp": "31 Dec 2026, 03:18 PM IST",
-        "calendar": "31 Dec 2026, 03:18 PM IST"
+        "subscription": "31 Dec 2026, 04:16 PM IST",
+        "gmp": "31 Dec 2026, 04:16 PM IST",
+        "calendar": "31 Dec 2026, 04:16 PM IST"
       },
       "pros": [
         "100% fresh issue — proceeds go into the business",
@@ -939,11 +939,11 @@
         },
         "lessons_applied": "Past accuracy 75.0% (APPLY 100.0%), avg GMP error ±4.2%.",
         "provider_used": "deterministic",
-        "generated_at_ist": "31 Dec 2026, 03:18 PM IST"
+        "generated_at_ist": "31 Dec 2026, 04:16 PM IST"
       },
-      "qib_velocity_per_hr": 0.27,
+      "qib_velocity_per_hr": 0.26,
       "is_late_surge": false,
-      "fetched_at_ist": "31 Dec 2026, 03:18 PM IST",
+      "fetched_at_ist": "31 Dec 2026, 04:16 PM IST",
       "source_url": "https://ipoji.com/ipo-subscription-status",
       "fetch_status": "ok"
     },
@@ -956,7 +956,7 @@
       "badge_color": "amber",
       "verdict_locked": true,
       "plain_reason": "Bidding closed at 1037.65x (QIB 239.27x · NII 1997.13x · Retail 1077.10x). Allotment expected 31 Dec 2026. Expected listing: 4 Jan 2027. Indicative GMP stands at ₹52 (+64.2%).",
-      "summary_fingerprint": "allotment_pending|q957|t2075|g32|cpending",
+      "summary_fingerprint": "allotment_pending|q957|t2075|g32|cmixed",
       "summary_en": "Bidding closed at 1037.65x (QIB 239.27x · NII 1997.13x · Retail 1077.10x). Allotment expected 31 Dec 2026. Expected listing: 4 Jan 2027. Indicative GMP stands at ₹52 (+64.2%).",
       "summary_te": "Conceptia Technologies బిడ్డింగ్ ముగిసింది (1037.65x: QIB 239.27x · NII 1997.13x · Retail 1077.10x). అలాట్‌మెంట్: 31 Dec 2026 · లిస్టింగ్: 4 Jan 2027 · GMP: ₹52 (+64.2%).",
       "summary_hi": "Conceptia Technologies की बोली बंद हुई (1037.65x: QIB 239.27x · NII 1997.13x · Retail 1077.10x)। अलॉटमेंट: 31 Dec 2026 · लिस्टिंग: 4 Jan 2027 · GMP: ₹52 (+64.2%)।",
@@ -1010,9 +1010,9 @@
       "gmp_warning": "",
       "gmp_spread_rs": 0.0,
       "field_freshness": {
-        "subscription": "31 Dec 2026, 03:18 PM IST",
-        "gmp": "31 Dec 2026, 03:18 PM IST",
-        "calendar": "31 Dec 2026, 03:18 PM IST"
+        "subscription": "31 Dec 2026, 04:16 PM IST",
+        "gmp": "31 Dec 2026, 04:16 PM IST",
+        "calendar": "31 Dec 2026, 04:16 PM IST"
       },
       "pros": [],
       "cons": [],
@@ -1162,11 +1162,11 @@
         },
         "lessons_applied": "Past accuracy 75.0% (APPLY 100.0%), avg GMP error ±4.2%.",
         "provider_used": "deterministic",
-        "generated_at_ist": "31 Dec 2026, 03:18 PM IST"
+        "generated_at_ist": "31 Dec 2026, 04:16 PM IST"
       },
       "qib_velocity_per_hr": 0.0,
       "is_late_surge": false,
-      "fetched_at_ist": "31 Dec 2026, 03:18 PM IST",
+      "fetched_at_ist": "31 Dec 2026, 04:16 PM IST",
       "source_url": "https://ipoji.com/ipo-subscription-status",
       "fetch_status": "ok"
     }
