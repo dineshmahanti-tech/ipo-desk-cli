@@ -118,6 +118,8 @@ class IpoEntry(BaseModel):
     gmp_spread_warning: str = ""
     gmp_profit: str = "₹0 / lot"
     gmp_warning: str = ""
+    gmp_spread_rs: float = 0.0
+    field_freshness: Dict[str, str] = Field(default_factory=dict)
     pros: List[str] = Field(default_factory=list)
     cons: List[str] = Field(default_factory=list)
     red_flags: List[str] = Field(default_factory=list)
@@ -268,9 +270,15 @@ def merge_live_ipos(
                 target["max_day1_move"] = "5% Circuit"
                 if str(target.get("sector") or "") == "Mainboard":
                     target["sector"] = "SME"
-            for field in ("sub_qib", "sub_nii", "sub_bnii", "sub_snii", "sub_employee", "sub_retail", "sub_total"):
-                if live.get(field) not in (None, "", 0, 0.0, "0.00x"):
-                    target[field] = live[field]
+            from src.validators import check_subscription_monotonicity
+            for field in ("sub_qib", "sub_nii", "sub_bnii", "sub_snii", "sub_employee", "sub_retail", "sub_total", "retail_applications"):
+                val = live.get(field)
+                if val in (None, "", 0, 0.0, "0.00x"):
+                    continue
+                if field in ("sub_qib", "sub_nii", "sub_retail") and target.get("lifecycle_stage") in ("open", "closing_today"):
+                    if not check_subscription_monotonicity(float(target.get(field) or 0.0), float(val or 0.0)):
+                        continue
+                target[field] = val
             if live.get("issue_size_cr", 0.0) > 0 and not target.get("issue_size_cr"):
                 target["issue_size_cr"] = live["issue_size_cr"]
                 target["issue_size"] = f"₹{live['issue_size_cr']:.0f} Cr"
@@ -339,6 +347,8 @@ def merge_gmp_quotes(ipos: List[Dict[str, Any]], gmp_map: Dict[str, Dict[str, An
         ipo["gmp_source_count"] = int(quote["gmp_source_count"])
         ipo["gmp_sources"] = list(quote.get("gmp_sources") or [])
         ipo["gmp_spread_warning"] = str(quote.get("gmp_spread_warning") or "")
+        from src.reconcile import compute_gmp_spread_rs
+        ipo["gmp_spread_rs"] = compute_gmp_spread_rs(float(ipo["gmp_min"]), float(ipo["gmp_max"]))
         shares = max(1, int(ipo.get("shares") or 1))
         est_profit = round(ipo["gmp_amount"] * shares)
         ipo["gmp_profit"] = f"~₹{est_profit:,} / lot"
@@ -605,6 +615,17 @@ def main() -> int:
             ipo["fetched_at_ist"] = now_ist
             ipo["source_url"] = telemetry["source_url"]
             ipo["fetch_status"] = telemetry["fetch_status"]
+            sh_now = telemetry.get("sources_health") or {}
+            prev_ff = dict(ipo.get("field_freshness") or {})
+            if (sh_now.get("subscriptions") or {}).get("status") == "ok":
+                prev_ff["subscription"] = now_ist
+            if (sh_now.get("gmp") or {}).get("status") == "ok":
+                prev_ff["gmp"] = now_ist
+            if (sh_now.get("calendar") or {}).get("status") == "ok":
+                prev_ff["calendar"] = now_ist
+            if ipo.get("allotment_status") == "Live":
+                prev_ff["allotment"] = now_ist
+            ipo["field_freshness"] = prev_ff
             ipo["smart_money_signal"] = compute_smart_money_signal(ipo)
             ipo.update(compute_anchor_lockin_dates(str(ipo.get("allotment_date") or ""), now_dt=now_dt))
             ipo["category_strategy"] = compute_category_strategy(ipo, charges_rs=charges_rs)
@@ -653,6 +674,9 @@ def main() -> int:
                 ipo["community_buzz"] = b_entry
 
         track_records = sync_track_record(existing.get("recent_listings", []))
+        for tr_rec in track_records:
+            if not tr_rec.get("anchor_lockin_30d") and tr_rec.get("list_date"):
+                tr_rec.update(compute_anchor_lockin_dates(str(tr_rec["list_date"]), now_dt=now_dt))
         enrich_track_record_postmortems(track_records)
         atomic_write_json(TRACK_RECORD_PATH, track_records)
         track_summary = compute_track_record_summary(track_records)
@@ -687,14 +711,26 @@ def main() -> int:
         meta["gmp_matched_count"] = gmp_matched
         meta["cmp_updated_count"] = cmp_updated
         meta["allotment_flipped_count"] = allotment_flipped
-        # Canary: count consecutive 0-row runs per feed
+        # Canary: count consecutive 0-row runs & rolling row-count anomalies per feed
+        from src.validators import detect_row_count_anomaly
         streaks = dict(meta.get("feed_zero_streak") or {})
+        baselines = dict(meta.get("feed_row_baselines") or {})
+        anomalies: List[str] = []
         for feed_key, feed_info in (telemetry.get("sources_health") or {}).items():
-            if int(feed_info.get("count") or 0) == 0:
+            cur_cnt = int(feed_info.get("count") or 0)
+            if cur_cnt == 0:
                 streaks[feed_key] = int(streaks.get(feed_key) or 0) + 1
             else:
                 streaks[feed_key] = 0
+                prev_base = int(baselines.get(feed_key) or 0)
+                if prev_base > 0:
+                    warn = detect_row_count_anomaly(feed_key, cur_cnt, prev_base)
+                    if warn:
+                        anomalies.append(warn)
+                baselines[feed_key] = max(cur_cnt, int(prev_base * 0.8)) if prev_base > 0 else cur_cnt
         meta["feed_zero_streak"] = streaks
+        meta["feed_row_baselines"] = baselines
+        meta["anomaly_warnings"] = anomalies
         alerts_sent = dispatch_alerts(existing["ipos"], meta=meta, now_ist=now_dt)
         meta["last_alerts_count"] = len(alerts_sent)
         meta["nifty_5d_pct"] = nifty_5d

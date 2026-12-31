@@ -1,6 +1,11 @@
 from typing import Any, Dict, List, Tuple
 
-from src.utils import normalize_ipo_name, parse_cr_number
+from src.utils import normalize_ipo_name, parse_cr_number, parse_multiplier
+
+
+def compute_gmp_spread_rs(gmp_min: float, gmp_max: float) -> float:
+    """Return absolute rupee spread between lowest and highest GMP quotes."""
+    return round(max(0.0, float(gmp_max or 0.0) - float(gmp_min or 0.0)), 2)
 
 
 def reconcile_ipo_fields(
@@ -13,9 +18,10 @@ def reconcile_ipo_fields(
     same normalized IPO name. Returns (data_confidence, source_conflicts).
 
     Confidence levels:
-      - 'high'   : >= 2 agreeing observations and zero conflicts/warnings
-      - 'medium' : 1 observation (or base only) and zero conflicts/warnings
-      - 'low'    : any cross-source conflict or financial invariant warning
+      - 'high'      : >= 2 agreeing observations and zero conflicts/warnings
+      - 'medium'    : 1 observation (or base only) and zero conflicts/warnings
+      - 'divergent' : >25% cross-source divergence on QIB, Total Sub, or GMP
+      - 'low'       : structural conflict (board/lot/price/size) or invariant warning
     """
     target_key = normalize_ipo_name(base_ipo.get("name", ""))
     matches = [
@@ -24,6 +30,8 @@ def reconcile_ipo_fields(
     ]
 
     conflicts: List[str] = []
+
+    divergent = False
 
     if matches:
         # 1. Board disagreement (Mainboard vs SME)
@@ -57,11 +65,37 @@ def reconcile_ipo_fields(
             if size_outliers:
                 conflicts.append(f"Issue size mismatch: ₹{base_size:g} Cr vs ₹{size_outliers[0]:g} Cr")
 
-    # Surface GMP multi-source spread conflict if already flagged
+        # 5. Subscription divergence (> 25% on QIB or Total Sub)
+        base_qib = float(base_ipo.get("sub_qib") or 0.0)
+        if base_qib > 0:
+            for r in matches:
+                rq = float(r.get("sub_qib") or 0.0)
+                if rq > 0 and abs(rq - base_qib) / base_qib > 0.25:
+                    conflicts.append(f"QIB divergence (>25%): {base_qib:.2f}x vs {rq:.2f}x")
+                    divergent = True
+                    break
+
+        base_total = parse_multiplier(str(base_ipo.get("sub_total") or ""))
+        if base_total > 0:
+            for r in matches:
+                rt = parse_multiplier(str(r.get("sub_total") or ""))
+                if rt > 0 and abs(rt - base_total) / base_total > 0.25:
+                    conflicts.append(f"Total sub divergence (>25%): {base_total:.2f}x vs {rt:.2f}x")
+                    divergent = True
+                    break
+
+    # Surface GMP multi-source spread conflict (>25% relative spread marks divergent)
     if base_ipo.get("gmp_spread_warning"):
         conflicts.append(str(base_ipo["gmp_spread_warning"]))
+        g_min = float(base_ipo.get("gmp_min") or 0.0)
+        g_max = float(base_ipo.get("gmp_max") or 0.0)
+        g_med = abs(float(base_ipo.get("gmp_amount") or 0.0)) or max(abs(g_min), abs(g_max), 1.0)
+        if g_max > g_min and (g_max - g_min) / g_med > 0.25:
+            divergent = True
 
     has_warnings = bool(data_warnings)
+    if divergent and not has_warnings:
+        return "divergent", conflicts
     if conflicts or has_warnings:
         return "low", conflicts
 

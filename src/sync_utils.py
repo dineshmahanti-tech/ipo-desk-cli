@@ -69,6 +69,34 @@ def compute_data_age_status(
     return {"age_minutes": age_min, "level": level, "label": label}
 
 
+def get_adaptive_poll_interval_minutes(
+    now_ist: Optional[datetime] = None,
+    is_day3_or_listing: bool = False,
+) -> Optional[int]:
+    """
+    Return recommended polling interval (minutes) for adaptive external triggers:
+      - Listing morning (09:30-10:15 IST) or Day-3 closing rush (14:30-17:05 IST): 10 min
+      - Normal weekday market hours (08:45-17:45 IST): 30 min
+      - Allotment evening (18:00-22:00 IST): 15 min
+      - Off-hours / weekends: None
+    """
+    now = (now_ist or datetime.now(IST)).astimezone(IST)
+    if now.weekday() >= 5:
+        return None
+    cur_m = now.hour * 60 + now.minute
+    in_listing_morning = (9 * 60 + 30) <= cur_m <= (10 * 60 + 15)
+    in_closing_rush = (14 * 60 + 30) <= cur_m <= (17 * 60 + 5)
+    if in_listing_morning or (in_closing_rush and is_day3_or_listing):
+        return 10
+    if in_closing_rush:
+        return 10
+    if (8 * 60 + 45) <= cur_m <= (17 * 60 + 45):
+        return 30
+    if (18 * 60) <= cur_m <= (22 * 60):
+        return 15
+    return None
+
+
 def build_cache_busted_url(path: str, ts_ms: Optional[int] = None) -> str:
     """Append a deterministic `?v=<timestamp>` (or `&v=<timestamp>`) query parameter."""
     stamp = int(ts_ms if ts_ms is not None else time.time() * 1000)

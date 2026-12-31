@@ -21,7 +21,15 @@ def compute_ev_metrics(ipo: Dict[str, Any], charges_rs: float = 40.0) -> Dict[st
             "ev_per_pan": 0.0,
         }
 
-    if sub_retail <= 0.0:
+    retail_apps = int(ipo.get("retail_applications") or 0)
+    retail_lots_offered = int(ipo.get("retail_lots_offered") or 0)
+
+    if retail_apps > 0 and retail_lots_offered > 0:
+        odds_prob = min(1.0, retail_lots_offered / retail_apps)
+        denom = max(1, round(1.0 / odds_prob))
+        pct = round(odds_prob * 100)
+        odds_label = f"~1 in {denom} ({pct}%)"
+    elif sub_retail <= 0.0:
         odds_prob = 0.0
         odds_label = "Awaiting retail bids"
     elif sub_retail <= 1.0:

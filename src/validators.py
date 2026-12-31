@@ -78,3 +78,44 @@ def validate_ipo_invariants(ipo: Dict[str, Any]) -> List[str]:
             warnings.append(f"{name}: invalid countdown_target '{cd_target}'")
 
     return warnings
+
+
+def check_subscription_monotonicity(
+    prev_sub: float,
+    new_sub: float,
+    max_drop_pct: float = 15.0,
+    is_correction: bool = False,
+) -> bool:
+    """
+    Monotonicity guard: during active bidding, return True (valid) unless
+    cumulative subscription drops backward by more than `max_drop_pct` without
+    an explicit correction flag.
+    """
+    if is_correction:
+        return True
+    prev_val = float(prev_sub or 0.0)
+    new_val = float(new_sub or 0.0)
+    if prev_val <= 0.0 or new_val <= 0.0:
+        return True
+    drop_pct = ((prev_val - new_val) / prev_val) * 100.0
+    return drop_pct <= max_drop_pct
+
+
+def detect_row_count_anomaly(
+    feed_name: str,
+    current_count: int,
+    baseline_count: int,
+    min_ratio: float = 0.25,
+) -> str:
+    """
+    Return a warning string if `current_count` collapses below `min_ratio`
+    of `baseline_count` (rolling anomaly guard), else empty string.
+    """
+    base = int(baseline_count or 0)
+    cur = int(current_count or 0)
+    if base <= 0:
+        return ""
+    if cur < (base * min_ratio):
+        pct = round((cur / base) * 100.0, 1)
+        return f"{feed_name} anomaly: {cur} rows vs baseline {base} ({pct}%)"
+    return ""

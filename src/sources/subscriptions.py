@@ -49,6 +49,7 @@ def parse_subscription_html(html: str, source_url: str = "") -> List[Dict[str, A
         col_nii = _find_col(["nii", "hni"], exclude=["bnii", "snii", "bhni", "shni"])
         col_emp = _find_col(["emp"])
         col_retail = _find_col(["retail", "rii"])
+        col_retail_apps = _find_col(["application", "apps"])
         col_total = _find_col(["total"])
         col_size = _find_col(["size", "cr"])
         col_close = _find_col(["close"])
@@ -92,6 +93,10 @@ def parse_subscription_html(html: str, source_url: str = "") -> List[Dict[str, A
                 row["sub_snii"] = round(sub_snii, 2)
             if sub_emp > 0:
                 row["sub_employee"] = round(sub_emp, 2)
+            if 0 <= col_retail_apps < len(cells):
+                apps_raw = "".join(ch for ch in cells[col_retail_apps] if ch.isdigit())
+                if apps_raw and int(apps_raw) > 0:
+                    row["retail_applications"] = int(apps_raw)
             parsed.append(row)
 
         if parsed:

@@ -30,9 +30,29 @@ export default {
     if (request.method === "POST" && url.pathname === "/ask") {
       return handleAskCopilot(request, env);
     }
+    if (request.method === "GET" && url.pathname === "/status") {
+      return new Response(JSON.stringify({ ok: true, adaptive_poll_minutes: getAdaptivePollMinutes() }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" }
+      });
+    }
     return new Response("ipo-desk-cli cron & bot worker alive", { status: 200 });
   }
 };
+
+function getAdaptivePollMinutes(date = new Date()) {
+  const istMs = date.getTime() + 5.5 * 3600 * 1000;
+  const ist = new Date(istMs);
+  const day = ist.getUTCDay();
+  if (day === 0 || day === 6) return null;
+  const mins = ist.getUTCHours() * 60 + ist.getUTCMinutes();
+  if ((mins >= 9 * 60 + 30 && mins <= 10 * 60 + 15) || (mins >= 14 * 60 + 30 && mins <= 17 * 60 + 5)) {
+    return 10;
+  }
+  if (mins >= 8 * 60 + 45 && mins <= 17 * 60 + 45) return 30;
+  if (mins >= 18 * 60 && mins <= 22 * 60) return 15;
+  return null;
+}
 
 async function dispatchWorkflow(env, forceRun) {
   const owner = env.GH_OWNER || "dineshmahanti-tech";
