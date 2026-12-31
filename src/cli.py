@@ -24,7 +24,7 @@ def _load_data(path: Path = DATA_PATH) -> Dict[str, Any]:
 
 
 def cmd_status(data: Dict[str, Any]) -> int:
-    print(f"IPO Desk Status | Sync: {data.get('last_updated_ist', 'N/A')} | Mood: {data.get('market_mood', 'N/A')}")
+    print(f"ILoveIPO Status | Sync: {data.get('last_updated_ist', 'N/A')} | Mood: {data.get('market_mood', 'N/A')}")
     print("-" * 104)
     print(f"{'Name':<24} {'Board':<9} {'Verdict':<18} {'Score':<6} {'QIB':<7} {'GMP':<14} {'EV/PAN':<9} {'Conf':<6}")
     print("-" * 104)

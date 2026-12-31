@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>IPO Desk — Mainboard &amp; SME Research Terminal</title>
+  <title>ILoveIPO — Bid smarter. Skip the hype.</title>
   <meta name="description" content="Dynamic Indian Mainboard & SME IPO analysis, Apply/Wait/Skip scoring, allotment tracking, and listing-day exit desk." />
-  <meta property="og:title" content="IPO Desk — Mainboard & SME Research Terminal" />
+  <meta property="og:title" content="ILoveIPO — Bid smarter. Skip the hype." />
   <meta property="og:description" content="Live QIB/NII/Retail subscription, GMP, EV per PAN, AllotHub, and deterministic scoring (IST)." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://dineshmahanti-tech.github.io/ipo-desk-cli/" />
@@ -90,7 +90,7 @@
           <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-slate-950 font-black text-sm shrink-0 shadow-sm">₹</div>
           <div class="min-w-0">
             <div class="flex items-center gap-2">
-              <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white truncate">IPO Desk</h1>
+              <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white truncate">I❤️IPO</h1>
               <span id="sync-dot" class="w-2 h-2 rounded-full bg-emerald-400 live-dot shrink-0"></span>
               <button type="button" onclick="openHealthModal()" id="sync-label" class="hidden sm:inline text-[10px] font-bold tracking-wider uppercase text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer">Live</button>
             </div>
@@ -1111,7 +1111,7 @@
       const d = new Date(dt);
       const ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
       const ics = [
-        'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//IPO Desk//EN', 'BEGIN:VEVENT',
+        'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ILoveIPO//EN', 'BEGIN:VEVENT',
         `UID:${Date.now()}@ipodesk`, `DTSTART:${ymd}T041500Z`, `DTEND:${ymd}T050000Z`,
         `SUMMARY:${ipo.name} IPO Listing Day`,
         `DESCRIPTION:${ipo.verdict} (${ipo.score_out_of_5 || ''}) | GMP: ${ipo.gmp_text || ''} | Circuit: ${ipo.max_day1_move || ''}`,
@@ -1637,7 +1637,7 @@
       const gmp = activeIpo ? activeIpo.gmp_text : 'Pending';
       const enabled = ['new_open', 'closing_cutoff', 'qib_spike', 'allotment_live', 'pipeline_failure'].filter(k => prefs[k]);
       return {
-        title: `IPO Desk Alert: ${name}`,
+        title: `ILoveIPO Alert: ${name}`,
         message: `QIB: ${qib}x | GMP: ${gmp} | Quiet Hours (IST): ${prefs.quiet_hours}`,
         enabled_rules: enabled,
         channels: ['ntfy', 'telegram', 'email/webhook'],
@@ -2030,7 +2030,7 @@
 
       ctx.fillStyle = '#10b981';
       ctx.font = 'bold 28px sans-serif';
-      ctx.fillText('IPO DESK · DECISION CARD', 96, 128);
+      ctx.fillText('ILOVEIPO · DECISION CARD', 96, 128);
       ctx.fillStyle = '#94a3b8';
       ctx.font = '24px sans-serif';
       ctx.fillText(`${ipo.is_sme ? 'SME' : 'MAINBOARD'} · ${dashboardData?.last_updated_ist || ''}`, 96, 168);

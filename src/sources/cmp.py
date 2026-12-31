@@ -8,7 +8,7 @@ from src.utils import parse_cr_number
 def fetch_symbol_cmp(symbol: str, timeout: int = 6) -> Optional[float]:
     """
     Fetch latest NSE/BSE market price from Yahoo Finance public chart endpoint
-    (e.g., symbol='ANJALILAB.NS'). Returns None on any error.
+    (e.g., symbol='SYMBOL.NS'). Returns None on any error.
     """
     sym = (symbol or "").strip().upper()
     if not sym:

@@ -19,3 +19,11 @@ export function getCustomDataBaseUrl(): string {
 export function getRefreshWorkerUrl(): string {
   return String(import.meta.env.VITE_REFRESH_WORKER_URL || '').replace(/\/+$/, '');
 }
+
+export const REGISTRARS = [
+  { label: 'KFinTech', url: 'https://kosmic.kfintech.com/ipostatus/' },
+  { label: 'MUFG / Link Intime', url: 'https://in.mpms.mufg.com/Initial_Offer/public-issues.html' },
+  { label: 'Bigshare', url: 'https://www.bigshareonline.com/ipo_allotment.html' },
+  { label: 'Skyline', url: 'https://www.skylinerta.com/ipo.php' },
+  { label: 'Maashitla', url: 'https://maashitla.com/allotment-status/public-issues' }
+] as const;

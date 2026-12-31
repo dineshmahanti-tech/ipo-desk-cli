@@ -200,10 +200,4 @@ export interface DeskBundle {
   swCache: string;
 }
 
-export const REGISTRARS = [
-  { label: 'KFinTech', url: 'https://kosmic.kfintech.com/ipostatus/' },
-  { label: 'MUFG / Link Intime', url: 'https://in.mpms.mufg.com/Initial_Offer/public-issues.html' },
-  { label: 'Bigshare', url: 'https://www.bigshareonline.com/ipo_allotment.html' },
-  { label: 'Skyline', url: 'https://www.skylinerta.com/ipo.php' },
-  { label: 'Maashitla', url: 'https://maashitla.com/allotment-status/public-issues' }
-] as const;
+export { REGISTRARS } from './config';

@@ -182,7 +182,7 @@
   }
 
   onMount(() => {
-    const savedTheme = localStorage.getItem('iloveipo_theme') ?? localStorage.getItem('ipo_v5_theme');
+    const savedTheme = localStorage.getItem('iloveipo_theme');
     dark = savedTheme !== 'light';
     document.documentElement.classList.toggle('dark', dark);
     try { tracked = JSON.parse(localStorage.getItem('tracked_ipos') || '[]'); } catch { tracked = []; }

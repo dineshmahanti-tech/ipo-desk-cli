@@ -228,7 +228,7 @@ def detect_alert_events(
             events.append({
                 "key": key_ai,
                 "type": "pipeline_failure",
-                "title": "IPO Desk AI Status: FAILED",
+                "title": "ILoveIPO AI Status: FAILED",
                 "message": f"All AI providers failed; deterministic scoring remains live. Reason: {str(m.get('ai_last_reason') or '')[:140]}",
             })
 
@@ -239,7 +239,7 @@ def detect_alert_events(
             events.append({
                 "key": key_gmp_zero,
                 "type": "pipeline_failure",
-                "title": "IPO Desk Feed Warning: gmp = 0 rows",
+                "title": "ILoveIPO Feed Warning: gmp = 0 rows",
                 "message": "GMP feed returned 0 rows (partial sync). Existing persisted data was kept non-destructively.",
             })
 

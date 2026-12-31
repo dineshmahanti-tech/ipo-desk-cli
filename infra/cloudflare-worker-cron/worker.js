@@ -15,8 +15,11 @@
  *   wrangler secret put TELEGRAM_WEBHOOK_SECRET (optional; verifies Telegram header)
  */
 
+const DEFAULT_ORIGIN = "https://iloveipo.pages.dev";
+const LIVE_DATA_URL = "https://raw.githubusercontent.com/dineshmahanti-tech/ipo-desk-cli/main/docs/data.json";
+
 const ALLOWED_ORIGINS = new Set([
-  "https://iloveipo.pages.dev",
+  DEFAULT_ORIGIN,
   "https://dineshmahanti-tech.github.io",
   "http://localhost:5173",
   "http://127.0.0.1:5173"
@@ -27,7 +30,7 @@ let lastRefreshDispatchMs = 0;
 
 function corsHeadersFor(request) {
   const origin = request.headers.get("Origin") || "";
-  const allowed = ALLOWED_ORIGINS.has(origin) ? origin : "https://iloveipo.pages.dev";
+  const allowed = ALLOWED_ORIGINS.has(origin) ? origin : DEFAULT_ORIGIN;
   return {
     "Access-Control-Allow-Origin": allowed,
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
@@ -37,7 +40,7 @@ function corsHeadersFor(request) {
 }
 
 function jsonResponse(body, status = 200, request = null, extraHeaders = {}) {
-  const cors = request ? corsHeadersFor(request) : { "Access-Control-Allow-Origin": "https://iloveipo.pages.dev" };
+  const cors = request ? corsHeadersFor(request) : { "Access-Control-Allow-Origin": DEFAULT_ORIGIN };
   return new Response(JSON.stringify(body), {
     status,
     headers: { "Content-Type": "application/json", ...cors, ...extraHeaders }
@@ -187,7 +190,7 @@ async function handleTelegramWebhook(request, env) {
   const text = String(msg?.text || "").trim().toLowerCase();
   if (!chatId || !text) return new Response("ok");
 
-  const dataUrl = `https://raw.githubusercontent.com/dineshmahanti-tech/ipo-desk-cli/main/docs/data.json?v=${Date.now()}`;
+  const dataUrl = `${LIVE_DATA_URL}?v=${Date.now()}`;
   const data = await fetchWithTimeout(dataUrl, { cf: { cacheTtl: 0 } }, 6000)
     .then((r) => (r.ok ? r.json() : null))
     .catch(() => null);
@@ -225,7 +228,7 @@ async function handleAskCopilot(request, env) {
   if (!question) {
     return jsonResponse({ error: "Missing question" }, 400, request);
   }
-  const dataUrl = `https://raw.githubusercontent.com/dineshmahanti-tech/ipo-desk-cli/main/docs/data.json?v=${Date.now()}`;
+  const dataUrl = `${LIVE_DATA_URL}?v=${Date.now()}`;
   const data = await fetchWithTimeout(dataUrl, { cf: { cacheTtl: 0 } }, 6000)
     .then((r) => (r.ok ? r.json() : null))
     .catch(() => null);
@@ -245,7 +248,7 @@ async function handleAskCopilot(request, env) {
 async function handleWhyDebate(request, env) {
   const body = await request.json().catch(() => ({}));
   const targetName = String(body?.name || "").trim().toLowerCase();
-  const dataUrl = `https://raw.githubusercontent.com/dineshmahanti-tech/ipo-desk-cli/main/docs/data.json?v=${Date.now()}`;
+  const dataUrl = `${LIVE_DATA_URL}?v=${Date.now()}`;
   const data = await fetchWithTimeout(dataUrl, { cf: { cacheTtl: 0 } }, 6000)
     .then((r) => (r.ok ? r.json() : null))
     .catch(() => null);
