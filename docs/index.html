@@ -102,6 +102,9 @@
             <span id="freshness-pill" class="font-bold text-emerald-500 tabular-nums"></span>
             <span id="updated-at" class="font-semibold text-slate-700 dark:text-slate-300">Loading...</span>
           </button>
+          <button type="button" onclick="openCmdPalette()" title="Command Palette (Ctrl+K)" class="h-9 px-2.5 rounded-xl bg-slate-100/80 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.07] flex items-center gap-1.5 text-[11px] font-bold hover:border-emerald-400/50 transition cursor-pointer">
+            <span>⌘</span><span class="hidden sm:inline">Search</span>
+          </button>
           <button type="button" onclick="openAlertsModal()" title="Alerts" class="w-9 h-9 rounded-xl bg-slate-100/80 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.07] flex items-center justify-center text-sm hover:border-emerald-400/50 transition cursor-pointer">🔔</button>
           <button type="button" onclick="toggleTheme()" title="Toggle Theme" class="h-9 px-2.5 rounded-xl bg-slate-100/80 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.07] flex items-center gap-1 text-xs font-bold hover:border-emerald-400/50 transition cursor-pointer">
             <span id="theme-icon">🌙</span><span id="theme-text" class="hidden sm:inline">Dark</span>
@@ -350,6 +353,18 @@
       <h3 class="text-lg font-black mb-1">🔔 Mobile Alerts &amp; Triggers</h3>
       <p class="text-[11px] text-slate-500 mb-4">Server-side alerts run automatically via GitHub Actions with state-diffed deduplication (zero secrets in browser or repo).</p>
       <div id="alerts-content" class="text-xs space-y-3"></div>
+    </div>
+  </div>
+
+  <!-- Raycast-Style Command Palette (Ctrl+K / Cmd+K) -->
+  <div id="cmd-palette" class="fixed inset-0 z-[65] bg-slate-950/75 backdrop-blur-md hidden flex items-start justify-center pt-[12vh] px-4" onclick="if (event.target === this) closeCmdPalette()">
+    <div class="modal-sheet glass border border-slate-200 dark:border-white/10 rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl">
+      <div class="flex items-center gap-2.5 px-4 py-3 border-b border-slate-200 dark:border-white/[0.07]">
+        <span class="text-slate-400 text-sm">⌘</span>
+        <input id="cmd-input" type="text" oninput="renderCmdResults()" placeholder="Jump to IPO, tab, or action..." class="w-full bg-transparent text-sm outline-none text-slate-900 dark:text-white placeholder:text-slate-400" />
+        <kbd class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200 dark:bg-white/10 font-mono text-slate-500">ESC</kbd>
+      </div>
+      <div id="cmd-results" class="max-h-72 overflow-y-auto p-2 space-y-1 text-xs"></div>
     </div>
   </div>
 
@@ -1350,6 +1365,7 @@
               ${rhpUrl ? `<a href="${escapeHtml(rhpUrl)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-bold">RHP ↗</a>` : ''}
               <button type="button" id="modal-log-app" class="px-3 py-1.5 rounded-xl bg-sky-500/20 border border-sky-500/30 text-sky-700 dark:text-sky-300 font-bold cursor-pointer">💼 Log Application</button>
               <button type="button" id="modal-share-card" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 font-bold cursor-pointer">📲 Share Card</button>
+              <button type="button" id="modal-share-png" class="px-3 py-1.5 rounded-xl bg-violet-500/20 border border-violet-500/30 text-violet-700 dark:text-violet-300 font-bold cursor-pointer">🖼️ Save PNG</button>
               <button type="button" id="modal-ics-btn" class="px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-500/30 text-amber-700 dark:text-amber-300 font-bold cursor-pointer">📅 Calendar</button>
               <button type="button" id="modal-ask-ai" class="px-3 py-1.5 rounded-xl bg-indigo-500/20 border border-indigo-500/30 text-indigo-700 dark:text-indigo-300 font-bold cursor-pointer">🤖 Ask AI Prompt</button>
               <button type="button" id="modal-copy-name" class="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-bold cursor-pointer">📋 Copy Name</button>
@@ -1360,6 +1376,7 @@
       `;
       document.getElementById('modal-log-app').onclick = () => addApplication(ipo);
       document.getElementById('modal-ics-btn').onclick = () => downloadIcsReminder(ipo);
+      document.getElementById('modal-share-png').onclick = () => downloadShareCardPng(ipo);
       document.getElementById('modal-share-card').onclick = () => {
         const cardText = [
           `📊 *${ipo.name}* (${ipo.is_sme ? 'SME' : 'Mainboard'})`,
@@ -1659,29 +1676,58 @@
       }
       const useLog = Boolean(document.getElementById('chart-log-scale')?.checked);
       const colors = ['#10b981', '#38bdf8', '#f59e0b', '#ec4899', '#8b5cf6'];
-      trendChartInstance = new Chart(canvas.getContext('2d'), {
+      const ctx = canvas.getContext('2d');
+      const crosshairPlugin = {
+        id: 'verticalCrosshair',
+        afterDraw(chart) {
+          const active = chart.tooltip?.getActiveElements?.();
+          if (!active || !active.length) return;
+          const x = active[0].element.x;
+          const { top, bottom } = chart.chartArea;
+          const c = chart.ctx;
+          c.save();
+          c.beginPath();
+          c.setLineDash([4, 4]);
+          c.lineWidth = 1;
+          c.strokeStyle = 'rgba(148, 163, 184, 0.55)';
+          c.moveTo(x, top);
+          c.lineTo(x, bottom);
+          c.stroke();
+          c.restore();
+        }
+      };
+      trendChartInstance = new Chart(ctx, {
         type: 'line',
+        plugins: [crosshairPlugin],
         data: {
           labels: recent.map(h => shortLabel(h.timestamp_ist)),
-          datasets: Array.from(names).map((n, idx) => ({
-            label: `${n} (${currentMetric.toUpperCase()})`,
-            data: recent.map(h => {
-              const f = (h.ipos || []).find(i => i.name === n);
-              if (!f) return null;
-              const v = currentMetric === 'qib' ? f.qib : f.gmp_pct;
-              return useLog ? (v > 0 ? v : null) : v;
-            }),
-            borderColor: colors[idx % colors.length],
-            backgroundColor: colors[idx % colors.length],
-            tension: 0.3, borderWidth: 2, pointRadius: 3
-          }))
+          datasets: Array.from(names).map((n, idx) => {
+            const col = colors[idx % colors.length];
+            const grad = ctx.createLinearGradient(0, 0, 0, 260);
+            grad.addColorStop(0, col + '33');
+            grad.addColorStop(1, col + '00');
+            return {
+              label: `${n} (${currentMetric.toUpperCase()})`,
+              data: recent.map(h => {
+                const f = (h.ipos || []).find(i => i.name === n);
+                if (!f) return null;
+                const v = currentMetric === 'qib' ? f.qib : f.gmp_pct;
+                return useLog ? (v > 0 ? v : null) : v;
+              }),
+              borderColor: col,
+              backgroundColor: grad,
+              fill: true,
+              tension: 0.35, borderWidth: 2, pointRadius: 2.5, pointHoverRadius: 5
+            };
+          })
         },
         options: {
           responsive: true, maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
           plugins: { legend: { labels: { color: '#94a3b8', font: { size: 11 } } } },
           scales: {
-            x: { ticks: { color: '#64748b', font: { size: 10 } } },
-            y: { type: useLog ? 'logarithmic' : 'linear', ticks: { color: '#64748b', font: { size: 10 } } }
+            x: { ticks: { color: '#64748b', font: { size: 10 } }, grid: { color: 'rgba(148,163,184,0.06)' } },
+            y: { type: useLog ? 'logarithmic' : 'linear', ticks: { color: '#64748b', font: { size: 10 } }, grid: { color: 'rgba(148,163,184,0.08)' } }
           }
         }
       });
@@ -1857,20 +1903,128 @@
       reader.readAsText(file);
     }
 
+    function downloadShareCardPng(ipo) {
+      const c = document.createElement('canvas');
+      c.width = 1080;
+      c.height = 1080;
+      const ctx = c.getContext('2d');
+      const bg = ctx.createRadialGradient(540, 80, 60, 540, 540, 820);
+      bg.addColorStop(0, '#10352a');
+      bg.addColorStop(1, '#07090d');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, 1080, 1080);
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(48, 48, 984, 984);
+
+      ctx.fillStyle = '#10b981';
+      ctx.font = 'bold 28px sans-serif';
+      ctx.fillText('IPO DESK · DECISION CARD', 96, 128);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '24px sans-serif';
+      ctx.fillText(`${ipo.is_sme ? 'SME' : 'MAINBOARD'} · ${dashboardData?.last_updated_ist || ''}`, 96, 168);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 62px sans-serif';
+      ctx.fillText(String(ipo.name || '').slice(0, 26), 96, 290);
+
+      const accent = ipo.badge_color === 'green' ? '#10b981' : (ipo.badge_color === 'red' ? '#f43f5e' : '#f59e0b');
+      ctx.fillStyle = accent;
+      ctx.font = 'bold 40px sans-serif';
+      ctx.fillText(`${ipo.verdict}  ·  ${ipo.score_out_of_5 || ''}`, 96, 365);
+
+      const stats = [
+        ['LOT COST', ipo.lot_cost || 'N/A'],
+        ['GMP', ipo.gmp_text || 'N/A'],
+        ['TOTAL SUB', ipo.sub_total || 'N/A'],
+        ['QIB', `${ipo.sub_qib ?? 0}x`],
+        ['ODDS', ipo.retail_odds_label || 'N/A'],
+        ['EV / PAN', `₹${Number(ipo.ev_per_pan || 0).toLocaleString('en-IN')}`],
+      ];
+      stats.forEach(([lbl, val], idx) => {
+        const col = idx % 2;
+        const row = Math.floor(idx / 2);
+        const x = 96 + col * 460;
+        const y = 470 + row * 150;
+        ctx.fillStyle = 'rgba(255,255,255,0.05)';
+        ctx.fillRect(x, y, 420, 120);
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 20px sans-serif';
+        ctx.fillText(lbl, x + 28, y + 42);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 34px monospace';
+        ctx.fillText(String(val).slice(0, 18), x + 28, y + 90);
+      });
+
+      ctx.fillStyle = '#64748b';
+      ctx.font = '22px sans-serif';
+      ctx.fillText('Educational research only — not SEBI advice. GMP is unofficial.', 96, 980);
+
+      const slug = String(ipo.name || 'ipo').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      const a = document.createElement('a');
+      a.download = `ipo-desk-${slug}.png`;
+      a.href = c.toDataURL('image/png');
+      a.click();
+      showToast('PNG card saved!');
+    }
+
+    function openCmdPalette() {
+      const el = document.getElementById('cmd-palette');
+      if (!el) return;
+      el.classList.remove('hidden');
+      const inp = document.getElementById('cmd-input');
+      if (inp) { inp.value = ''; inp.focus(); }
+      renderCmdResults();
+    }
+    function closeCmdPalette() { document.getElementById('cmd-palette')?.classList.add('hidden'); }
+    function renderCmdResults() {
+      const box = document.getElementById('cmd-results');
+      if (!box) return;
+      const q = (document.getElementById('cmd-input')?.value || '').trim().toLowerCase();
+      const actions = [
+        ...((dashboardData?.ipos || []).map(i => ({
+          label: `${i.name}`,
+          meta: `${i.is_sme ? 'SME' : 'MB'} · ${i.verdict} · ${i.score_out_of_5 || ''}`,
+          run: () => { closeCmdPalette(); openModal(i); }
+        }))),
+        { label: 'Tab: Live / Open', meta: 'Shortcut 1', run: () => { closeCmdPalette(); switchTab('live'); } },
+        { label: 'Tab: Upcoming', meta: 'Shortcut 2', run: () => { closeCmdPalette(); switchTab('upcoming'); } },
+        { label: 'Tab: AllotHub', meta: 'Shortcut 3', run: () => { closeCmdPalette(); switchTab('allothub'); } },
+        { label: 'Tab: Track Record', meta: 'Shortcut 4', run: () => { closeCmdPalette(); switchTab('track'); } },
+        { label: 'Tab: Compare', meta: 'Shortcut 5', run: () => { closeCmdPalette(); switchTab('compare'); } },
+        { label: 'Tab: My Apps', meta: 'Shortcut 6', run: () => { closeCmdPalette(); switchTab('apps'); } },
+        { label: 'Toggle Theme (Dark / Light)', meta: 'Appearance', run: () => { closeCmdPalette(); toggleTheme(); } },
+        { label: 'Open Alerts', meta: 'Push setup', run: () => { closeCmdPalette(); openAlertsModal(); } },
+        { label: 'Open Pipeline & AI Health', meta: 'Diagnostics', run: () => { closeCmdPalette(); openHealthModal(); } },
+        { label: 'Export IPOs CSV', meta: 'Download', run: () => { closeCmdPalette(); exportIposCsv(); } },
+      ];
+      const matches = actions.filter(a => !q || a.label.toLowerCase().includes(q) || a.meta.toLowerCase().includes(q)).slice(0, 10);
+      box.innerHTML = matches.map((m, idx) => `
+        <button type="button" data-cmd-idx="${idx}" class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl hover:bg-emerald-500/15 text-left cursor-pointer">
+          <span class="font-bold text-slate-900 dark:text-white truncate">${escapeHtml(m.label)}</span>
+          <span class="text-[10px] text-slate-500 shrink-0">${escapeHtml(m.meta)}</span>
+        </button>
+      `).join('') || '<div class="text-center text-slate-500 py-4">No matching commands.</div>';
+      matches.forEach((m, idx) => {
+        const btn = box.querySelector(`[data-cmd-idx="${idx}"]`);
+        if (btn) btn.onclick = m.run;
+      });
+    }
+
     function openShortcutsModal() { document.getElementById('shortcuts-modal')?.classList.remove('hidden'); }
     function closeShortcutsModal() { document.getElementById('shortcuts-modal')?.classList.add('hidden'); }
 
     window.addEventListener('keydown', (e) => {
       const tag = (e.target && e.target.tagName) || '';
       const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); document.getElementById('search-input')?.focus(); return; }
-      if (!typing && e.key === '/') { e.preventDefault(); document.getElementById('search-input')?.focus(); return; }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmdPalette(); return; }
+      if (!typing && e.key === '/') { e.preventDefault(); openCmdPalette(); return; }
       if (!typing && e.key === '?') { e.preventDefault(); openShortcutsModal(); return; }
       if (!typing && ['1','2','3','4','5','6'].includes(e.key)) {
         const tabs = ['live','upcoming','allothub','track','compare','apps'];
         switchTab(tabs[parseInt(e.key, 10) - 1]);
       }
-      if (e.key === 'Escape') { closeModal(); closeHealthModal(); closeAlertsModal(); closeShortcutsModal(); hideTermTooltip(); }
+      if (e.key === 'Escape') { closeCmdPalette(); closeModal(); closeHealthModal(); closeAlertsModal(); closeShortcutsModal(); hideTermTooltip(); }
     });
   </script>
 </body>

@@ -27,6 +27,9 @@ export default {
     if (request.method === "POST" && url.pathname === "/telegram") {
       return handleTelegramWebhook(request, env);
     }
+    if (request.method === "POST" && url.pathname === "/ask") {
+      return handleAskCopilot(request, env);
+    }
     return new Response("ipo-desk-cli cron & bot worker alive", { status: 200 });
   }
 };
@@ -101,4 +104,37 @@ async function handleTelegramWebhook(request, env) {
     body: JSON.stringify({ chat_id: chatId, text: `${reply}\n\nUpdated: ${data?.last_updated_ist || "Unknown"}` })
   });
   return new Response("ok");
+}
+
+async function handleAskCopilot(request, env) {
+  if (!env.AI) {
+    return new Response(JSON.stringify({ error: "Workers AI binding `AI` not configured" }), {
+      status: 503,
+      headers: { "Content-Type": "application/json" }
+    });
+  }
+  const body = await request.json().catch(() => ({}));
+  const question = String(body?.question || "").trim().slice(0, 300);
+  if (!question) {
+    return new Response(JSON.stringify({ error: "Missing question" }), {
+      status: 400,
+      headers: { "Content-Type": "application/json" }
+    });
+  }
+  const dataUrl = `https://dineshmahanti-tech.github.io/ipo-desk-cli/data.json?v=${Date.now()}`;
+  const data = await fetch(dataUrl, { cf: { cacheTtl: 0 } }).then((r) => r.json()).catch(() => null);
+  const compact = (data?.ipos || []).slice(0, 6).map((i) => ({
+    name: i.name, board: i.is_sme ? "SME" : "Mainboard", verdict: i.verdict,
+    score: i.score_out_of_5, lot: i.lot_cost, gmp: i.gmp_text, qib: i.sub_qib, ev: i.ev_per_pan
+  }));
+  const out = await env.AI.run("@cf/meta/llama-3.1-8b-instruct", {
+    messages: [
+      { role: "system", content: "Concise Indian IPO copilot. Use ONLY provided JSON facts. Not SEBI advice." },
+      { role: "user", content: `IPOs: ${JSON.stringify(compact)}\n\nQuestion: ${question}` }
+    ]
+  });
+  return new Response(JSON.stringify({ answer: out?.response || "No response", updated_ist: data?.last_updated_ist || "" }), {
+    status: 200,
+    headers: { "Content-Type": "application/json" }
+  });
 }
