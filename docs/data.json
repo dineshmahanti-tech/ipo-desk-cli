@@ -1,6 +1,6 @@
 {
   "schema_version": "2.0",
-  "last_updated_ist": "31 Dec 2026, 07:12 PM IST",
+  "last_updated_ist": "31 Dec 2026, 07:42 PM IST",
   "status": "live",
   "fetch_status": "ok",
   "source_url": "https://ipoji.com/ipo-subscription-status",
@@ -90,13 +90,13 @@
     }
   ],
   "agent_meta": {
-    "last_run_ist": "31 Dec 2026, 07:12 PM IST",
+    "last_run_ist": "31 Dec 2026, 07:42 PM IST",
     "state_hash": "8dea1193b326c978",
     "changed": false,
     "change_reasons": [],
     "budget_cap": 4,
     "calls_used": 0,
-    "tokens_saved_runs": 8,
+    "tokens_saved_runs": 9,
     "provider_used": "gemini:gemini-3.1-flash-lite",
     "model_used": "gemini-3.1-flash-lite",
     "ai_status": "skipped_unchanged",
@@ -168,9 +168,9 @@
       "gmp_warning": "Very low extra profit right now. Wait for big buyers today.",
       "gmp_spread_rs": 0.0,
       "field_freshness": {
-        "subscription": "31 Dec 2026, 07:12 PM IST",
-        "gmp": "31 Dec 2026, 07:12 PM IST",
-        "calendar": "31 Dec 2026, 07:12 PM IST"
+        "subscription": "31 Dec 2026, 07:42 PM IST",
+        "gmp": "31 Dec 2026, 07:42 PM IST",
+        "calendar": "31 Dec 2026, 07:42 PM IST"
       },
       "pros": [
         "Last 6 months profit (₹44.2 Cr) already beat full year 2026 (₹28.9 Cr)",
@@ -213,19 +213,19 @@
         "sentiment": 0.5
       },
       "exit_guidance": "Thin/flat listing buffer: prioritize capital protection and exit quickly if below issue price.",
-      "ai_bull_case": "Moderate subscription levels across all categories suggest stable institutional interest.",
-      "ai_bear_case": "Low GMP of 2.4% indicates minimal listing day excitement and potential for flat performance.",
+      "ai_bull_case": "Moderate QIB interest suggests institutional support for the cable manufacturing sector.",
+      "ai_bear_case": "Low GMP and mixed market sentiment indicate limited listing day upside.",
       "ai_judge_verdict": "Skip",
-      "ai_summary": "The risk-reward profile is unattractive due to negligible listing gains. Better opportunities exist elsewhere.",
+      "ai_summary": "The risk-reward profile is unattractive given the low GMP and lack of strong momentum. Better opportunities exist elsewhere in the current market.",
       "ai_risk_flags": [
         "Low GMP",
-        "Average subscription"
+        "Mixed sentiment"
       ],
-      "ai_exit_plan": "Exit immediately if listing is flat or negative.",
+      "ai_exit_plan": "Avoid participation.",
       "ai_confidence": "medium",
       "ai_verified": true,
       "ai_provider": "gemini:gemini-3.1-flash-lite",
-      "ai_updated_at_ist": "31 Dec 2026, 06:42 PM IST",
+      "ai_updated_at_ist": "31 Dec 2026, 07:42 PM IST",
       "smart_money_signal": "HNI-Driven (Low QIB)",
       "anchor_lockin_30d": "30 Jan 2027",
       "anchor_lockin_90d": "31 Mar 2027",
@@ -370,11 +370,11 @@
         },
         "lessons_applied": "Past accuracy 75.0% (APPLY 100.0%), avg GMP error ±4.2%.",
         "provider_used": "deterministic",
-        "generated_at_ist": "31 Dec 2026, 07:12 PM IST"
+        "generated_at_ist": "31 Dec 2026, 07:42 PM IST"
       },
       "qib_velocity_per_hr": 0.03,
       "is_late_surge": false,
-      "fetched_at_ist": "31 Dec 2026, 07:12 PM IST",
+      "fetched_at_ist": "31 Dec 2026, 07:42 PM IST",
       "source_url": "https://ipoji.com/ipo-subscription-status",
       "fetch_status": "ok"
     },
@@ -441,9 +441,9 @@
       "gmp_warning": "Falling from ₹18 down to ₹4 — risk is higher than reward.",
       "gmp_spread_rs": 0.0,
       "field_freshness": {
-        "subscription": "31 Dec 2026, 07:12 PM IST",
-        "gmp": "31 Dec 2026, 07:12 PM IST",
-        "calendar": "31 Dec 2026, 07:12 PM IST"
+        "subscription": "31 Dec 2026, 07:42 PM IST",
+        "gmp": "31 Dec 2026, 07:42 PM IST",
+        "calendar": "31 Dec 2026, 07:42 PM IST"
       },
       "pros": [
         "Profit grew steadily from ₹35 Cr to ₹70 Cr (2024 to 2026)",
@@ -494,16 +494,16 @@
       "ai_bull_case": "Strong NII subscription indicates speculative interest in the stock.",
       "ai_bear_case": "The 100% OFS structure signals an exit strategy for existing promoters rather than growth capital.",
       "ai_judge_verdict": "Skip",
-      "ai_summary": "The lack of fresh capital infusion combined with a negligible GMP makes this a high-risk, low-reward play.",
+      "ai_summary": "The 100% OFS is a major red flag that outweighs the NII subscription numbers. The negligible GMP confirms lack of retail conviction.",
       "ai_risk_flags": [
         "100% OFS",
         "Negligible GMP"
       ],
-      "ai_exit_plan": "Avoid participation; if allotted, sell on listing day.",
+      "ai_exit_plan": "Avoid participation.",
       "ai_confidence": "high",
       "ai_verified": true,
       "ai_provider": "gemini:gemini-3.1-flash-lite",
-      "ai_updated_at_ist": "31 Dec 2026, 06:42 PM IST",
+      "ai_updated_at_ist": "31 Dec 2026, 07:42 PM IST",
       "smart_money_signal": "bNII Smart Money",
       "anchor_lockin_30d": "30 Jan 2027",
       "anchor_lockin_90d": "31 Mar 2027",
@@ -658,11 +658,11 @@
         },
         "lessons_applied": "Past accuracy 75.0% (APPLY 100.0%), avg GMP error ±4.2%.",
         "provider_used": "deterministic",
-        "generated_at_ist": "31 Dec 2026, 07:12 PM IST"
+        "generated_at_ist": "31 Dec 2026, 07:42 PM IST"
       },
       "qib_velocity_per_hr": 0.03,
       "is_late_surge": false,
-      "fetched_at_ist": "31 Dec 2026, 07:12 PM IST",
+      "fetched_at_ist": "31 Dec 2026, 07:42 PM IST",
       "source_url": "https://ipoji.com/ipo-subscription-status",
       "fetch_status": "ok"
     },
@@ -729,9 +729,9 @@
       "gmp_warning": "Mainboard issue below ₹250 Cr carries a narrow 5% Day-1 circuit cap; flat GMP offers no buffer.",
       "gmp_spread_rs": 0.0,
       "field_freshness": {
-        "subscription": "31 Dec 2026, 07:12 PM IST",
-        "gmp": "31 Dec 2026, 07:12 PM IST",
-        "calendar": "31 Dec 2026, 07:12 PM IST"
+        "subscription": "31 Dec 2026, 07:42 PM IST",
+        "gmp": "31 Dec 2026, 07:42 PM IST",
+        "calendar": "31 Dec 2026, 07:42 PM IST"
       },
       "pros": [
         "100% fresh issue — proceeds go into the business",
@@ -771,19 +771,19 @@
         "sentiment": 0.3
       },
       "exit_guidance": "Small issue (<₹250 Cr) with 5% circuit cap: monitor order book closely on Day 1.",
-      "ai_bull_case": "High subscription numbers suggest strong retail and institutional demand.",
-      "ai_bear_case": "The 5% circuit limit and zero GMP indicate a lack of liquidity and potential for a value trap.",
+      "ai_bull_case": "High subscription levels across all categories show strong retail and institutional appetite.",
+      "ai_bear_case": "The 5% circuit limit and zero GMP suggest a lack of secondary market liquidity and price discovery.",
       "ai_judge_verdict": "Skip",
-      "ai_summary": "Despite high subscription, the restrictive circuit and flat GMP suggest limited upside potential.",
+      "ai_summary": "Despite high subscription, the 5% circuit and zero GMP make this a trap for capital. The risk of being stuck in a low-liquidity stock is too high.",
       "ai_risk_flags": [
         "5% Circuit",
         "Zero GMP"
       ],
-      "ai_exit_plan": "Exit at the first sign of liquidity drying up.",
+      "ai_exit_plan": "Avoid participation.",
       "ai_confidence": "high",
       "ai_verified": true,
       "ai_provider": "gemini:gemini-3.1-flash-lite",
-      "ai_updated_at_ist": "31 Dec 2026, 06:42 PM IST",
+      "ai_updated_at_ist": "31 Dec 2026, 07:42 PM IST",
       "smart_money_signal": "Institutional-Led",
       "anchor_lockin_30d": "30 Jan 2027",
       "anchor_lockin_90d": "31 Mar 2027",
@@ -939,11 +939,11 @@
         },
         "lessons_applied": "Past accuracy 75.0% (APPLY 100.0%), avg GMP error ±4.2%.",
         "provider_used": "deterministic",
-        "generated_at_ist": "31 Dec 2026, 07:12 PM IST"
+        "generated_at_ist": "31 Dec 2026, 07:42 PM IST"
       },
       "qib_velocity_per_hr": 0.24,
       "is_late_surge": false,
-      "fetched_at_ist": "31 Dec 2026, 07:12 PM IST",
+      "fetched_at_ist": "31 Dec 2026, 07:42 PM IST",
       "source_url": "https://ipoji.com/ipo-subscription-status",
       "fetch_status": "ok"
     },
@@ -1010,9 +1010,9 @@
       "gmp_warning": "",
       "gmp_spread_rs": 0.0,
       "field_freshness": {
-        "subscription": "31 Dec 2026, 07:12 PM IST",
-        "gmp": "31 Dec 2026, 07:12 PM IST",
-        "calendar": "31 Dec 2026, 07:12 PM IST"
+        "subscription": "31 Dec 2026, 07:42 PM IST",
+        "gmp": "31 Dec 2026, 07:42 PM IST",
+        "calendar": "31 Dec 2026, 07:42 PM IST"
       },
       "pros": [],
       "cons": [],
@@ -1053,20 +1053,19 @@
         "sentiment": 0.5
       },
       "exit_guidance": "SME high-beta: book partial/full on listing spike if volume thins; watch 5% circuit lock.",
-      "ai_bull_case": "Massive oversubscription and high GMP indicate significant short-term listing pop potential.",
-      "ai_bear_case": "Extreme retail crowding and SME liquidity risks make this a dangerous trap for late entrants.",
+      "ai_bull_case": "Exceptional subscription numbers and high GMP indicate massive listing day potential.",
+      "ai_bear_case": "Extreme retail oversubscription and SME liquidity risks make this a high-volatility gamble.",
       "ai_judge_verdict": "Watch till 4 PM",
-      "ai_summary": "High reward potential is offset by extreme volatility and SME-specific liquidity risks.",
+      "ai_summary": "While the GMP is attractive, the massive oversubscription and SME board risks create a high probability of a 'crowded trade' trap. Proceed with extreme caution.",
       "ai_risk_flags": [
         "SME Liquidity Risk",
-        "Crowded Retail",
-        "5% Circuit"
+        "Crowded Retail"
       ],
-      "ai_exit_plan": "Book profits immediately upon listing if the price holds.",
-      "ai_confidence": "medium",
+      "ai_exit_plan": "Book profits immediately if listing gains exceed 40%.",
+      "ai_confidence": "low",
       "ai_verified": true,
       "ai_provider": "gemini:gemini-3.1-flash-lite",
-      "ai_updated_at_ist": "31 Dec 2026, 06:42 PM IST",
+      "ai_updated_at_ist": "31 Dec 2026, 07:42 PM IST",
       "smart_money_signal": "Small-Bucket QIB",
       "anchor_lockin_30d": "30 Jan 2027",
       "anchor_lockin_90d": "31 Mar 2027",
@@ -1162,11 +1161,11 @@
         },
         "lessons_applied": "Past accuracy 75.0% (APPLY 100.0%), avg GMP error ±4.2%.",
         "provider_used": "deterministic",
-        "generated_at_ist": "31 Dec 2026, 07:12 PM IST"
+        "generated_at_ist": "31 Dec 2026, 07:42 PM IST"
       },
       "qib_velocity_per_hr": 0.0,
       "is_late_surge": false,
-      "fetched_at_ist": "31 Dec 2026, 07:12 PM IST",
+      "fetched_at_ist": "31 Dec 2026, 07:42 PM IST",
       "source_url": "https://ipoji.com/ipo-subscription-status",
       "fetch_status": "ok"
     }
