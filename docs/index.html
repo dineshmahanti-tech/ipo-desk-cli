@@ -82,22 +82,25 @@
       <div id="briefing-card" class="hidden glass-card rounded-2xl p-4 border-l-4 border-l-emerald-500 shadow"></div>
 
       <!-- Capital & Multi-PAN Optimizer -->
-      <div class="glass-card rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow">
-        <div>
-          <h2 class="text-sm font-bold">Capital &amp; Multi-PAN Optimizer</h2>
-          <p id="optimizer-hint" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Set budget and PAN count to compute affordable lots &amp; best EV allocation.</p>
+      <div class="glass-card rounded-2xl p-4 flex flex-col gap-3 shadow">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-sm font-bold">Capital &amp; Multi-PAN Optimizer</h2>
+            <p id="optimizer-hint" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Set budget and PAN count to compute affordable lots &amp; best EV allocation.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <label class="text-xs text-slate-500 flex items-center gap-1.5">Budget (₹)
+              <input id="budget-input" type="number" min="0" step="5000" oninput="updateBudget()" class="w-28 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-1.5 text-sm font-black" />
+            </label>
+            <label class="text-xs text-slate-500 flex items-center gap-1.5">PANs
+              <input id="pan-input" type="number" min="1" max="20" step="1" oninput="updateBudget()" class="w-16 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-2.5 py-1.5 text-sm font-black" />
+            </label>
+            <button type="button" onclick="setBudget(15000)" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 cursor-pointer">₹15k</button>
+            <button type="button" onclick="setBudget(50000)" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 cursor-pointer">₹50k</button>
+            <button type="button" onclick="setBudget(200000)" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 cursor-pointer">₹2L</button>
+          </div>
         </div>
-        <div class="flex flex-wrap items-center gap-2.5">
-          <label class="text-xs text-slate-500 flex items-center gap-1.5">Budget (₹)
-            <input id="budget-input" type="number" min="0" step="5000" oninput="updateBudget()" class="w-28 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-1.5 text-sm font-black" />
-          </label>
-          <label class="text-xs text-slate-500 flex items-center gap-1.5">PANs
-            <input id="pan-input" type="number" min="1" max="20" step="1" oninput="updateBudget()" class="w-16 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-2.5 py-1.5 text-sm font-black" />
-          </label>
-          <button type="button" onclick="setBudget(15000)" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 cursor-pointer">₹15k</button>
-          <button type="button" onclick="setBudget(50000)" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 cursor-pointer">₹50k</button>
-          <button type="button" onclick="setBudget(200000)" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 cursor-pointer">₹2L</button>
-        </div>
+        <div id="collision-banner" class="hidden text-[11px] font-semibold bg-amber-500/10 border border-amber-500/25 text-amber-800 dark:text-amber-300 rounded-xl px-3 py-2"></div>
       </div>
 
       <!-- Search, Board Filter, Verdict Filter & Sort -->
@@ -458,8 +461,31 @@
     }
     function renderOptimizerHint() {
       const el = document.getElementById('optimizer-hint');
-      const active = (dashboardData?.ipos || []).filter(i => i.lifecycle_stage !== 'upcoming');
-      if (!active.length) return;
+      const colBanner = document.getElementById('collision-banner');
+      const allIpos = dashboardData?.ipos || [];
+      // 48-hour capital slot-collision detector (overlapping allotment dates)
+      if (colBanner) {
+        const byAllot = {};
+        for (const i of allIpos) {
+          const d = String(i.allotment_date || '').trim();
+          if (!d || d.toUpperCase() === 'TBD') continue;
+          (byAllot[d] = byAllot[d] || []).push(i);
+        }
+        const colliding = Object.entries(byAllot).filter(([, g]) => g.length >= 2);
+        if (colliding.length > 0) {
+          const [dt, grp] = colliding[0];
+          const totalOneLot = grp.reduce((s, x) => s + Number(x.lot_cost_num || 0), 0);
+          colBanner.classList.remove('hidden');
+          colBanner.textContent = `⚠️ Slot Collision (${dt}): ${grp.length} IPOs share the same allotment/block window — 1 lot in each locks ₹${totalOneLot.toLocaleString('en-IN')} simultaneously (no capital rotation).`;
+        } else {
+          colBanner.classList.add('hidden');
+        }
+      }
+      const active = allIpos.filter(i => i.lifecycle_stage !== 'upcoming' && !isBiddingClosed(i));
+      if (!active.length) {
+        el.textContent = `No IPOs currently open for new bids. Budget saved: ₹${userBudget.toLocaleString('en-IN')} across ${userPans} PAN(s).`;
+        return;
+      }
       const best = [...active].sort((a, b) => (b.ev_per_pan || 0) - (a.ev_per_pan || 0))[0];
       const lotCost = best.lot_cost_num || parseNum(best.lot_cost) || 15000;
       const maxAffordable = lotCost > 0 ? Math.floor(userBudget / lotCost) : 0;

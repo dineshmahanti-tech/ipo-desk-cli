@@ -91,3 +91,29 @@ def compute_category_strategy(ipo: Dict[str, Any], charges_rs: float = 40.0) -> 
         "bnii_capital": bnii_lots * lot_cost,
         "bnii_ev": bnii_ev,
     }
+
+
+def detect_slot_collisions(ipos: list[Dict[str, Any]]) -> list[Dict[str, Any]]:
+    """
+    Detect overlapping allotment dates where retail bank capital remains blocked
+    simultaneously (cannot rotate the same ₹15k across colliding IPOs).
+    """
+    by_allot: Dict[str, list[Dict[str, Any]]] = {}
+    for ipo in ipos:
+        allot = str(ipo.get("allotment_date") or "").strip()
+        if not allot or allot.upper() == "TBD":
+            continue
+        by_allot.setdefault(allot, []).append(ipo)
+
+    collisions: list[Dict[str, Any]] = []
+    for allot_date, group in by_allot.items():
+        if len(group) < 2:
+            continue
+        total_one_lot = sum(int(i.get("lot_cost_num") or 0) for i in group)
+        collisions.append({
+            "allotment_date": allot_date,
+            "names": [str(i.get("name") or "") for i in group],
+            "count": len(group),
+            "combined_one_lot_rs": total_one_lot,
+        })
+    return collisions
