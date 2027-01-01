@@ -1,4 +1,6 @@
 import type { IpoEntry } from '../lib/types';
+import { finiteMetric } from '../lib/ipoMetrics';
+import ipoHeuristics from '../lib/ipoPolicy';
 
 export type QuickGoal = 'listing' | 'hold';
 export type QuickRisk = 'safe' | 'balanced' | 'aggressive';
@@ -18,21 +20,24 @@ export interface QuickCheckResult {
 }
 
 export function evaluateQuickCheck(ipo: IpoEntry, input: QuickCheckInput): QuickCheckResult {
-  const qib = Number(ipo.sub_qib || 0);
-  const retail = Number(ipo.sub_retail || 0);
-  const gmp = Number(ipo.gmp_pct || 0);
-  const fresh = Number(ipo.fresh_pct || 0);
-  const ofs = Number(ipo.ofs_pct || 0);
+  const qib = finiteMetric(ipo.sub_qib);
+  const retail = finiteMetric(ipo.sub_retail);
+  const gmp = finiteMetric(ipo.gmp_pct);
+  const fresh = finiteMetric(ipo.fresh_pct);
+  const ofs = finiteMetric(ipo.ofs_pct);
   const stage = String(ipo.lifecycle_stage || '').toLowerCase();
   const isClosed = ['allotment_pending', 'allotment_out', 'listed'].includes(stage);
+  const policy = ipoHeuristics.quick_check;
 
   let score = 0;
   const bullets: string[] = [];
 
-  if (qib >= 10) {
+  if (qib === null) {
+    bullets.push('QIB subscription data unavailable.');
+  } else if (qib >= policy.qib_strong) {
     score += 2;
     bullets.push(`Strong institutional demand (QIB ${qib.toFixed(1)}x) supports real conviction.`);
-  } else if (qib >= 2) {
+  } else if (qib >= policy.qib_moderate) {
     score += 1;
     bullets.push(`Moderate QIB (${qib.toFixed(1)}x) — confirm final-day pace.`);
   } else {
@@ -40,30 +45,40 @@ export function evaluateQuickCheck(ipo: IpoEntry, input: QuickCheckInput): Quick
     bullets.push(`Low QIB (${qib.toFixed(1)}x) right now — smart money hasn't piled in.`);
   }
 
-  if (fresh >= 60) {
+  if (fresh !== null && fresh >= policy.fresh_majority_pct) {
     score += 1;
     bullets.push(`Mostly Fresh Issue (${fresh}%) — money funds company growth.`);
-  } else if (ofs >= 70) {
+  } else if (ofs !== null && ofs >= policy.ofs_majority_pct) {
     score -= 1;
     bullets.push(`Heavy OFS (${ofs}%) — mostly an exit for existing shareholders.`);
   }
 
-  if (gmp >= 20 && qib < 2) {
+  if (gmp !== null && qib !== null && gmp >= policy.gmp_hype_pct && qib < policy.qib_moderate) {
     score -= 1;
     bullets.push(`GMP (${gmp.toFixed(1)}%) looks ahead of QIB — watch out for hype risk.`);
-  } else if (gmp >= 15) {
+  } else if (gmp !== null && gmp >= policy.gmp_healthy_pct) {
     score += 1;
     bullets.push(`Healthy unofficial GMP (+${gmp.toFixed(1)}%) backs listing-day cushion.`);
-  } else if (gmp <= 0 && input.goal === 'listing') {
+  } else if (gmp !== null && gmp <= 0 && input.goal === 'listing') {
     score -= 1;
     bullets.push(`Flat/zero GMP makes short-term listing flips tight.`);
   }
 
-  if (retail >= 50 && input.capital === 'family') {
+  if (retail !== null && retail >= policy.retail_crowded_x && input.capital === 'family') {
     bullets.push(`High Retail sub (${retail.toFixed(1)}x) — extra PANs slightly raise odds but block cash.`);
   }
 
-  if (input.risk === 'safe' && score < 3) {
+  const availableMetrics = [qib, gmp, fresh, ofs].filter((value) => value !== null).length;
+  if (availableMetrics === 0) {
+    return {
+      badge: 'INSUFFICIENT DATA',
+      tone: 'amber',
+      headline: 'Live IPO metrics are unavailable. Check the source status before making a decision.',
+      bullets
+    };
+  }
+
+  if (input.risk === 'safe' && score < policy.constructive_score) {
     return {
       badge: isClosed ? 'REVIEW / CAUTIOUS' : 'WAIT / SKIP FOR SAFE',
       tone: 'amber',
@@ -74,7 +89,7 @@ export function evaluateQuickCheck(ipo: IpoEntry, input: QuickCheckInput): Quick
     };
   }
 
-  if (score >= 3 || (score >= 2 && input.risk === 'aggressive')) {
+  if (score >= policy.constructive_score || (score >= policy.aggressive_score && input.risk === 'aggressive')) {
     return {
       badge: input.goal === 'hold' ? 'STRONG FUNDAMENTAL FIT' : 'CONSTRUCTIVE SETUP',
       tone: 'green',
@@ -91,7 +106,7 @@ export function evaluateQuickCheck(ipo: IpoEntry, input: QuickCheckInput): Quick
       badge: 'HIGH RISK / SKIP',
       tone: 'red',
       headline:
-        qib < 1
+        qib !== null && qib < policy.low_qib_x
           ? 'Weak QIB demand & elevated risk signals — safer to skip and keep UPI cash free.'
           : 'Risk-reward looks stretched right now — avoid rushing on hype.',
       bullets
@@ -107,19 +122,35 @@ export function evaluateQuickCheck(ipo: IpoEntry, input: QuickCheckInput): Quick
 }
 
 export interface AllotmentCalcResult {
-  probabilityPct: number;
+  probabilityPct: number | null;
   oneInN: string;
-  totalBlocked: number;
+  totalBlocked: number | null;
   realityHint: string;
 }
 
 export function calcAllotmentOdds(pans: number, retailSub: number, lotSize: number): AllotmentCalcResult {
-  const n = Math.max(1, Math.min(6, Math.round(pans || 1)));
-  const sub = Math.max(1, Number(retailSub || 1));
-  const lot = Math.max(1000, Math.round(lotSize || 15000));
+  if (![pans, retailSub, lotSize].every(Number.isFinite) || pans < 1 || retailSub <= 0 || lotSize <= 0) {
+    return {
+      probabilityPct: null,
+      oneInN: 'Unavailable',
+      totalBlocked: null,
+      realityHint: 'Enter finite PAN, subscription, and lot-cost values to calculate an estimate.'
+    };
+  }
+  const n = Math.max(1, Math.min(6, Math.round(pans)));
+  const sub = Math.max(1, retailSub);
+  const lot = Math.max(1000, Math.round(lotSize));
   const prob = 1 - Math.pow(1 - 1 / sub, n);
   const pct = Math.min(100, Math.max(0, prob * 100));
   const totalBlocked = n * lot;
+  if (!Number.isFinite(pct) || !Number.isFinite(totalBlocked)) {
+    return {
+      probabilityPct: null,
+      oneInN: 'Unavailable',
+      totalBlocked: null,
+      realityHint: 'Values are outside the supported calculation range.'
+    };
+  }
 
   let realityHint = 'Solid odds — keep UPI mandate approved before 5:00 PM IST.';
   if (sub >= 50) {

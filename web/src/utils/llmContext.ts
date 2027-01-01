@@ -1,5 +1,7 @@
 /* Formats verified live IPO metrics into a clean plain-text prompt for external LLMs (Gemini/ChatGPT). */
 import type { IpoEntry } from '../lib/types';
+import { APP_ORIGIN } from '../lib/config';
+import { formatCurrencyMetric, formatMetric } from '../lib/ipoMetrics';
 import { buildXray } from './drhpBouncer';
 import { analyzeIpoBrain } from '../intelligence/ipoBrain';
 
@@ -14,12 +16,12 @@ export function buildLlmContext(ipo: IpoEntry): string {
     ``,
     `Company: ${ipo.name}`,
     `Stage: ${ipo.lifecycle_stage || 'unknown'} | Verdict: ${ipo.verdict} (${ipo.score_out_of_5 || 'N/A'})`,
-    `Own Brain Score: ${brain.score}/100 (${brain.confidence} confidence — ${brain.stance})`,
+    `Own Brain Score: ${brain.score > 0 ? `${brain.score}/100` : 'Unavailable'} (${brain.confidence} confidence — ${brain.stance})`,
     `Close Date: ${ipo.close_date || 'TBD'} | Allotment: ${ipo.allotment_date || 'TBD'} | Listing: ${ipo.listing_date || 'TBD'}`,
     `Price / Lot: ${ipo.price_band || 'N/A'} | Lot Cost: ${ipo.lot_cost || 'N/A'}`,
-    `GMP (unofficial): ${ipo.gmp_text || 'N/A'} (${ipo.gmp_pct ?? 0}%)`,
-    `Subscription: Total ${ipo.sub_total || '0x'} | QIB ${ipo.sub_qib ?? 0}x | NII ${ipo.sub_nii ?? 0}x | Retail ${ipo.sub_retail ?? 0}x`,
-    `Expected Value / PAN: ₹${Number(ipo.ev_per_pan || 0).toLocaleString('en-IN')}`,
+    `GMP (unofficial): ${ipo.gmp_text || 'Unavailable'} (${formatMetric(ipo.gmp_pct, '%')})`,
+    `Subscription: Total ${ipo.sub_total || 'Unavailable'} | QIB ${formatMetric(ipo.sub_qib, 'x')} | NII ${formatMetric(ipo.sub_nii, 'x')} | Retail ${formatMetric(ipo.sub_retail, 'x')}`,
+    `Expected Value / PAN: ${formatCurrencyMetric(ipo.ev_per_pan)}`,
     ``,
     `WeLoveIPO 30s X-Ray:`,
     `- Buyer Signal: ${xray.buyerBadge}`,
@@ -34,7 +36,7 @@ export function buildLlmContext(ipo: IpoEntry): string {
     `2. Key DRHP / valuation checks to inspect before applying.`,
     `3. Difference between Listing-Day exit vs. Long-Term hold here.`,
     ``,
-    `Source: https://weloveipo.pages.dev`
+    `Source: ${APP_ORIGIN}`
   ];
   return lines.join('\n');
 }

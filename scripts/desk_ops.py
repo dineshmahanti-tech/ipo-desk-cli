@@ -19,6 +19,7 @@ DATA_PATH = ROOT / "docs" / "data.json"
 HISTORY_PATH = ROOT / "docs" / "history.json"
 TRACK_PATH = ROOT / "docs" / "track_record.json"
 META_PATH = ROOT / "docs" / "meta.json"
+ALERT_FIXTURE_PATH = ROOT / "tests" / "fixtures" / "sample_ipo.json"
 
 
 def validate_schemas() -> List[str]:
@@ -99,20 +100,15 @@ def dry_run_sync() -> int:
 
 
 def test_alert(send: bool = False) -> int:
-    sample_ipos = [{
-        "name": "Sample Mainboard IPO",
-        "is_sme": False,
-        "lifecycle_stage": "open",
-        "sub_qib": 12.5,
-        "gmp_text": "Rs 30 (+18%)",
-        "lot_cost": "Rs 14,800",
-        "verdict": "APPLY",
-    }]
+    fixture = json.loads(ALERT_FIXTURE_PATH.read_text(encoding="utf-8"))
+    sample_ipos = fixture.get("ipos") if isinstance(fixture, dict) else None
+    if not isinstance(sample_ipos, list) or not sample_ipos:
+        raise ValueError(f"Alert fixture must contain a non-empty ipos array: {ALERT_FIXTURE_PATH}")
     if not send:
         print("[test-alert] Dry-run preview (pass --send to dispatch live):")
         print(json.dumps(sample_ipos[0], indent=2))
         return 0
-    sent = dispatch_alerts(sample_ipos, meta={})
+    sent = dispatch_alerts(sample_ipos[:1], meta={})
     print(f"[test-alert] Dispatched {len(sent)} alert(s): {sent}")
     return 0
 

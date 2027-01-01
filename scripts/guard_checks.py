@@ -65,6 +65,19 @@ def scan_text_for_sentinel_dates(text: str, rel_path: str = "") -> List[str]:
     return issues
 
 
+def _collect_names(value: object) -> List[str]:
+    names: List[str] = []
+    if isinstance(value, dict):
+        for key, item in value.items():
+            if key == "name" and isinstance(item, str) and item.strip():
+                names.append(item.strip())
+            names.extend(_collect_names(item))
+    elif isinstance(value, list):
+        for item in value:
+            names.extend(_collect_names(item))
+    return names
+
+
 def check_json_syntax(rel_paths: List[str]) -> List[str]:
     issues: List[str] = []
     for rel in rel_paths:
@@ -162,18 +175,23 @@ def run_guards(staged_only: bool = False) -> List[str]:
         if rel == "docs/data.json":
             issues.extend(scan_text_for_sentinel_dates(text, rel))
 
-    # Anti-hardcoding check: forbid hardcoded IPO fixtures in web/src/
-    hardcode_pat = re.compile(
-        r"\b(Oswal Cables|Transline Technologies|Shriram Food Industry|Conceptia Technologies|Twinkle Papers|Sri Priyanka)\b",
-        re.I,
-    )
+    # Compare frontend literals against names in the live and historical data feeds.
+    ipo_names = set()
+    for rel in CRITICAL_JSON_FILES:
+        path = ROOT / rel
+        if path.exists():
+            try:
+                ipo_names.update(_collect_names(json.loads(path.read_text(encoding="utf-8"))))
+            except (OSError, json.JSONDecodeError):
+                continue
     for rel in targets:
         if rel.startswith("web/src/") and (rel.endswith(".ts") or rel.endswith(".svelte")):
             wp = ROOT / rel
             if wp.exists() and wp.is_file():
                 wtxt = wp.read_text(encoding="utf-8", errors="ignore")
-                if hardcode_pat.search(wtxt):
-                    issues.append(f"hardcoded_ipo_name_in_ui: {rel}")
+                for name in ipo_names:
+                    if re.search(rf"(?<!\w){re.escape(name)}(?!\w)", wtxt, re.I):
+                        issues.append(f"hardcoded_ipo_name_in_ui: {rel} ({name})")
 
     json_targets = [f for f in CRITICAL_JSON_FILES if (not staged_only or f in targets)]
     issues.extend(check_json_syntax(json_targets))

@@ -1,11 +1,10 @@
 import type { IpoEntry } from '../lib/types';
+import { APP_ORIGIN } from '../lib/config';
+import { parseExplicitIpoDate } from '../lib/ipoDates';
 
 function toIcsUtc(dateStr: string | null | undefined, hourIst: number, minIst: number): string | null {
-  if (!dateStr || /tbd|n\/a/i.test(dateStr)) return null;
-  const parsed = Date.parse(`${dateStr} ${new Date().getFullYear()}`);
-  const ts = Number.isFinite(parsed) ? parsed : Date.parse(dateStr);
-  if (!Number.isFinite(ts)) return null;
-  const d = new Date(ts);
+  const d = parseExplicitIpoDate(dateStr);
+  if (!d) return null;
   // Convert IST (UTC+05:30) wall time into UTC timestamp for RFC-5545 DTSTART/DTEND
   const utc = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), hourIst - 5, minIst - 30, 0);
   const pad = (n: number) => String(n).padStart(2, '0');
@@ -19,19 +18,19 @@ export function downloadSmartIcs(ipo: IpoEntry): void {
     if (!start) return;
     events.push(
       'BEGIN:VEVENT',
-      `UID:${String(ipo.name).replace(/\W+/g, '').toLowerCase()}-${uidSuffix}@weloveipo.pages.dev`,
+      `UID:${String(ipo.name).replace(/\W+/g, '').toLowerCase()}-${uidSuffix}@${new URL(APP_ORIGIN).host}`,
       `DTSTAMP:${start}`,
       `DTSTART:${start}`,
       `DTEND:${start}`,
       `SUMMARY:${summary}`,
-      `DESCRIPTION:${desc} — https://weloveipo.pages.dev`,
+      `DESCRIPTION:${desc} — ${APP_ORIGIN}`,
       'END:VEVENT'
     );
   };
 
   pushEvent(
     'day3',
-    toIcsUtc(ipo.close_date, 14, 0),
+    toIcsUtc(ipo.countdown_target || ipo.close_date, 14, 0),
     `${ipo.name} — Day-3 QIB Check (2:00 PM IST)`,
     'Check final QIB demand and GMP stability before broker cutoff'
   );

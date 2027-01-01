@@ -3,6 +3,7 @@
   import { Activity, BookOpen, Calculator, Calendar, Copy, ExternalLink, Flame, Gamepad2, Info, X } from 'lucide-svelte';
   import { formatAgeIst, isEveningAllotmentIst, loadDeskBundle, validateSchemaVersion } from './lib/api';
   import { NTFY_TOPIC, NTFY_URL, getRefreshWorkerUrl } from './lib/config';
+  import { finiteMetric, formatCurrencyMetric } from './lib/ipoMetrics';
   import { loadSavedLang, saveLang, t, type LangCode } from './lib/i18n';
   import { readStringArray, safeGetStorage, safeSetStorage, sanitizeAllStorage } from './utils/storageGuard';
   import type { AnalyticsPayload, DashboardPayload, HealthPayload, HistorySnapshot, IpoEntry, MetaPayload, TrackRecordEntry } from './lib/types';
@@ -172,15 +173,18 @@
 
   const upcomingIpos = $derived((data?.ipos || []).filter((i) => i.lifecycle_stage === 'upcoming'));
   const comparedItems = $derived(compared.map((n) => (data?.ipos || []).find((i) => i.name === n)).filter(Boolean) as IpoEntry[]);
-  const bestCompareEv = $derived(Math.max(0, ...comparedItems.map((i) => Number(i.ev_per_pan || 0))));
+  const bestCompareEv = $derived.by(() => {
+    const values = comparedItems.map((item) => finiteMetric(item.ev_per_pan)).filter((value): value is number => value !== null);
+    return values.length ? Math.max(...values) : null;
+  });
   const comparisonRows: [string, (i: IpoEntry) => string][] = [
     ['Board', (i) => (i.is_sme ? 'SME' : 'Mainboard')],
     ['Verdict', (i) => i.verdict],
-    ['Score', (i) => i.score_out_of_5 || ''],
+    ['Score', (i) => i.score_out_of_5 || 'Unavailable'],
     ['Lot Cost', (i) => i.lot_cost || 'N/A'],
-    ['GMP', (i) => i.gmp_text || 'N/A'],
-    ['Total Sub', (i) => i.sub_total || '0x'],
-    ['EV / PAN', (i) => `₹${Number(i.ev_per_pan || 0).toLocaleString('en-IN')}`]
+    ['GMP', (i) => i.gmp_text || 'Unavailable'],
+    ['Total Sub', (i) => i.sub_total || 'Unavailable'],
+    ['EV / PAN', (i) => formatCurrencyMetric(i.ev_per_pan)]
   ];
 
   const kpiCards = $derived([
@@ -190,7 +194,9 @@
     {
       id: 'hit',
       label: 'Model Hit Rate',
-      value: `${analytics?.hit_rate_pct ?? data?.summary?.track_record?.hit_rate_pct ?? 'N/A'}%`,
+      value: typeof (analytics?.hit_rate_pct ?? data?.summary?.track_record?.hit_rate_pct) === 'number'
+        ? `${analytics?.hit_rate_pct ?? data?.summary?.track_record?.hit_rate_pct}%`
+        : 'Unavailable',
       cls: 'text-emerald-700 dark:text-emerald-400',
       align: 'right'
     },
@@ -201,7 +207,7 @@
       cls: 'text-amber-700 dark:text-amber-400',
       align: 'left'
     },
-    { id: 'mood', label: 'Market Mood', value: data?.market_mood || 'NEUTRAL', cls: 'text-xs truncate', align: 'right' }
+    { id: 'mood', label: 'Market Mood', value: data?.market_mood || 'Unavailable', cls: 'text-xs truncate', align: 'right' }
   ]);
 
   function toggleTheme() {
@@ -713,9 +719,9 @@
       {#if comparedItems.length < 2}
         <p class="text-slate-400 text-center py-6">Click "+ Compare" on at least 2 IPO cards to enter Battle Arena.</p>
       {:else}
-        {#if bestCompareEv > 0}
+        {#if bestCompareEv !== null && bestCompareEv > 0}
           <div class="rounded-2xl p-3 bg-emerald-500/10 border border-emerald-500/30 flex flex-wrap items-center justify-between gap-2">
-            <span class="font-extrabold text-emerald-300">🏆 Best EV Winner: {comparedItems.find((x) => Number(x.ev_per_pan || 0) === bestCompareEv)?.name}</span>
+            <span class="font-extrabold text-emerald-300">🏆 Best EV Winner: {comparedItems.find((x) => finiteMetric(x.ev_per_pan) === bestCompareEv)?.name}</span>
             <span class="tabular-mono font-black text-emerald-400">EV ₹{bestCompareEv.toLocaleString('en-IN')} / PAN</span>
           </div>
         {/if}
@@ -724,8 +730,8 @@
             <tr class="border-b border-white/10">
               <th class="text-left p-2 text-slate-400">Metric</th>
               {#each comparedItems as i (i.name)}
-                <th class="text-left p-2 font-black {Number(i.ev_per_pan || 0) === bestCompareEv && bestCompareEv > 0 ? 'text-emerald-400' : ''}">
-                  {i.name} {Number(i.ev_per_pan || 0) === bestCompareEv && bestCompareEv > 0 ? '★ Best' : ''}
+                <th class="text-left p-2 font-black {finiteMetric(i.ev_per_pan) === bestCompareEv && bestCompareEv !== null && bestCompareEv > 0 ? 'text-emerald-400' : ''}">
+                  {i.name} {finiteMetric(i.ev_per_pan) === bestCompareEv && bestCompareEv !== null && bestCompareEv > 0 ? '★ Best' : ''}
                 </th>
               {/each}
             </tr>

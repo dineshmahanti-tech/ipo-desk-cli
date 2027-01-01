@@ -3,6 +3,8 @@
   import { parseNum } from '../api';
   import type { IpoEntry } from '../types';
   import { safeGetStorage, safeSetStorage } from '../../utils/storageGuard';
+  import { finiteMetric } from '../ipoMetrics';
+  import { formatIstTimestamp } from '../ipoDates';
 
   let { ipos }: { ipos: IpoEntry[] } = $props();
 
@@ -36,6 +38,10 @@
     };
   }
 
+  function getIpoLotCost(ipo: IpoEntry): number | null {
+    return finiteMetric(ipo.lot_cost_num) ?? finiteMetric(parseNum(ipo.lot_cost));
+  }
+
   let budget = $state(Math.max(15000, finiteNumber(safeGetStorage('weloveipo_budget'), 30000)));
   let pans = $state(Math.max(1, Math.min(5, Math.round(finiteNumber(safeGetStorage('weloveipo_pans'), 2)))));
   let apps = $state<PortfolioApp[]>([]);
@@ -56,18 +62,22 @@
   }
 
   function addApp(ipo: IpoEntry) {
-    const lotCost = Number(ipo.lot_cost_num || parseNum(ipo.lot_cost) || 0);
-    const safeLotCost = Number.isFinite(lotCost) ? Math.max(0, Math.round(lotCost)) : 0;
+    const lotCost = getIpoLotCost(ipo);
+    if (lotCost === null || lotCost <= 0) {
+      importMsg = 'Cannot log application because the lot cost is unavailable.';
+      return;
+    }
     const entry = {
       id: `${Date.now()}`,
       name: ipo.name,
       lots: 1,
-      amount: safeLotCost,
+      amount: Math.round(lotCost),
       refundDate: ipo.allotment_date || 'TBD',
       status: 'Applied'
     };
     apps = [entry, ...apps];
     safeSetStorage('weloveipo_apps', JSON.stringify(apps));
+    importMsg = '';
   }
 
   function removeApp(id: string) {
@@ -76,7 +86,7 @@
   }
 
   function exportJson() {
-    const blob = new Blob([JSON.stringify({ exported_at: new Date().toISOString(), budget, pans, apps }, null, 2)], {
+    const blob = new Blob([JSON.stringify({ exported_at_ist: formatIstTimestamp(), budget, pans, apps }, null, 2)], {
       type: 'application/json'
     });
     const a = document.createElement('a');
@@ -125,7 +135,12 @@
       return `${pending.length} pending allotment(s) may overlap with ${open.length} open IPO(s) — keep extra UPI buffer until refunds unlock.`;
     }
     if (open.length > 1) {
-      const totalNeeded = open.reduce((s, i) => s + Number(i.lot_cost_num || parseNum(i.lot_cost) || 0), 0);
+      const lotCosts = open.map(getIpoLotCost);
+      const validLotCosts = lotCosts.filter((cost): cost is number => cost !== null && cost > 0);
+      if (validLotCosts.length !== open.length) {
+        return 'Cannot estimate combined application cost because one or more lot costs are unavailable.';
+      }
+      const totalNeeded = validLotCosts.reduce((sum, cost) => sum + cost, 0);
       if (totalNeeded > budget) {
         return `Applying to all ${open.length} open IPOs needs ₹${totalNeeded.toLocaleString('en-IN')}, exceeding your ₹${budget.toLocaleString('en-IN')} pool.`;
       }
@@ -134,8 +149,9 @@
   });
 
   function familyOddsPct(singleProb: number | undefined): string {
-    const p = Math.max(0, Math.min(1, Number(singleProb || 0)));
-    if (p <= 0) return 'N/A';
+    const probability = finiteMetric(singleProb);
+    if (probability === null || probability <= 0 || probability > 1) return 'N/A';
+    const p = probability;
     const fam = 1 - Math.pow(1 - p, pans);
     return `${Math.round(fam * 100)}%`;
   }
@@ -231,7 +247,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-100 dark:bg-white/[0.03] border border-slate-200 dark:border-white/[0.06] px-3 py-2">
             <div class="min-w-0">
               <strong class="truncate">{ipo.name}</strong>
-              <span class="text-slate-600 dark:text-slate-400 ml-1.5">{ipo.lot_cost || 'N/A'}</span>
+              <span class="text-slate-600 dark:text-slate-400 ml-1.5">{ipo.lot_cost || (getIpoLotCost(ipo) === null ? 'Unavailable' : `₹${getIpoLotCost(ipo)?.toLocaleString('en-IN')}`)}</span>
             </div>
             <div class="flex items-center gap-2">
               <span class="tabular-mono text-[11px] text-emerald-600 dark:text-emerald-400 font-bold">≥1 Lot: {familyOddsPct(ipo.retail_odds_prob)}</span>

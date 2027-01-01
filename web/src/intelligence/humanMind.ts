@@ -2,6 +2,8 @@
  * Runs 100% locally in the browser to help retail investors pause before emotional decisions.
  */
 import type { IpoEntry } from '../lib/types';
+import { finiteMetric } from '../lib/ipoMetrics';
+import ipoHeuristics from '../lib/ipoPolicy';
 import type { DiaryEntry } from '../utils/ipoDiaryStore';
 
 export interface BiasNudge {
@@ -19,43 +21,44 @@ export interface BiasMirrorSummary {
 }
 
 export function detectIpoBias(ipo: IpoEntry, riskAppetite: 'safe' | 'balanced' | 'aggressive' = 'balanced'): BiasNudge {
-  const gmpPct = Number(ipo.gmp_pct || 0);
-  const qib = Number(ipo.sub_qib || 0);
-  const retail = Number(ipo.sub_retail || 0);
+  const gmpPct = finiteMetric(ipo.gmp_pct);
+  const qib = finiteMetric(ipo.sub_qib);
+  const retail = finiteMetric(ipo.sub_retail);
   const stage = String(ipo.lifecycle_stage || '');
+  const policy = ipoHeuristics.bias;
 
-  if (gmpPct >= 30 && qib < 2) {
+  if (gmpPct !== null && qib !== null && gmpPct >= policy.gmp_extreme_pct && qib < policy.qib_weak_x) {
     return {
       bias: 'FOMO Chasing',
       severity: 'high',
-      cooldownSec: 12,
-      message: `GMP is ${gmpPct.toFixed(0)}% while QIB is only ${qib.toFixed(1)}x. Pause for 12 seconds — hype moves faster than fundamentals.`
+      cooldownSec: policy.cooldown_fomo_sec,
+      message: `GMP is ${gmpPct.toFixed(0)}% while QIB is only ${qib.toFixed(1)}x. Pause for ${policy.cooldown_fomo_sec} seconds — hype moves faster than fundamentals.`
     };
   }
 
-  if (retail >= 40 && qib < 3) {
+  if (retail !== null && qib !== null && retail >= policy.retail_crowded_x && qib < policy.qib_moderate_x) {
     return {
       bias: 'Herd Mentality',
       severity: 'high',
-      cooldownSec: 10,
+      cooldownSec: policy.cooldown_herd_sec,
       message: `Retail crowding (${retail.toFixed(1)}x) is far ahead of institutional buyers (${qib.toFixed(1)}x). Avoid following the crowd blindly.`
     };
   }
 
-  if (stage === 'open' && qib < 1 && riskAppetite === 'aggressive') {
+  if (stage === 'open' && qib !== null && qib < policy.qib_early_x && riskAppetite === 'aggressive') {
     return {
       bias: 'Overconfidence',
       severity: 'medium',
-      cooldownSec: 6,
+      cooldownSec: policy.cooldown_overconfidence_sec,
       message: 'Early-day bidding locks up cash before smart money reveals conviction on Day 3 after 2:00 PM IST.'
     };
   }
 
-  if (gmpPct < 0 && stage === 'allotment_out') {
+  if (gmpPct !== null && gmpPct < 0 && stage === 'allotment_out') {
     return {
       bias: 'Loss Aversion',
       severity: 'medium',
-      cooldownSec: 5,
+      cooldownSec: policy.cooldown_loss_aversion_sec,
       message: 'Negative pre-listing mood can trigger panic decisions. Review your original thesis instead of the daily rumor mill.'
     };
   }
@@ -64,14 +67,16 @@ export function detectIpoBias(ipo: IpoEntry, riskAppetite: 'safe' | 'balanced' |
     bias: 'Calm Discipline',
     severity: 'low',
     cooldownSec: 0,
-    message: 'Balanced metrics right now — double-check Fresh vs. OFS and lot sizing before committing.'
+    message: [gmpPct, qib, retail].every((value) => value === null)
+      ? 'Live metrics are unavailable — refresh the IPO feed before reviewing market signals.'
+      : 'Available metrics do not trigger a specific behavioral warning — double-check Fresh vs. OFS and lot sizing.'
   };
 }
 
 export function computeBiasMirror(entries: DiaryEntry[]): BiasMirrorSummary {
   if (!entries.length) {
     return {
-      disciplineScore: 70,
+      disciplineScore: 0,
       dominantBias: 'Clean Slate',
       insight: 'Log a few IPO applications in your Diary to unlock your personal decision mirror.',
       suggestedHabit: 'Before applying, note whether QIB demand crossed 5x by Day 3.'

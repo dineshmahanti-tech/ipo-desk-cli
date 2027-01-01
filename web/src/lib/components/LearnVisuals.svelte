@@ -3,7 +3,8 @@
   let { visual }: { visual: LearnItem['visual'] } = $props();
 </script>
 
-<div class="w-full h-36 rounded-2xl bg-slate-100 dark:bg-[#060608] border border-slate-200 dark:border-[#1f1f23] flex items-center justify-center overflow-hidden p-2">
+<div class="relative w-full h-36 rounded-2xl bg-slate-100 dark:bg-[#060608] border border-slate-200 dark:border-[#1f1f23] flex items-center justify-center overflow-hidden p-2">
+  <span class="absolute right-2 top-2 z-10 rounded bg-slate-200/90 px-1.5 py-0.5 text-[8px] font-bold text-slate-600 dark:bg-black/80 dark:text-slate-300">Illustrative</span>
   {#if visual === 'qib'}
     <svg viewBox="0 0 240 110" class="w-full h-full" aria-hidden="true">
       <text x="58" y="102" font-size="10" text-anchor="middle" fill="#64748b" font-weight="700">Day 1</text>

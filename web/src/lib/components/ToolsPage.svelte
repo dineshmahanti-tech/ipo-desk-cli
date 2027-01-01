@@ -9,6 +9,8 @@
   import { calcLuckStreak, calcOpportunityCost, groupBySector } from '../../utils/ipoAnalytics';
   import { computeBiasMirror } from '../../intelligence/humanMind';
   import { computeReadinessSummary } from '../../intelligence/readinessProfile';
+  import { finiteMetric } from '../ipoMetrics';
+  import { formatIstDate, formatIstTimestamp } from '../ipoDates';
 
   let {
     ipos = [],
@@ -25,6 +27,7 @@
   let subTab = $state<'odds' | 'reality' | 'wait' | 'diary'>('odds');
   let rewindIdx = $state(0);
   let benchAnnualPct = $state(12);
+  let benchmarkLotCost = $state(15000);
   let selectedSector = $state<string | null>(null);
 
   // 1. Allotment Odds Calculator
@@ -35,14 +38,23 @@
 
   // 2. GMP vs Listing Reality Check + Post-Listing Rewind
   const normalizedRecords = $derived(
-    trackRecord.map((r) => {
-      const rec = r as TrackRecordEntry & { gmp_day3_pct?: number; actual_listing_pct?: number; current_gain_pct?: number; verdict?: string };
-      const gmp = Number(rec.gmp_day3_pct ?? 0);
-      const actual = Number(rec.actual_listing_pct ?? rec.actual_gain_pct ?? 0);
-      const current = Number(rec.current_gain_pct ?? actual);
-      return { name: rec.name, gmp, actual, current, verdict: String(rec.verdict || rec.previous_verdict || '') };
+    trackRecord.flatMap((rec) => {
+      const gmp = finiteMetric(rec.gmp_day3_pct);
+      const actual = finiteMetric(rec.actual_listing_pct ?? rec.actual_gain_pct);
+      const current = finiteMetric(rec.current_gain_pct) ?? actual;
+      if (gmp === null || actual === null || current === null) return [];
+      return [{ name: rec.name, gmp, actual, current, verdict: String(rec.previous_verdict || '') }];
     })
   );
+  const opportunityRows = $derived(normalizedRecords.map((rec) => ({
+    ...rec,
+    opportunity: calcOpportunityCost(
+      rewindIdx === 0 ? rec.actual : rec.current,
+      benchmarkLotCost,
+      benchAnnualPct,
+      rewindIdx === 0 ? 10 : 60
+    )
+  })));
   const hypeTraps = $derived(normalizedRecords.filter((r) => (r.gmp >= 10 && r.actual <= r.gmp * 0.5) || r.actual <= 0));
   const quietWinners = $derived(normalizedRecords.filter((r) => r.actual >= 8 && r.actual >= r.gmp * 0.7));
   const pendingAllot = $derived(ipos.filter((i) => i.lifecycle_stage === 'allotment_pending' || i.lifecycle_stage === 'allotment_out'));
@@ -59,8 +71,9 @@
   let diaryMsg = $state('');
 
   const summary = $derived(summarizeDiary(entries));
-  const luck = $derived(calcLuckStreak(entries, Math.max(2, retailSub)));
+  const luck = $derived(calcLuckStreak(entries, retailSub));
   const biasMirror = $derived(computeBiasMirror(entries));
+  const disciplineLabel = $derived(entries.length ? `${biasMirror.disciplineScore}/100` : 'Not enough diary data');
   const readiness = $derived(computeReadinessSummary(entries));
   let showDiag = $state(false);
 
@@ -74,7 +87,7 @@
       amountBlocked: Math.max(0, Math.round(newAmount || 0)),
       status: newStatus,
       realizedPnl: Math.round(newPnl || 0),
-      loggedAt: new Date().toLocaleDateString('en-IN')
+      loggedAt: formatIstDate()
     };
     entries = [item, ...entries];
     saveDiary(entries);
@@ -99,7 +112,7 @@
   }
 
   function exportDiary() {
-    const blob = new Blob([JSON.stringify({ exported_at: new Date().toISOString(), entries }, null, 2)], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify({ exported_at_ist: formatIstTimestamp(), entries }, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = 'weloveipo-diary-backup.json';
@@ -165,7 +178,7 @@
     <section class="glass-panel rounded-2xl p-4 sm:p-6 space-y-4 text-xs">
       <div>
         <h3 class="text-base font-extrabold">Family PAN Allotment Odds &amp; Capital-Block</h3>
-        <p class="text-slate-600 dark:text-slate-400 mt-0.5">Formula: 1 − (1 − 1 / sub)<sup>PANs</sup></p>
+        <p class="text-slate-600 dark:text-slate-400 mt-0.5">Editable example inputs — use the selected IPO’s current retail subscription and lot cost for an estimate. Formula: 1 − (1 − 1 / sub)<sup>PANs</sup></p>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -200,7 +213,7 @@
       <div class="grid grid-cols-3 gap-2 text-center tabular-mono">
         <div class="rounded-2xl p-3 bg-slate-100 dark:bg-[#121212] border border-slate-200 dark:border-[#222222]">
           <div class="text-[9px] uppercase text-slate-600 dark:text-slate-400">≥ 1 Lot Odds</div>
-          <div class="text-lg font-black text-emerald-700 dark:text-emerald-400">{calc.probabilityPct}%</div>
+          <div class="text-lg font-black text-emerald-700 dark:text-emerald-400">{calc.probabilityPct === null ? 'Unavailable' : `${calc.probabilityPct}%`}</div>
         </div>
         <div class="rounded-2xl p-3 bg-slate-100 dark:bg-[#121212] border border-slate-200 dark:border-[#222222]">
           <div class="text-[9px] uppercase text-slate-600 dark:text-slate-400">Approx Chance</div>
@@ -208,7 +221,7 @@
         </div>
         <div class="rounded-2xl p-3 bg-slate-100 dark:bg-[#121212] border border-slate-200 dark:border-[#222222]">
           <div class="text-[9px] uppercase text-slate-600 dark:text-slate-400">Cash Blocked</div>
-          <div class="text-lg font-black text-amber-700 dark:text-amber-400">₹{calc.totalBlocked.toLocaleString('en-IN')}</div>
+          <div class="text-lg font-black text-amber-700 dark:text-amber-400">{calc.totalBlocked === null ? 'Unavailable' : `₹${calc.totalBlocked.toLocaleString('en-IN')}`}</div>
         </div>
       </div>
 
@@ -258,16 +271,30 @@
 
         <div class="rounded-xl p-3 bg-slate-100 dark:bg-[#121212] border border-slate-200 dark:border-[#222222] space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold">
-            <span>IPO vs. Benchmark ({benchAnnualPct}% p.a. est.)</span>
-            <label class="inline-flex items-center gap-1.5 text-[10px]">
-              <span>Bench %</span>
-              <input type="number" min="0" max="40" step="1" bind:value={benchAnnualPct} class="w-14 px-2 py-0.5 rounded bg-white dark:bg-black border border-slate-300 dark:border-[#222222] tabular-mono" />
-            </label>
+            <div>
+              <span>IPO vs. Benchmark ({benchAnnualPct}% p.a. estimate)</span>
+              <p class="font-medium text-slate-500">Illustrative base lot: ₹{benchmarkLotCost.toLocaleString('en-IN')} · Only complete live track-record entries are compared.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <label class="inline-flex items-center gap-1.5 text-[10px]">
+                <span>Bench %</span>
+                <input type="number" min="0" max="40" step="1" bind:value={benchAnnualPct} class="w-14 px-2 py-0.5 rounded bg-white dark:bg-black border border-slate-300 dark:border-[#222222] tabular-mono" />
+              </label>
+              <label class="inline-flex items-center gap-1.5 text-[10px]">
+                <span>Base lot ₹</span>
+                <input type="number" min="1000" step="500" bind:value={benchmarkLotCost} class="w-20 px-2 py-0.5 rounded bg-white dark:bg-black border border-slate-300 dark:border-[#222222] tabular-mono" />
+              </label>
+            </div>
           </div>
           <div class="flex flex-wrap gap-2 text-[10px]">
-            {#each normalizedRecords as rec (rec.name)}
+            {#each opportunityRows as row (row.name)}
               <div class="rounded-lg bg-white dark:bg-black border border-slate-200 dark:border-[#222222] px-2.5 py-1.5 tabular-mono">
-                <strong>{rec.name}:</strong> IPO {calcOpportunityCost(rewindIdx === 0 ? rec.actual : rec.current, 15000, benchAnnualPct, rewindIdx === 0 ? 10 : 60).ipoRs >= 0 ? '+' : ''}₹{calcOpportunityCost(rewindIdx === 0 ? rec.actual : rec.current, 15000, benchAnnualPct, rewindIdx === 0 ? 10 : 60).ipoRs} vs Bench {calcOpportunityCost(rewindIdx === 0 ? rec.actual : rec.current, 15000, benchAnnualPct, rewindIdx === 0 ? 10 : 60).benchRs >= 0 ? '+' : ''}₹{calcOpportunityCost(rewindIdx === 0 ? rec.actual : rec.current, 15000, benchAnnualPct, rewindIdx === 0 ? 10 : 60).benchRs}
+                <strong>{row.name}:</strong>
+                {#if row.opportunity.ipoRs !== null && row.opportunity.benchRs !== null}
+                  IPO {row.opportunity.ipoRs >= 0 ? '+' : ''}₹{row.opportunity.ipoRs} vs Bench {row.opportunity.benchRs >= 0 ? '+' : ''}₹{row.opportunity.benchRs}
+                {:else}
+                  Comparison unavailable — check the estimate inputs.
+                {/if}
               </div>
             {/each}
           </div>
@@ -373,7 +400,7 @@
       <div class="rounded-2xl p-3 bg-emerald-500/10 border border-emerald-500/25 space-y-1">
         <div class="flex items-center justify-between gap-2">
           <span class="text-[10px] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-300">Personal Bias Mirror</span>
-          <span class="tabular-mono text-[10px] font-black text-slate-900 dark:text-slate-100">Discipline {biasMirror.disciplineScore}/100 · {biasMirror.dominantBias}</span>
+          <span class="tabular-mono text-[10px] font-black text-slate-900 dark:text-slate-100">Discipline {disciplineLabel} · {biasMirror.dominantBias}</span>
         </div>
         <p class="text-[11px] text-slate-700 dark:text-slate-300">{biasMirror.insight}</p>
         <p class="text-[10px] text-slate-600 dark:text-slate-400"><strong>Habit:</strong> {biasMirror.suggestedHabit}</p>

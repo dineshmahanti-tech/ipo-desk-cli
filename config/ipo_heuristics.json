@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "quick_check": {
+    "qib_strong": 10,
+    "qib_moderate": 2,
+    "fresh_majority_pct": 60,
+    "ofs_majority_pct": 70,
+    "gmp_hype_pct": 20,
+    "gmp_healthy_pct": 15,
+    "retail_crowded_x": 50,
+    "constructive_score": 3,
+    "aggressive_score": 2,
+    "low_qib_x": 1
+  },
+  "xray": {
+    "fresh_majority_pct": 60,
+    "qib_strong_x": 10,
+    "gmp_healthy_pct": 15,
+    "ofs_majority_pct": 70,
+    "gmp_hype_pct": 20,
+    "qib_weak_x": 2,
+    "qib_missing_x": 1,
+    "qib_backing_x": 8,
+    "retail_noise_x": 10,
+    "retail_crowded_x": 50
+  },
+  "fomo": {
+    "gmp_extreme_pct": 35,
+    "qib_weak_x": 2,
+    "ofs_majority_pct": 70
+  },
+  "anchor_lockin": {
+    "first_days": 30,
+    "second_days": 90,
+    "warning_days": 14,
+    "urgent_days": 7
+  },
+  "brain": {
+    "qib_strong_x": 25,
+    "qib_healthy_x": 5,
+    "qib_weak_x": 1,
+    "qib_moderate_x": 2,
+    "gmp_aligned_pct": 20,
+    "retail_crowded_x": 50,
+    "nii_strong_x": 10,
+    "ofs_majority_pct": 75,
+    "fresh_majority_pct": 60,
+    "pe_expensive_x": 75,
+    "pe_fair_x": 28,
+    "hype_gmp_pct": 15,
+    "gmp_backing_pct": 5,
+    "qib_backing_x": 10,
+    "confidence_high_points": 4,
+    "confidence_medium_points": 2,
+    "stance_strong_score": 68,
+    "stance_watch_score": 45
+  },
+  "bias": {
+    "gmp_extreme_pct": 30,
+    "qib_weak_x": 2,
+    "retail_crowded_x": 40,
+    "qib_moderate_x": 3,
+    "qib_early_x": 1,
+    "cooldown_fomo_sec": 12,
+    "cooldown_herd_sec": 10,
+    "cooldown_overconfidence_sec": 6,
+    "cooldown_loss_aversion_sec": 5
+  },
+  "cognitive_debate": {
+    "fresh_majority_pct": 60,
+    "qib_backing_x": 5,
+    "gmp_healthy_pct": 15,
+    "ofs_majority_pct": 60,
+    "qib_strong_x": 10,
+    "gmp_strong_pct": 20,
+    "gmp_speculative_pct": 10,
+    "qib_speculative_x": 2,
+    "gmp_weak_pct": 0,
+    "gmp_thin_margin_pct": 2,
+    "qib_weak_x": 2,
+    "conviction_default_pct": 55,
+    "conviction_strong_pct": 82,
+    "conviction_speculative_pct": 66,
+    "conviction_skip_pct": 74
+  }
+}

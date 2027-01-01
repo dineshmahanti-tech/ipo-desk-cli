@@ -2,9 +2,10 @@
 Reusable headless Microsoft Edge visual QA screenshot helper.
 Usage:
     python scripts/qa_screenshots.py
-    python scripts/qa_screenshots.py https://weloveipo.pages.dev/
+    python scripts/qa_screenshots.py [url]
 """
 import shutil
+import json
 import subprocess
 import sys
 import tempfile
@@ -16,6 +17,8 @@ EDGE_PATHS = [
     shutil.which("msedge") or "",
     shutil.which("google-chrome") or "",
 ]
+ROOT = Path(__file__).resolve().parent.parent
+PUBLIC_URLS = json.loads((ROOT / "config" / "public_urls.json").read_text(encoding="utf-8"))
 
 
 def find_browser() -> str:
@@ -44,7 +47,7 @@ def capture(url: str, out_file: Path, width: int, height: int) -> None:
 
 
 def main() -> None:
-    url = sys.argv[1] if len(sys.argv) > 1 else "https://weloveipo.pages.dev/"
+    url = sys.argv[1] if len(sys.argv) > 1 else f"{PUBLIC_URLS['app_origin']}/"
     out_dir = Path("qa_screenshots")
     out_dir.mkdir(exist_ok=True)
     capture(url, out_dir / "desktop.png", 1440, 2100)

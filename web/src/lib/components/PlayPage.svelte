@@ -12,6 +12,7 @@
   } from '../../game/ipoRunnerConfig';
   import { IpoRunnerEngine, type HudSnapshot, type RunSummary } from '../../game/ipoRunnerEngine';
   import { runnerAudio } from '../../game/ipoRunnerAudio';
+  import { APP_ORIGIN } from '../config';
 
   let { onExit, onOpenLearn }: { onExit: () => void; onOpenLearn?: (hash?: string) => void } = $props();
 
@@ -110,7 +111,7 @@
   function shareScore() {
     if (!summary) return;
     const modeName = MODE_CONFIGS[summary.mode].name;
-    const text = `I reached ₹${summary.peakCapital.toLocaleString('en-IN')} (${summary.rank} · ${modeName}) on WeLoveIPO's IPO Runner without falling for Hype traps! Try it: https://weloveipo.pages.dev/play`;
+    const text = `I reached ₹${summary.peakCapital.toLocaleString('en-IN')} (${summary.rank} · ${modeName}) on WeLoveIPO's IPO Runner without falling for Hype traps! Try it: ${APP_ORIGIN}/play`;
     navigator.clipboard?.writeText(text).then(() => {
       copied = true;
       setTimeout(() => (copied = false), 1800);
@@ -264,7 +265,7 @@
           <div class="text-[10px] font-black uppercase tracking-widest text-emerald-400">WeLoveIPO Arcade</div>
           <h2 class="text-3xl sm:text-5xl font-black tracking-tight mt-1">IPO Runner</h2>
           <p class="text-xs sm:text-sm text-slate-400 mt-1.5 max-w-md mx-auto">
-            Level-based Indian IPO runner. Starts calm with 1 item per wave — master QIB, DRHP, OFS, Listing Day &amp; compounding.
+            Illustrative game scenarios — not live IPO metrics. Starts calm with 1 item per wave — master QIB, DRHP, OFS, Listing Day &amp; compounding.
           </p>
         </div>
 

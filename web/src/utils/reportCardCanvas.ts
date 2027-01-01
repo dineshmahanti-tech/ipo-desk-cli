@@ -1,4 +1,6 @@
 import type { IpoEntry } from '../lib/types';
+import { APP_ORIGIN } from '../lib/config';
+import { formatCurrencyMetric, formatMetric } from '../lib/ipoMetrics';
 
 export async function generateReportCardBlob(ipo: IpoEntry): Promise<Blob | null> {
   const c = document.createElement('canvas');
@@ -56,12 +58,12 @@ export async function generateReportCardBlob(ipo: IpoEntry): Promise<Blob | null
 
   // Key badges grid
   const stats: Array<[string, string]> = [
-    ['QIB SUB', `${ipo.sub_qib ?? 0}x`],
-    ['GMP %', ipo.gmp_text || `${ipo.gmp_pct ?? 0}%`],
-    ['FRESH / OFS', `${ipo.fresh_pct ?? 0}% / ${ipo.ofs_pct ?? 0}%`],
+    ['QIB SUB', formatMetric(ipo.sub_qib, 'x')],
+    ['GMP %', ipo.gmp_text || formatMetric(ipo.gmp_pct, '%')],
+    ['FRESH / OFS', `${formatMetric(ipo.fresh_pct, '%')} / ${formatMetric(ipo.ofs_pct, '%')}`],
     ['LOT COST', ipo.lot_cost || 'N/A'],
-    ['TOTAL SUB', ipo.sub_total || '0x'],
-    ['EV / PAN', `₹${Number(ipo.ev_per_pan || 0).toLocaleString('en-IN')}`]
+    ['TOTAL SUB', ipo.sub_total || 'Unavailable'],
+    ['EV / PAN', formatCurrencyMetric(ipo.ev_per_pan)]
   ];
   stats.forEach(([lbl, val], idx) => {
     const x = 96 + (idx % 2) * 460;
@@ -91,7 +93,7 @@ export async function generateReportCardBlob(ipo: IpoEntry): Promise<Blob | null
   // Footer
   ctx.fillStyle = '#64748b';
   ctx.font = '700 20px system-ui, sans-serif';
-  ctx.fillText('weloveipo.pages.dev  ·  Educational only — not SEBI advice.', 96, 982);
+  ctx.fillText(`${new URL(APP_ORIGIN).host}  ·  Educational only — not SEBI advice.`, 96, 982);
 
   return new Promise((resolve) => c.toBlob((blob) => resolve(blob), 'image/png'));
 }
@@ -109,7 +111,7 @@ export async function shareOrDownloadReportCard(ipo: IpoEntry): Promise<'shared'
         await navigator.share({
           files: [file],
           title: `${ipo.name} — WeLoveIPO Report Card`,
-          text: `${ipo.name} (${ipo.verdict}) · Check live stats: https://weloveipo.pages.dev`
+          text: `${ipo.name} (${ipo.verdict}) · Check live stats: ${APP_ORIGIN}`
         });
         return 'shared';
       }
@@ -124,6 +126,6 @@ export async function shareOrDownloadReportCard(ipo: IpoEntry): Promise<'shared'
   a.download = fileName;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1500);
-  navigator.clipboard?.writeText(`${ipo.name} (${ipo.verdict}) — https://weloveipo.pages.dev`).catch(() => {});
+  navigator.clipboard?.writeText(`${ipo.name} (${ipo.verdict}) — ${APP_ORIGIN}`).catch(() => {});
   return 'downloaded';
 }

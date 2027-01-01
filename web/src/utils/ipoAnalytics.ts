@@ -1,21 +1,30 @@
 import type { DiaryEntry } from './ipoDiaryStore';
 import type { IpoEntry } from '../lib/types';
+import { finiteMetric } from '../lib/ipoMetrics';
 
 export function calcOpportunityCost(
   ipoGainPct: number,
-  lotCost = 15000,
-  benchmarkAnnualPct = 7,
-  holdingDays = 10
-): { ipoRs: number; benchPct: number; benchRs: number; diffRs: number } {
+  lotCost: number,
+  benchmarkAnnualPct: number,
+  holdingDays: number
+): { ipoRs: number | null; benchPct: number | null; benchRs: number | null; diffRs: number | null } {
+  if (![ipoGainPct, lotCost, benchmarkAnnualPct, holdingDays].every(Number.isFinite) || lotCost <= 0 || holdingDays < 0) {
+    return { ipoRs: null, benchPct: null, benchRs: null, diffRs: null };
+  }
   const ipoRs = Math.round((lotCost * ipoGainPct) / 100);
   const benchPct = Number(((benchmarkAnnualPct * holdingDays) / 365).toFixed(2));
   const benchRs = Math.round((lotCost * benchPct) / 100);
-  return { ipoRs, benchPct, benchRs, diffRs: ipoRs - benchRs };
+  if (![ipoRs, benchPct, benchRs].every(Number.isFinite)) {
+    return { ipoRs: null, benchPct: null, benchRs: null, diffRs: null };
+  }
+  const diffRs = ipoRs - benchRs;
+  if (!Number.isFinite(diffRs)) return { ipoRs: null, benchPct: null, benchRs: null, diffRs: null };
+  return { ipoRs, benchPct, benchRs, diffRs };
 }
 
 export function calcLuckStreak(
   entries: DiaryEntry[],
-  avgRetailSub = 20
+  avgRetailSub: number
 ): { currentStreak: number; longestStreak: number; badge: string; probNote: string } {
   let cur = 0;
   let longest = 0;
@@ -41,12 +50,14 @@ export function calcLuckStreak(
   }
 
   const k = Math.max(1, longest || activeCur);
-  const sub = Math.max(2, avgRetailSub);
-  const missProbPct = Math.round(Math.pow(1 - 1 / sub, k) * 100);
+  const sub = Number.isFinite(avgRetailSub) && avgRetailSub > 0 ? Math.max(2, avgRetailSub) : null;
+  const missProbPct = sub === null ? null : Math.round(Math.pow(1 - 1 / sub, k) * 100);
   const probNote =
-    k > 0
+    k > 0 && sub !== null && missProbPct !== null
       ? `At ${sub}x retail sub, missing ${k} in a row happens ~${missProbPct}% of the time.`
-      : 'Log your applications to track your allotment streak & probability.';
+      : sub === null
+        ? 'Retail subscription input unavailable; enter a valid value to estimate streak odds.'
+        : 'Log your applications to track your allotment streak & probability.';
 
   return { currentStreak: activeCur, longestStreak: longest, badge, probNote };
 }
@@ -64,15 +75,15 @@ export const BINGO_SQUARES = [
 ];
 
 export function autoFlagBingo(ipo: IpoEntry): boolean[] {
-  const ofs = Number(ipo.ofs_pct || 0);
-  const gmp = Number(ipo.gmp_pct || 0);
-  const qib = Number(ipo.sub_qib || 0);
+  const ofs = finiteMetric(ipo.ofs_pct);
+  const gmp = finiteMetric(ipo.gmp_pct);
+  const qib = finiteMetric(ipo.sub_qib);
   const flagsText = (ipo.red_flags || []).join(' ').toLowerCase();
   const isTiny = Boolean(ipo.is_sme) || String(ipo.max_day1_move || '').includes('5%');
 
   return [
-    ofs >= 95,
-    gmp >= 40 && qib < 1,
+    ofs !== null && ofs >= 95,
+    gmp !== null && qib !== null && gmp >= 40 && qib < 1,
     flagsText.includes('p/e') && flagsText.includes('80'),
     flagsText.includes('debt'),
     flagsText.includes('spike') || flagsText.includes('pre-ipo'),
@@ -109,11 +120,11 @@ export function groupBySector(
   const ipoSectorLookup = new Map<string, string>();
   for (const ipo of ipos) {
     const raw = String(ipo.sector || '').trim();
-    const clean = !raw || ['mainboard', 'sme', 'general'].includes(raw.toLowerCase()) ? 'General' : raw;
+    const clean = !raw || ['mainboard', 'sme', 'general'].includes(raw.toLowerCase()) ? 'Sector unavailable' : raw;
     ipoSectorLookup.set(ipo.name.toLowerCase(), clean);
   }
   for (const r of records) {
-    const sec = ipoSectorLookup.get(r.name.toLowerCase()) || 'Mainboard';
+    const sec = ipoSectorLookup.get(r.name.toLowerCase()) || 'Sector unavailable';
     const arr = sectorMap.get(sec) || [];
     arr.push({ name: r.name, gainPct: r.actual });
     sectorMap.set(sec, arr);

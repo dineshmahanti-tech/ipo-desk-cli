@@ -1,3 +1,5 @@
+import ipoHeuristics from "../../../config/ipo_heuristics.json";
+
 export type CognitiveVerdict =
   | 'STRONG_APPLY'
   | 'SPECULATIVE_APPLY'
@@ -16,7 +18,7 @@ export interface CognitiveAnalysis {
   bear_thesis: string[];
   decision_judge: {
     verdict: CognitiveVerdict;
-    conviction_pct: number;
+    conviction_pct: number | null;
     reasoning_narrative: string;
     what_would_change_my_mind: string;
     missing_evidence: string[];
@@ -41,6 +43,21 @@ const VALID_PROVIDERS = new Set<CognitiveProvider>([
   'deterministic'
 ]);
 
+function formatIstTimestamp(date: Date): string {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23'
+  }).formatToParts(date);
+  const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  return `${values.year}-${values.month}-${values.day}T${values.hour}:${values.minute}:${values.second}+05:30`;
+}
+
 export function validateCognitiveAnalysis(input: unknown): CognitiveAnalysis | null {
   if (!input || typeof input !== 'object') return null;
   const obj = input as Record<string, unknown>;
@@ -48,11 +65,11 @@ export function validateCognitiveAnalysis(input: unknown): CognitiveAnalysis | n
   if (!judge || typeof judge !== 'object') return null;
 
   const verdict = String(judge.verdict || '') as CognitiveVerdict;
-  const conviction = Number(judge.conviction_pct);
+  const conviction = judge.conviction_pct === null ? null : Number(judge.conviction_pct);
   const provider = String(obj.provider_used || 'deterministic') as CognitiveProvider;
 
   if (!VALID_VERDICTS.has(verdict)) return null;
-  if (!Number.isInteger(conviction) || conviction < 0 || conviction > 100) return null;
+  if (conviction !== null && (!Number.isInteger(conviction) || conviction < 0 || conviction > 100)) return null;
   if (!VALID_PROVIDERS.has(provider)) return null;
   if (!Array.isArray(obj.bull_thesis) || obj.bull_thesis.length === 0) return null;
   if (!Array.isArray(obj.bear_thesis) || obj.bear_thesis.length === 0) return null;
@@ -76,38 +93,52 @@ export function validateCognitiveAnalysis(input: unknown): CognitiveAnalysis | n
 }
 
 export function buildDeterministicDebate(ipo: Record<string, unknown>, lessons = ''): CognitiveAnalysis {
-  const gmpPct = Number(ipo.gmp_pct || 0);
-  const qib = Number(ipo.sub_qib || 0);
-  const freshPct = Number(ipo.fresh_pct || 0);
-  const ofsPct = Number(ipo.ofs_pct || 0);
+  const numberOrNull = (value: unknown): number | null => {
+    if (value === null || value === undefined || (typeof value === 'string' && value.trim() === '')) return null;
+    const parsed = typeof value === 'number' ? value : Number(String(value).replace(/,/g, ''));
+    return Number.isFinite(parsed) ? parsed : null;
+  };
+  const gmpPct = numberOrNull(ipo.gmp_pct);
+  const qib = numberOrNull(ipo.sub_qib);
+  const freshPct = numberOrNull(ipo.fresh_pct);
+  const ofsPct = numberOrNull(ipo.ofs_pct);
   const isSme = Boolean(ipo.is_sme);
   const maxMove = String(ipo.max_day1_move || '');
+  const policy = ipoHeuristics.cognitive_debate;
 
   const bull: string[] = [];
-  if (freshPct >= 60) bull.push(`Healthy ${freshPct}% fresh issue capital supports growth.`);
-  if (qib >= 5) bull.push(`Institutional QIB demand at ${qib.toFixed(1)}x signals conviction.`);
-  if (gmpPct >= 15) bull.push(`Unofficial GMP indicates +${gmpPct.toFixed(1)}% listing buffer.`);
-  if (!bull.length) bull.push('Review RHP fundamentals and peer valuation before closing.');
+  if (freshPct !== null && freshPct >= policy.fresh_majority_pct) bull.push(`Healthy ${freshPct}% fresh issue capital supports growth.`);
+  if (qib !== null && qib >= policy.qib_backing_x) bull.push(`Institutional QIB demand at ${qib.toFixed(1)}x signals conviction.`);
+  if (gmpPct !== null && gmpPct >= policy.gmp_healthy_pct) bull.push(`Unofficial GMP indicates +${gmpPct.toFixed(1)}% listing buffer.`);
+  if (!bull.length) bull.push('Insufficient live metrics to establish an upside case; review the RHP.');
 
   const bear: string[] = [];
-  if (ofsPct >= 60) bear.push(`High OFS (${ofsPct}%) means proceeds exit to existing owners.`);
+  if (ofsPct !== null && ofsPct >= policy.ofs_majority_pct) bear.push(`High OFS (${ofsPct}%) means proceeds exit to existing owners.`);
   if (maxMove.includes('5%')) bear.push('±5% Day-1 circuit limits exit liquidity on weak opens.');
   if (isSme) bear.push('SME lot size & lower secondary-market depth increase gap risk.');
-  if (gmpPct <= 2) bear.push('Flat/weak GMP leaves thin margin of safety after charges.');
-  if (!bear.length) bear.push('Monitor Day-3 final-hour institutional bids for reversal risk.');
+  if (gmpPct !== null && gmpPct <= policy.gmp_thin_margin_pct) bear.push('Flat/weak GMP leaves thin margin of safety after charges.');
+  if (!bear.length) bear.push('Insufficient live metrics to establish a downside case; monitor source updates.');
 
   let verdict: CognitiveVerdict = 'WAIT_FOR_DATA';
-  let conviction = 55;
-  if (qib >= 10 && gmpPct >= 20 && ofsPct < 60) {
+  let conviction: number | null = null;
+  if (qib !== null && gmpPct !== null && ofsPct !== null) conviction = policy.conviction_default_pct;
+  if (qib !== null && gmpPct !== null && ofsPct !== null &&
+      qib >= policy.qib_strong_x && gmpPct >= policy.gmp_strong_pct && ofsPct < policy.ofs_majority_pct) {
     verdict = 'STRONG_APPLY';
-    conviction = 82;
-  } else if (gmpPct >= 10 && qib >= 2) {
+    conviction = policy.conviction_strong_pct;
+  } else if (gmpPct !== null && qib !== null && gmpPct >= policy.gmp_speculative_pct && qib >= policy.qib_speculative_x) {
     verdict = 'SPECULATIVE_APPLY';
-    conviction = 66;
-  } else if (gmpPct <= 0 && qib < 2) {
+    conviction = policy.conviction_speculative_pct;
+  } else if (gmpPct !== null && qib !== null && gmpPct <= policy.gmp_weak_pct && qib < policy.qib_weak_x) {
     verdict = 'SKIP';
-    conviction = 74;
+    conviction = policy.conviction_skip_pct;
   }
+  const missingEvidence = [
+    qib === null ? 'QIB subscription unavailable' : '',
+    gmpPct === null ? 'GMP unavailable' : '',
+    freshPct === null || ofsPct === null ? 'Fresh/OFS split incomplete' : ''
+  ].filter(Boolean);
+  const displayed = (value: number | null) => value === null ? 'Unavailable' : String(value);
 
   return {
     bull_thesis: bull.slice(0, 3),
@@ -115,15 +146,15 @@ export function buildDeterministicDebate(ipo: Record<string, unknown>, lessons =
     decision_judge: {
       verdict,
       conviction_pct: conviction,
-      reasoning_narrative: `Deterministic debate weighs QIB (${qib.toFixed(1)}x), GMP (${gmpPct.toFixed(1)}%), and ${freshPct}% fresh / ${ofsPct}% OFS mix.`,
+      reasoning_narrative: `Deterministic debate weighs QIB (${qib === null ? 'Unavailable' : `${qib.toFixed(1)}x`}), GMP (${gmpPct === null ? 'Unavailable' : `${gmpPct.toFixed(1)}%`}), and ${displayed(freshPct)}% fresh / ${displayed(ofsPct)}% OFS mix.`,
       what_would_change_my_mind:
         verdict === 'SKIP'
-          ? 'Strong Day-3 QIB surge above 10x with sustained GMP expansion.'
+          ? `Strong Day-3 QIB surge above ${policy.qib_strong_x}x with sustained GMP expansion.`
           : 'Sharp GMP reversal or muted final-day institutional participation.',
-      missing_evidence: qib <= 0 ? ['Final QIB demand not yet reported'] : []
+      missing_evidence: missingEvidence
     },
     lessons_applied: lessons || 'Weighted QIB conviction alongside GMP margin of safety.',
     provider_used: 'deterministic',
-    generated_at_ist: new Date(Date.now() + 5.5 * 3600 * 1000).toISOString()
+    generated_at_ist: formatIstTimestamp(new Date())
   };
 }

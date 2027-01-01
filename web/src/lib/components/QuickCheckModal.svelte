@@ -17,16 +17,16 @@
   let coolDismissed = $state(false);
   let showBingo = $state(false);
   let bingo = $state<boolean[]>(Array(9).fill(false));
-  let lastRecordedIpo = $state<IpoEntry | null>(null);
+  let lastRecordedIpoName = $state<string | null>(null);
 
   const fomo = $derived(ipo ? detectFomoHype(ipo) : { hyped: false, reason: '' });
   const biasNudge = $derived(ipo ? detectIpoBias(ipo, risk) : null);
   const bingoWin = $derived(checkBingoWin(bingo));
   $effect(() => {
     if (!ipo) {
-      lastRecordedIpo = null;
-    } else if (lastRecordedIpo !== ipo) {
-      lastRecordedIpo = ipo;
+      lastRecordedIpoName = null;
+    } else if (lastRecordedIpoName !== ipo.name) {
+      lastRecordedIpoName = ipo.name;
       recordQuickCheckOpened();
     }
 

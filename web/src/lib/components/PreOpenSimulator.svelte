@@ -46,6 +46,7 @@
     <div>
       <div class="text-[10px] font-black uppercase tracking-wider text-sky-700 dark:text-sky-400">Interactive Mini-Demo</div>
       <h3 class="text-sm sm:text-base font-extrabold">Pre-Open Auction Simulator (9:45–10:00 AM IST)</h3>
+      <p class="text-[10px] font-semibold text-amber-700 dark:text-amber-300">Illustrative simulation only — these are not live quotes or IPO orders.</p>
     </div>
     <div class="flex gap-1.5">
       <button type="button" onclick={startDemo} class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 font-black cursor-pointer">
@@ -71,8 +72,8 @@
       ></div>
     </div>
     <div class="flex justify-between tabular-mono text-[10px] text-slate-600 dark:text-slate-400">
-      <span>Mock Bid: ₹{frame.bid}</span>
-      <span>Mock Ask: ₹{frame.ask}</span>
+      <span>Simulated Bid: ₹{frame.bid}</span>
+      <span>Simulated Ask: ₹{frame.ask}</span>
     </div>
     <p class="text-[11px] font-medium text-slate-800 dark:text-slate-200">{frame.note}</p>
   </div>

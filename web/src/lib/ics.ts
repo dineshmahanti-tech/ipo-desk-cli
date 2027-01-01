@@ -1,11 +1,10 @@
 /** RFC-5545 dynamic .ics calendar event generator for WeLoveIPO (zero hardcoding). */
 import type { IpoEntry } from './types';
+import { APP_ORIGIN } from './config';
+import { parseExplicitIpoDate } from './ipoDates';
 
 function parseIstDateStr(raw: string | undefined): Date | null {
-  if (!raw || /^(tbd|n\/a|pending|unknown)$/i.test(raw.trim())) return null;
-  const cleaned = raw.replace(/^today,?\s*/i, '').trim();
-  const parsed = Date.parse(cleaned.includes('202') ? cleaned : `${cleaned} ${new Date().getFullYear()}`);
-  return Number.isFinite(parsed) ? new Date(parsed) : null;
+  return parseExplicitIpoDate(raw);
 }
 
 function toIcsUtc(dt: Date): string {
@@ -26,7 +25,7 @@ export function buildIpoCalendarIcs(ipo: IpoEntry): string {
     events.push(
       [
         'BEGIN:VEVENT',
-        `UID:${uid}@weloveipo.pages.dev`,
+        `UID:${uid}@${new URL(APP_ORIGIN).host}`,
         `DTSTAMP:${nowStamp}`,
         `DTSTART:${toIcsUtc(start)}`,
         `DTEND:${toIcsUtc(end)}`,
@@ -47,7 +46,7 @@ export function buildIpoCalendarIcs(ipo: IpoEntry): string {
         remind,
         30,
         `${ipo.name} — IPO Closing Cutoff`,
-        `Verdict: ${ipo.verdict} | Sub: ${ipo.sub_total || '0x'} | GMP: ${ipo.gmp_text || 'N/A'} | Lot: ${ipo.lot_cost || 'N/A'}. Approve UPI mandate before 5:00 PM IST.`
+        `Verdict: ${ipo.verdict} | Sub: ${ipo.sub_total || 'Unavailable'} | GMP: ${ipo.gmp_text || 'Unavailable'} | Lot: ${ipo.lot_cost || 'Unavailable'}. Approve UPI mandate before 5:00 PM IST.`
       );
     }
   }
@@ -61,7 +60,7 @@ export function buildIpoCalendarIcs(ipo: IpoEntry): string {
       start,
       30,
       `${ipo.name} — Allotment Check`,
-      `Registrar: ${ipo.registrar || 'See AllotHub'}. Check status at https://weloveipo.pages.dev`
+      `Registrar: ${ipo.registrar || 'See AllotHub'}. Check status at ${APP_ORIGIN}`
     );
   }
 

@@ -3,6 +3,8 @@
  * signals with explicit confidence levels and plain-English reasoning factors.
  */
 import type { IpoEntry } from '../lib/types';
+import { finiteMetric } from '../lib/ipoMetrics';
+import ipoHeuristics from '../lib/ipoPolicy';
 
 export interface BrainAnomaly {
   id: 'smart_crowd_divergence' | 'ofs_exit_risk' | 'hype_trap' | 'valuation_stretch' | 'institutional_aligned';
@@ -20,16 +22,14 @@ export interface BrainAssessment {
   factors: string[];
 }
 
-function num(v: unknown): number {
-  const n = Number(v);
-  return Number.isFinite(n) ? n : 0;
-}
-
 function parseFreshOfs(ipo: IpoEntry): { freshPct: number | null; ofsPct: number | null } {
-  const rawFresh = num(ipo.fresh_pct);
-  const rawOfs = num(ipo.ofs_pct);
-  if (rawFresh > 0 || rawOfs > 0) {
-    return { freshPct: Math.min(100, Math.max(0, rawFresh)), ofsPct: Math.min(100, Math.max(0, rawOfs)) };
+  const rawFresh = finiteMetric(ipo.fresh_pct);
+  const rawOfs = finiteMetric(ipo.ofs_pct);
+  if (rawFresh !== null || rawOfs !== null) {
+    return {
+      freshPct: rawFresh === null ? null : Math.min(100, Math.max(0, rawFresh)),
+      ofsPct: rawOfs === null ? null : Math.min(100, Math.max(0, rawOfs))
+    };
   }
   const text = `${String(ipo.issue_size || '')} ${String(ipo.fresh_issue || '')} ${String(ipo.ofs || '')}`.toLowerCase();
   const ofsMatch = text.match(/ofs[^0-9]{0,8}(\d{1,3})\s*%/);
@@ -40,39 +40,40 @@ function parseFreshOfs(ipo: IpoEntry): { freshPct: number | null; ofsPct: number
 }
 
 export function analyzeIpoBrain(ipo: IpoEntry): BrainAssessment {
-  const qib = Math.max(0, num(ipo.sub_qib));
-  const nii = Math.max(0, num(ipo.sub_nii));
-  const retail = Math.max(0, num(ipo.sub_retail));
-  const gmpPct = num(ipo.gmp_pct);
-  const ev = num(ipo.ev_per_pan);
+  const qib = finiteMetric(ipo.sub_qib);
+  const nii = finiteMetric(ipo.sub_nii);
+  const retail = finiteMetric(ipo.sub_retail);
+  const gmpPct = finiteMetric(ipo.gmp_pct);
+  const ev = finiteMetric(ipo.ev_per_pan);
   const { freshPct, ofsPct } = parseFreshOfs(ipo);
-  const pe = num(ipo.pe_ratio ?? ipo.pe);
+  const pe = finiteMetric(ipo.pe_ratio ?? ipo.pe);
+  const policy = ipoHeuristics.brain;
 
   let score = 50;
   let dataPoints = 0;
   const factors: string[] = [];
   const anomalies: BrainAnomaly[] = [];
 
-  if (qib > 0) {
+  if (qib !== null) {
     dataPoints++;
-    if (qib >= 25) {
+    if (qib >= policy.qib_strong_x) {
       score += 18;
       factors.push(`Strong QIB demand (${qib.toFixed(1)}x) signals institutional conviction.`);
-    } else if (qib >= 5) {
+    } else if (qib >= policy.qib_healthy_x) {
       score += 10;
       factors.push(`Healthy QIB backing (${qib.toFixed(1)}x) supports demand quality.`);
-    } else if (qib < 1) {
+    } else if (qib < policy.qib_weak_x) {
       score -= 14;
       factors.push(`Soft QIB participation (${qib.toFixed(1)}x) — big funds are waiting.`);
     }
   }
 
-  if (gmpPct !== 0) {
+  if (gmpPct !== null) {
     dataPoints++;
-    if (gmpPct >= 20 && qib >= 5) {
+    if (gmpPct >= policy.gmp_aligned_pct && qib !== null && qib >= policy.qib_healthy_x) {
       score += 12;
       factors.push(`GMP (${gmpPct.toFixed(0)}%) aligns with strong QIB demand.`);
-    } else if (gmpPct >= 20 && qib < 2) {
+    } else if (gmpPct >= policy.gmp_aligned_pct && qib !== null && qib < policy.qib_moderate_x) {
       score -= 10;
       factors.push(`Elevated GMP (${gmpPct.toFixed(0)}%) lacks institutional backing.`);
     } else if (gmpPct < 0) {
@@ -81,9 +82,9 @@ export function analyzeIpoBrain(ipo: IpoEntry): BrainAssessment {
     }
   }
 
-  if (retail > 0) {
+  if (retail !== null) {
     dataPoints++;
-    if (retail >= 50 && qib < 2) {
+    if (retail >= policy.retail_crowded_x && qib !== null && qib < policy.qib_moderate_x) {
       score -= 8;
       anomalies.push({
         id: 'smart_crowd_divergence',
@@ -91,14 +92,14 @@ export function analyzeIpoBrain(ipo: IpoEntry): BrainAssessment {
         tone: 'red',
         detail: `Retail (${retail.toFixed(1)}x) is crowded while QIB (${qib.toFixed(1)}x) stays light.`
       });
-    } else if (nii >= 10 && qib >= 10) {
+    } else if (nii !== null && qib !== null && nii >= policy.nii_strong_x && qib >= policy.qib_backing_x) {
       score += 6;
     }
   }
 
   if (ofsPct !== null) {
     dataPoints++;
-    if (ofsPct >= 75) {
+    if (ofsPct >= policy.ofs_majority_pct) {
       score -= 12;
       factors.push(`High OFS (${ofsPct}%) — proceeds largely exit existing holders.`);
       anomalies.push({
@@ -107,15 +108,15 @@ export function analyzeIpoBrain(ipo: IpoEntry): BrainAssessment {
         tone: 'amber',
         detail: `${ofsPct}% Offer for Sale means limited fresh growth capital entering the company.`
       });
-    } else if (freshPct !== null && freshPct >= 60) {
+    } else if (freshPct !== null && freshPct >= policy.fresh_majority_pct) {
       score += 8;
       factors.push(`Fresh Issue (${freshPct}%) funds business growth or debt reduction.`);
     }
   }
 
-  if (pe > 0) {
+  if (pe !== null && pe > 0) {
     dataPoints++;
-    if (pe > 75) {
+    if (pe > policy.pe_expensive_x) {
       score -= 10;
       factors.push(`Steep valuation (P/E ${pe.toFixed(0)}x) leaves narrow margin of safety.`);
       anomalies.push({
@@ -124,25 +125,25 @@ export function analyzeIpoBrain(ipo: IpoEntry): BrainAssessment {
         tone: 'amber',
         detail: `P/E ${pe.toFixed(0)}x prices in aggressive future growth.`
       });
-    } else if (pe <= 28) {
+    } else if (pe <= policy.pe_fair_x) {
       score += 6;
       factors.push(`Reasonable valuation multiple (P/E ${pe.toFixed(0)}x).`);
     }
   }
 
-  if (ev > 0) {
+  if (ev !== null && ev > 0) {
     dataPoints++;
     score += 4;
   }
 
-  if (gmpPct >= 15 && qib < 2) {
+  if (gmpPct !== null && qib !== null && gmpPct >= policy.hype_gmp_pct && qib < policy.qib_moderate_x) {
     anomalies.push({
       id: 'hype_trap',
       label: 'Hype vs. QIB Gap',
       tone: 'red',
       detail: `GMP (${gmpPct.toFixed(0)}%) runs ahead of QIB (${qib.toFixed(1)}x). Wait for Day-3 2 PM IST.`
     });
-  } else if (qib >= 10 && gmpPct >= 5) {
+  } else if (qib !== null && gmpPct !== null && qib >= policy.qib_backing_x && gmpPct >= policy.gmp_backing_pct) {
     anomalies.push({
       id: 'institutional_aligned',
       label: 'Institutional Aligned',
@@ -151,11 +152,24 @@ export function analyzeIpoBrain(ipo: IpoEntry): BrainAssessment {
     });
   }
 
+  if (dataPoints === 0) {
+    return {
+      score: 0,
+      confidence: 'Low',
+      stance: 'Selective / Watch',
+      tone: 'amber',
+      anomalies: [],
+      factors: ['Live metric data unavailable — refresh the feed before reviewing this assessment.']
+    };
+  }
+
   score = Math.max(5, Math.min(98, Math.round(score)));
-  const confidence: BrainAssessment['confidence'] = dataPoints >= 4 ? 'High' : dataPoints >= 2 ? 'Medium' : 'Low';
+  const confidence: BrainAssessment['confidence'] =
+    dataPoints >= policy.confidence_high_points ? 'High' : dataPoints >= policy.confidence_medium_points ? 'Medium' : 'Low';
   const stance: BrainAssessment['stance'] =
-    score >= 68 ? 'Strong Setup' : score >= 45 ? 'Selective / Watch' : 'High Caution';
-  const tone: BrainAssessment['tone'] = score >= 68 ? 'green' : score >= 45 ? 'amber' : 'red';
+    score >= policy.stance_strong_score ? 'Strong Setup' : score >= policy.stance_watch_score ? 'Selective / Watch' : 'High Caution';
+  const tone: BrainAssessment['tone'] =
+    score >= policy.stance_strong_score ? 'green' : score >= policy.stance_watch_score ? 'amber' : 'red';
 
   if (factors.length === 0) {
     factors.push('Limited live metrics so far — monitor Day-2/Day-3 QIB updates.');

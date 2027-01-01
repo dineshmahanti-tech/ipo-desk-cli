@@ -2,12 +2,6 @@ name = "ipo-desk-cron-dispatcher"
 main = "worker.js"
 compatibility_date = "2025-01-01"
 
-[vars]
-GH_OWNER = "dineshmahanti-tech"
-GH_REPO = "ipo-desk-cli"
-GH_WORKFLOW = "update-ipo.yml"
-GH_REF = "main"
-
 [ai]
 binding = "AI"
 

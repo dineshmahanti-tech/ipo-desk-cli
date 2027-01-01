@@ -187,6 +187,9 @@ export interface TrackRecordEntry {
   list_date?: string;
   issue_price?: number | string;
   listing_price?: number | string;
+  gmp_day3_pct?: number | null;
+  actual_listing_pct?: number | null;
+  current_gain_pct?: number | null;
   previous_verdict?: string;
   actual_gain_pct?: number;
   hit?: boolean;

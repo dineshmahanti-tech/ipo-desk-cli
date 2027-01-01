@@ -4,6 +4,7 @@
 import type { IpoEntry } from '../lib/types';
 import { LEARN_ITEMS } from '../data/ipoLearnData';
 import { analyzeIpoBrain } from './ipoBrain';
+import { finiteMetric, formatCurrencyMetric, formatMetric } from '../lib/ipoMetrics';
 
 export type LocalSourceTag = 'Source: Live Feed' | 'Source: DRHP X-Ray' | 'Source: Learn Hub';
 
@@ -36,7 +37,7 @@ export function answerLocally(question: string, ipos: IpoEntry[]): LocalAskReply
     const brain = analyzeIpoBrain(matchedIpo);
     const anomalyText = brain.anomalies[0] ? ` Note: ${brain.anomalies[0].label} — ${brain.anomalies[0].detail}` : '';
     return {
-      answer: `${matchedIpo.name} (${matchedIpo.is_sme ? 'SME' : 'Mainboard'}, ${matchedIpo.lifecycle_stage || 'tracked'}): Own Brain score ${brain.score}/100 (${brain.confidence} confidence, ${brain.stance}). QIB ${matchedIpo.sub_qib ?? 0}x, Retail ${matchedIpo.sub_retail ?? 0}x, GMP ${matchedIpo.gmp_text || 'N/A'}, EV ₹${Number(matchedIpo.ev_per_pan || 0).toLocaleString('en-IN')}.${anomalyText} Educational only — not SEBI advice.`,
+      answer: `${matchedIpo.name} (${matchedIpo.is_sme ? 'SME' : 'Mainboard'}, ${matchedIpo.lifecycle_stage || 'tracked'}): Own Brain score ${brain.score > 0 ? `${brain.score}/100` : 'Unavailable'} (${brain.confidence} confidence, ${brain.stance}). QIB ${formatMetric(matchedIpo.sub_qib, 'x')}, Retail ${formatMetric(matchedIpo.sub_retail, 'x')}, GMP ${matchedIpo.gmp_text || formatMetric(matchedIpo.gmp_pct, '%')}, EV ${formatCurrencyMetric(matchedIpo.ev_per_pan)}.${anomalyText} Educational only — not SEBI advice.`,
       source: 'Source: DRHP X-Ray',
       followUps: ['Which IPO has the best EV/PAN?', 'Explain OFS vs Fresh Issue', 'Any hype risks today?']
     };
@@ -45,16 +46,22 @@ export function answerLocally(question: string, ipos: IpoEntry[]): LocalAskReply
   // 2. Best EV / strongest setup query
   if (q.includes('ev') || q.includes('best') || q.includes('top') || q.includes('strongest')) {
     const ranked = [...pool]
+      .filter((ipo) => finiteMetric(ipo.ev_per_pan) !== null)
       .map((ipo) => ({ ipo, brain: analyzeIpoBrain(ipo) }))
-      .sort((a, b) => Number(b.ipo.ev_per_pan || 0) - Number(a.ipo.ev_per_pan || 0) || b.brain.score - a.brain.score);
+      .sort((a, b) => Number(b.ipo.ev_per_pan) - Number(a.ipo.ev_per_pan) || b.brain.score - a.brain.score);
     const top = ranked[0];
     if (top) {
       return {
-        answer: `Highest EV/PAN right now: ${top.ipo.name} — EV ₹${Number(top.ipo.ev_per_pan || 0).toLocaleString('en-IN')}, Own Brain ${top.brain.score}/100 (${top.brain.stance}), QIB ${top.ipo.sub_qib ?? 0}x, GMP ${top.ipo.gmp_text || 'N/A'}. Educational only — not SEBI advice.`,
+        answer: `Highest reported EV/PAN in the current feed: ${top.ipo.name} — EV ${formatCurrencyMetric(top.ipo.ev_per_pan)}, Own Brain ${top.brain.score > 0 ? `${top.brain.score}/100` : 'Unavailable'} (${top.brain.stance}), QIB ${formatMetric(top.ipo.sub_qib, 'x')}, GMP ${top.ipo.gmp_text || formatMetric(top.ipo.gmp_pct, '%')}. Educational only — not SEBI advice.`,
         source: 'Source: Live Feed',
         followUps: [`Tell me about ${top.ipo.name}`, 'Summarize active risks', 'Compare QIB vs GMP']
       };
     }
+    return {
+      answer: 'EV/PAN data is unavailable in the current live feed.',
+      source: 'Source: Live Feed',
+      followUps: ['Summarize active risks', 'Compare QIB vs GMP', 'Explain EV/PAN']
+    };
   }
 
   // 3. Risk / hype trap scan
@@ -73,8 +80,13 @@ export function answerLocally(question: string, ipos: IpoEntry[]): LocalAskReply
         followUps: ['Which IPO has the best EV/PAN?', 'What is 100% OFS?', 'What is GMP vs reality?']
       };
     }
+    const hasAssessableMetrics = pool.some((ipo) =>
+      [ipo.sub_qib, ipo.gmp_pct, ipo.fresh_pct, ipo.ofs_pct, ipo.pe_ratio ?? ipo.pe].some((value) => finiteMetric(value) !== null)
+    );
     return {
-      answer: 'No severe hype-vs-QIB traps flagged in the current snapshot. Still inspect Fresh vs. OFS mix, P/E vs. listed peers, and cash-flow quality before applying.',
+      answer: hasAssessableMetrics
+        ? 'No severe hype-vs-QIB traps flagged in the current snapshot. Still inspect Fresh vs. OFS mix, P/E vs. listed peers, and cash-flow quality before applying.'
+        : 'Live metrics are unavailable, so risk signals could not be assessed. Refresh the feed before relying on this check.',
       source: 'Source: Live Feed',
       followUps: ['What makes fundamentals strong?', 'Explain QIB', 'Compare QIB vs GMP']
     };
@@ -82,7 +94,7 @@ export function answerLocally(question: string, ipos: IpoEntry[]): LocalAskReply
 
   // 4. QIB vs GMP comparison
   if (q.includes('qib') && q.includes('gmp') && pool.length > 0) {
-    const rows = pool.slice(0, 3).map((i) => `${i.name}: QIB ${i.sub_qib ?? 0}x vs GMP ${i.gmp_text || 'N/A'}`);
+    const rows = pool.slice(0, 3).map((i) => `${i.name}: QIB ${formatMetric(i.sub_qib, 'x')} vs GMP ${i.gmp_text || formatMetric(i.gmp_pct, '%')}`);
     return {
       answer: `Live QIB vs. GMP check — ${rows.join(' | ')}. Institutional QIB bids reflect deeper due diligence than unofficial grey market premiums.`,
       source: 'Source: Live Feed',

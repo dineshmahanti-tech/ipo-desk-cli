@@ -1,5 +1,6 @@
 import type { DiaryEntry } from './ipoDiaryStore';
 import { summarizeDiary } from './ipoDiaryStore';
+import { APP_ORIGIN } from '../lib/config';
 
 function getPersona(hitRatePct: number, netPnl: number, applied: number): string {
   if (applied === 0) return 'The Disciplined Observer';
@@ -84,7 +85,7 @@ export async function shareOrDownloadWrapped(entries: DiaryEntry[]): Promise<'sh
   ctx.fillStyle = '#f43f5e';
   ctx.fillText('♥', 142, 946);
   ctx.fillStyle = '#f1f5f9';
-  ctx.fillText('IPO  ·  weloveipo.pages.dev', 172, 946);
+  ctx.fillText(`IPO  ·  ${new URL(APP_ORIGIN).host}`, 172, 946);
 
   ctx.fillStyle = '#64748b';
   ctx.font = '600 19px system-ui, sans-serif';
@@ -100,7 +101,7 @@ export async function shareOrDownloadWrapped(entries: DiaryEntry[]): Promise<'sh
         await navigator.share({
           files: [file],
           title: 'My IPO Wrapped — WeLoveIPO',
-          text: `My IPO Wrapped persona: ${persona} (${s.hitRatePct}% hit rate). Track yours: https://weloveipo.pages.dev/tools`
+          text: `My IPO Wrapped persona: ${persona} (${s.hitRatePct}% hit rate). Track yours: ${APP_ORIGIN}/tools`
         });
         return 'shared';
       }

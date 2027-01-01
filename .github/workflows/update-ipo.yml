@@ -35,11 +35,12 @@ jobs:
           FORCE_RUN: ${{ inputs.force_run }}
         run: |
           python - <<'EOF'
-          import os, time
-          from datetime import datetime, timedelta, timezone
+          import os
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
           from src.sync_utils import is_ist_active_sync_window
 
-          ist = timezone(timedelta(hours=5, minutes=30))
+          ist = ZoneInfo("Asia/Kolkata")
           now = datetime.now(ist)
           force = (os.getenv("FORCE_RUN", "").lower() == "true")
           should_run = is_ist_active_sync_window(now_ist=now, force_run=force)

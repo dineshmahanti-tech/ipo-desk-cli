@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 from scripts.desk_ops import dry_run_sync, format_health_report, validate_schemas
 from scripts.guard_checks import (
+    _collect_names,
     run_guards,
     scan_text_for_deprecated_models,
     scan_text_for_secrets,
@@ -30,6 +31,11 @@ def test_secret_and_deprecated_model_scanners():
 def test_repo_passes_all_guards_and_schemas():
     assert run_guards(staged_only=False) == []
     assert validate_schemas() == []
+
+
+def test_hardcoding_guard_collects_names_from_nested_live_data():
+    names = _collect_names({"ipos": [{"name": "Current IPO"}, {"nested": {"name": "Historical IPO"}}]})
+    assert names == ["Current IPO", "Historical IPO"]
 
 
 def test_desk_ops_check_health_output():

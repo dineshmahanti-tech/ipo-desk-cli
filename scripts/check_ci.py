@@ -15,9 +15,12 @@ import shutil
 import subprocess
 import sys
 import urllib.request
+from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
-REPO = "dineshmahanti-tech/ipo-desk-cli"
+ROOT = Path(__file__).resolve().parent.parent
+PUBLIC_URLS = json.loads((ROOT / "config" / "public_urls.json").read_text(encoding="utf-8"))
+REPO = f"{PUBLIC_URLS['github_owner']}/{PUBLIC_URLS['github_repo']}"
 API_BASE = f"https://api.github.com/repos/{REPO}"
 FAIL_STATES = {"failure", "timed_out", "action_required", "startup_failure"}
 

@@ -9,6 +9,8 @@
   import { copyLlmContext } from '../../utils/llmContext';
   import { canSpeak, speakText, stopSpeaking } from '../../utils/speech';
   import { analyzeIpoBrain } from '../../intelligence/ipoBrain';
+  import { finiteMetric } from '../ipoMetrics';
+  import ipoHeuristics from '../ipoPolicy';
 
   let {
     ipo,
@@ -60,9 +62,10 @@
     }
   }
 
-  const scoreVal = $derived(Math.max(0, Math.min(5, Number(ipo.score_num ?? parseNum(ipo.score_out_of_5)))));
+  const scoreMetric = $derived(finiteMetric(ipo.score_num) ?? finiteMetric(parseNum(ipo.score_out_of_5)));
+  const scoreVal = $derived(scoreMetric === null ? null : Math.max(0, Math.min(5, scoreMetric)));
   const circum = 94.25;
-  const offset = $derived((circum * (1 - scoreVal / 5)).toFixed(1));
+  const offset = $derived((circum * (1 - (scoreVal ?? 0) / 5)).toFixed(1));
   const ringStroke = $derived(
     ipo.badge_color === 'green' ? '#10b981' : ipo.badge_color === 'red' ? '#f43f5e' : '#f59e0b'
   );
@@ -78,33 +81,38 @@
     const sl = s.toLowerCase();
     return !s || sl === 'mainboard' || sl === 'sme' || sl === 'general' ? '' : s;
   });
-  const lotMissing = $derived(
-    (ipo.lot_cost_num ?? parseNum(ipo.lot_cost)) <= 0 || String(ipo.lot_cost || '').toUpperCase() === 'TBD'
-  );
+  const lotCostValue = $derived(finiteMetric(ipo.lot_cost_num) ?? finiteMetric(parseNum(ipo.lot_cost)));
+  const lotMissing = $derived(lotCostValue === null || lotCostValue <= 0 || String(ipo.lot_cost || '').toUpperCase() === 'TBD');
   const slotFit = $derived.by(() => {
-    const cost = Number(ipo.lot_cost_num ?? parseNum(ipo.lot_cost));
-    if (cost <= 0) return null;
+    if (lotCostValue === null || lotCostValue <= 0) return null;
+    const cost = lotCostValue;
     if (ipo.is_sme || cost > 30000) return { label: 'SME Heavy', cls: 'bg-purple-500/15 text-purple-800 dark:text-purple-300 border-purple-500/30' };
     return { label: '1-Lot Fit', cls: 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-500/30' };
   });
   const divergencePill = $derived.by(() => {
-    const gmp = Number(ipo.gmp_pct || 0);
-    const qib = Number(ipo.sub_qib || 0);
-    if (gmp >= 15 && qib < 2) {
+    const gmp = finiteMetric(ipo.gmp_pct);
+    const qib = finiteMetric(ipo.sub_qib);
+    if (gmp !== null && qib !== null && gmp >= ipoHeuristics.quick_check.gmp_healthy_pct && qib < ipoHeuristics.xray.qib_weak_x) {
       return { label: 'Hype Risk', cls: 'bg-rose-500/15 text-rose-800 dark:text-rose-300 border-rose-500/30' };
     }
-    if (qib >= 10 && gmp >= 5) {
+    if (qib !== null && gmp !== null && qib >= ipoHeuristics.xray.qib_strong_x && gmp >= ipoHeuristics.brain.gmp_backing_pct) {
       return { label: 'Smart Money', cls: 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-500/30' };
     }
     return null;
   });
 
   const raceQibPct = $derived.by(() => {
-    const q = Math.max(0, Number(ipo.sub_qib || 0));
-    const r = Math.max(0, Number(ipo.sub_retail || 0));
+    const rawQib = finiteMetric(ipo.sub_qib);
+    const rawRetail = finiteMetric(ipo.sub_retail);
+    if (rawQib === null || rawRetail === null) return null;
+    const q = Math.max(0, rawQib);
+    const r = Math.max(0, rawRetail);
     const tot = q + r;
-    return tot > 0 ? Math.max(8, Math.min(92, Math.round((q / tot) * 100))) : 50;
+    return tot > 0 ? Math.max(8, Math.min(92, Math.round((q / tot) * 100))) : null;
   });
+  const qibValue = $derived(finiteMetric(ipo.sub_qib));
+  const retailValue = $derived(finiteMetric(ipo.sub_retail));
+  const evValue = $derived(finiteMetric(ipo.ev_per_pan));
 
   function shareSnapshot(e: MouseEvent) {
     e.stopPropagation();
@@ -181,7 +189,7 @@
             class="transition-all duration-500"
           />
         </svg>
-        <span class="absolute tabular-mono text-[10px] font-extrabold">{scoreVal.toFixed(1)}</span>
+        <span class="absolute tabular-mono text-[10px] font-extrabold">{scoreVal === null ? '—' : scoreVal.toFixed(1)}</span>
       </div>
     </div>
 
@@ -196,27 +204,31 @@
       </div>
       <div class="min-w-0">
         <div class="text-[9px] uppercase tracking-wider text-slate-600 dark:text-slate-300">Sub</div>
-        <div class="tabular-mono text-xs font-bold truncate">{ipo.sub_total || '0x'}</div>
+        <div class="tabular-mono text-xs font-bold truncate">{ipo.sub_total || 'Unavailable'}</div>
       </div>
     </div>
 
     <div class="flex items-center justify-between gap-2 text-[11px] text-slate-600 dark:text-slate-300 tabular-mono mb-2">
       <span class="truncate">{isClosed ? `Allot: ${ipo.allotment_date || 'TBD'}` : ipo.close_date || 'TBD'}</span>
       <span class="truncate">{ipo.retail_odds_label || 'Odds N/A'}</span>
-      <span class="font-bold {(ipo.ev_per_pan ?? 0) > 0 ? 'text-emerald-600 dark:text-emerald-400' : ''}">EV ₹{Number(ipo.ev_per_pan || 0).toLocaleString('en-IN')}</span>
+      <span class="font-bold {evValue !== null && evValue > 0 ? 'text-emerald-600 dark:text-emerald-400' : ''}">EV {evValue === null ? 'Unavailable' : `₹${evValue.toLocaleString('en-IN')}`}</span>
     </div>
 
     {#if !isClosed}
       <div class="mb-2.5 space-y-1">
         <div class="flex justify-between text-[9px] font-bold tabular-mono text-slate-600 dark:text-slate-400">
-          <span class="text-emerald-700 dark:text-emerald-400">QIB {ipo.sub_qib ?? 0}x</span>
+          <span class="text-emerald-700 dark:text-emerald-400">QIB {qibValue === null ? 'Unavailable' : `${qibValue}x`}</span>
           <span>Smart-Money Race</span>
-          <span class="text-amber-700 dark:text-amber-400">Retail {ipo.sub_retail ?? 0}x</span>
+          <span class="text-amber-700 dark:text-amber-400">Retail {retailValue === null ? 'Unavailable' : `${retailValue}x`}</span>
         </div>
-        <div class="h-1.5 rounded-full overflow-hidden flex bg-slate-200 dark:bg-white/10">
-          <div class="bg-emerald-500 h-full transition-all duration-300" style="width:{raceQibPct}%"></div>
-          <div class="bg-amber-400 h-full flex-1"></div>
-        </div>
+        {#if raceQibPct === null}
+          <p class="text-[9px] text-slate-500">Subscription split unavailable.</p>
+        {:else}
+          <div class="h-1.5 rounded-full overflow-hidden flex bg-slate-200 dark:bg-white/10">
+            <div class="bg-emerald-500 h-full transition-all duration-300" style="width:{raceQibPct}%"></div>
+            <div class="bg-amber-400 h-full flex-1"></div>
+          </div>
+        {/if}
         {#if ipo.lifecycle_stage === 'closing_today'}
           <div class="text-[9px] text-amber-700 dark:text-amber-300 font-semibold">Day 3: Smart money typically enters after 2:00 PM IST.</div>
         {/if}

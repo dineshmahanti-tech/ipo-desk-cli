@@ -20,12 +20,16 @@
  *   SUBSCRIBERS (never stores phone numbers in GitHub or public JSON)
  */
 
-const DEFAULT_ORIGIN = "https://weloveipo.pages.dev";
-const LIVE_DATA_URL = "https://raw.githubusercontent.com/dineshmahanti-tech/ipo-desk-cli/main/docs/data.json";
+import publicUrls from "../../config/public_urls.json";
+
+const DEFAULT_ORIGIN = publicUrls.app_origin;
+const LIVE_GITHUB_DOCS_BASE =
+  `https://raw.githubusercontent.com/${publicUrls.github_owner}/${publicUrls.github_repo}/${publicUrls.github_ref}/docs`;
+const LIVE_DATA_URL = `${LIVE_GITHUB_DOCS_BASE}/data.json`;
 
 const ALLOWED_ORIGINS = new Set([
   DEFAULT_ORIGIN,
-  "https://dineshmahanti-tech.github.io",
+  `https://${publicUrls.github_owner}.github.io`,
   "http://localhost:5173",
   "http://127.0.0.1:5173"
 ]);
@@ -67,19 +71,40 @@ function timingSafeEqual(a, b) {
   return diff === 0;
 }
 
-// Fixed annual Indian market holidays (MM-DD, IST) — throttled to 45-min cadence alongside Sundays & overnight.
-const FIXED_IN_HOLIDAYS = new Set(["01-26", "05-01", "08-15", "10-02", "12-25"]);
+function getIstClockParts(date) {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Kolkata",
+    hour: "2-digit",
+    minute: "2-digit",
+    weekday: "short",
+    hourCycle: "h23"
+  }).formatToParts(date);
+  return Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+}
+
+function formatIstTimestamp(date) {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23"
+  }).formatToParts(date);
+  const value = (type) => parts.find((part) => part.type === type)?.value || "";
+  return `${value("year")}-${value("month")}-${value("day")}T${value("hour")}:${value("minute")}:${value("second")}+05:30`;
+}
 
 export default {
   async scheduled(event, env, ctx) {
-    // Enforce exact 45-min cadence on overnight (22:30-08:29 IST), Sundays, and fixed national holidays.
-    const ist = new Date(Date.now() + 5.5 * 3600 * 1000);
-    const istMins = ist.getUTCHours() * 60 + ist.getUTCMinutes();
-    const isSunday = ist.getUTCDay() === 0;
-    const mmdd = `${String(ist.getUTCMonth() + 1).padStart(2, "0")}-${String(ist.getUTCDate()).padStart(2, "0")}`;
-    const isHoliday = FIXED_IN_HOLIDAYS.has(mmdd);
+    // Enforce 45-min cadence overnight and on Sundays; no guessed annual holiday dates.
+    const { hour, minute, weekday } = getIstClockParts(new Date());
+    const istMins = Number(hour) * 60 + Number(minute);
+    const isSunday = weekday === "Sun";
     const isOvernight = istMins >= 22 * 60 + 30 || istMins < 8 * 60 + 30;
-    if ((isOvernight || isSunday || isHoliday) && istMins % 45 !== 0) {
+    if ((isOvernight || isSunday) && istMins % 45 !== 0) {
       return;
     }
     ctx.waitUntil(dispatchWorkflow(env, false));
@@ -154,9 +179,8 @@ export default {
 };
 
 function getAdaptivePollMinutes(date = new Date()) {
-  const istMs = date.getTime() + 5.5 * 3600 * 1000;
-  const ist = new Date(istMs);
-  const mins = ist.getUTCHours() * 60 + ist.getUTCMinutes();
+  const { hour, minute } = getIstClockParts(date);
+  const mins = Number(hour) * 60 + Number(minute);
   if ((mins >= 9 * 60 + 30 && mins <= 10 * 60 + 15) || (mins >= 14 * 60 + 30 && mins <= 17 * 60 + 5)) {
     return 10;
   }
@@ -166,10 +190,10 @@ function getAdaptivePollMinutes(date = new Date()) {
 }
 
 async function dispatchWorkflow(env, forceRun) {
-  const owner = env.GH_OWNER || "dineshmahanti-tech";
-  const repo = env.GH_REPO || "ipo-desk-cli";
-  const workflow = env.GH_WORKFLOW || "update-ipo.yml";
-  const ref = env.GH_REF || "main";
+  const owner = env.GH_OWNER || publicUrls.github_owner;
+  const repo = env.GH_REPO || publicUrls.github_repo;
+  const workflow = env.GH_WORKFLOW || publicUrls.github_workflow;
+  const ref = env.GH_REF || publicUrls.github_ref;
   const token = env.GITHUB_TOKEN || env.GH_PAT;
 
   if (!token) {
@@ -252,34 +276,39 @@ async function handleTelegramWebhook(request, env) {
 }
 
 function buildAskFactPackets(ipos) {
+  const numberOrNull = (value) => {
+    if (value === null || value === undefined || String(value).trim() === "") return null;
+    const parsed = Number(String(value).replace(/,/g, ""));
+    return Number.isFinite(parsed) ? parsed : null;
+  };
   return (Array.isArray(ipos) ? ipos : []).slice(0, 6).map((i) => ({
     name: String(i?.name || ""),
-    lifecycle_stage: String(i?.lifecycle_stage || "open"),
-    board: i?.is_sme ? "SME" : "Mainboard",
+    lifecycle_stage: String(i?.lifecycle_stage || "Unavailable"),
+    board: typeof i?.is_sme === "boolean" ? (i.is_sme ? "SME" : "Mainboard") : "Unavailable",
     verdict: String(i?.verdict || ""),
     score: String(i?.score_out_of_5 || ""),
-    lot_cost_num: Number(i?.lot_cost_num || 0),
-    gmp_pct: Number(i?.gmp_pct || 0),
+    lot_cost_num: numberOrNull(i?.lot_cost_num),
+    gmp_pct: numberOrNull(i?.gmp_pct),
     gmp_text: String(i?.gmp_text || "N/A"),
-    qib: Number(i?.sub_qib || 0),
-    nii: Number(i?.sub_nii || 0),
-    retail: Number(i?.sub_retail || 0),
-    total_sub: String(i?.sub_total || "0x"),
-    fresh_pct: Number(i?.fresh_pct || 0),
-    ofs_pct: Number(i?.ofs_pct || 0),
-    ev_per_pan: Number(i?.ev_per_pan || 0),
+    qib: numberOrNull(i?.sub_qib),
+    nii: numberOrNull(i?.sub_nii),
+    retail: numberOrNull(i?.sub_retail),
+    total_sub: String(i?.sub_total || "Unavailable"),
+    fresh_pct: numberOrNull(i?.fresh_pct),
+    ofs_pct: numberOrNull(i?.ofs_pct),
+    ev_per_pan: numberOrNull(i?.ev_per_pan),
     allotment_date: String(i?.allotment_date || "TBD"),
     listing_date: String(i?.listing_date || "TBD"),
-    consensus: String(i?.community_buzz?.consensus?.verdict || "Mixed")
+    consensus: String(i?.community_buzz?.consensus?.verdict || "Unavailable")
   }));
 }
 
 function verifyNumbersAgainstFacts(text, factPackets, tolerance = 0.25) {
-  const factNums = new Set([0, 5, 20, 100]);
-  const plainNums = new Set([0, 1, 2, 3, 4, 5, 10, 15, 20, 25, 30, 40, 50, 60, 90, 100]);
+  const factNums = new Set();
+  const plainNums = new Set();
   for (const fp of factPackets) {
     for (const k of ["lot_cost_num", "gmp_pct", "qib", "nii", "retail", "fresh_pct", "ofs_pct", "ev_per_pan"]) {
-      const v = Number(fp[k]);
+      const v = fp[k] === null || fp[k] === undefined ? NaN : Number(fp[k]);
       if (Number.isFinite(v)) {
         factNums.add(v);
         plainNums.add(v);
@@ -295,7 +324,7 @@ function verifyNumbersAgainstFacts(text, factPackets, tolerance = 0.25) {
       for (const h of hits) plainNums.add(Number(h));
     }
   }
-  const cleaned = String(text || "").replace(/\b20[2-3]\d\b/g, "").replace(/\b\d{1,2}:\d{2}\b/g, "");
+  const cleaned = String(text || "").replace(/\b\d{1,2}:\d{2}\b/g, "");
   const bad = [];
   const re = /(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*(%|x)?/gi;
   let m;
@@ -451,31 +480,20 @@ async function handleAskCopilot(request, env) {
 async function handleWhyDebate(request, env) {
   const body = await request.json().catch(() => ({}));
   const targetName = String(body?.name || "").trim().toLowerCase();
+  if (!targetName) return jsonResponse({ error: "IPO name is required" }, 400, request);
   const dataUrl = `${LIVE_DATA_URL}?v=${Date.now()}`;
   const data = await fetchWithTimeout(dataUrl, { cf: { cacheTtl: 0 } }, 6000)
     .then((r) => (r.ok ? r.json() : null))
     .catch(() => null);
   const ipos = Array.isArray(data?.ipos) ? data.ipos : [];
-  const ipo = ipos.find((i) => String(i.name || "").toLowerCase().includes(targetName)) || ipos[0];
+  const ipo = ipos.find((i) => String(i.name || "").trim().toLowerCase() === targetName);
   if (!ipo) {
     return jsonResponse({ error: "No matching IPO found" }, 404, request);
   }
-  const memo = ipo.cognitive_analysis || {
-    bull_thesis: [ipo.plain_reason || "Review RHP details before bidding."],
-    bear_thesis: ipo.red_flags && ipo.red_flags.length ? ipo.red_flags.slice(0, 3) : ["Monitor final-day QIB demand."],
-    decision_judge: {
-      verdict: String(ipo.verdict || "").toUpperCase().includes("STRONG") ? "STRONG_APPLY"
-        : String(ipo.verdict || "").toUpperCase().includes("SKIP") ? "SKIP" : "WAIT_FOR_DATA",
-      conviction_pct: 60,
-      reasoning_narrative: ipo.plain_reason || "",
-      what_would_change_my_mind: "Material shift in QIB demand or GMP spread.",
-      missing_evidence: []
-    },
-    lessons_applied: "Grounded in live deterministic WeLoveIPO metrics.",
-    provider_used: "deterministic",
-    generated_at_ist: data?.last_updated_ist || ""
-  };
-  return jsonResponse({ name: ipo.name, cognitive_analysis: memo }, 200, request);
+  if (!ipo.cognitive_analysis) {
+    return jsonResponse({ error: "Cognitive analysis is unavailable for this IPO." }, 503, request);
+  }
+  return jsonResponse({ name: ipo.name, cognitive_analysis: ipo.cognitive_analysis }, 200, request);
 }
 
 const E164_RE = /^\+[1-9]\d{7,14}$/;
@@ -487,13 +505,13 @@ const WELCOME_MSG =
   "• Day-3 closing alerts (2:30–4:00 PM IST)\n" +
   "• QIB & GMP surge alerts\n" +
   "• Allotment Live & Listing-day CDSL TPIN reminders\n\n" +
-  "Live desk: https://weloveipo.pages.dev\n" +
+  `Live desk: ${publicUrls.app_origin}\n` +
   "Reply STOP anytime on WhatsApp to unsubscribe.";
 
 const GOODBYE_MSG =
   "You've been unsubscribed from We❤️IPO WhatsApp Alerts — sorry to see you go! 👋\n\n" +
   "Your number has been removed from our alert list and you won't receive further messages.\n" +
-  "You can re-subscribe anytime at https://weloveipo.pages.dev.";
+  `You can re-subscribe anytime at ${publicUrls.app_origin}.`;
 
 async function sendWhatsappText(env, e164Phone, text) {
   if (!env.WHATSAPP_CLOUD_TOKEN || !env.WHATSAPP_PHONE_NUMBER_ID) {
@@ -543,7 +561,7 @@ async function handleWhatsappSubscribe(request, env, subscribe) {
   if (subscribe) {
     await env.SUBSCRIBERS.put(
       key,
-      JSON.stringify({ active: true, subscribed_at: new Date().toISOString() })
+      JSON.stringify({ active: true, subscribed_at_ist: formatIstTimestamp(new Date()) })
     );
     // Send welcome confirmation once (skip if already subscribed to avoid repeat spam)
     const confirmation_sent = existing ? false : await sendWhatsappText(env, phone, WELCOME_MSG);
@@ -583,7 +601,7 @@ async function handleDataBridge(request, fileName, env) {
       });
     }
   }
-  const upstream = `https://raw.githubusercontent.com/dineshmahanti-tech/ipo-desk-cli/main/docs/${fileName}?v=${Date.now()}`;
+  const upstream = `${LIVE_GITHUB_DOCS_BASE}/${fileName}?v=${Date.now()}`;
   try {
     const resp = await fetchWithTimeout(upstream, { cf: { cacheTtl: 0 } }, 6000);
     if (!resp.ok) return jsonResponse({ ok: false, error: "Upstream unavailable" }, 502, request);

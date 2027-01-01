@@ -63,9 +63,3 @@ sources:
     - https://www.investorgain.com/report/live-ipo-gmp/331/
     - https://ipowatch.in/upcoming-ipo-list/
     - https://www.ipocentral.in/upcoming-ipos/
-  registrars:
-    kfintech: https://kosmic.kfintech.com/ipostatus/
-    mufg: https://in.mpms.mufg.com/Initial_Offer/public-issues.html
-    bigshare: https://www.bigshareonline.com/ipo_allotment.html
-    skyline: https://www.skylinerta.com/ipo.php
-    maashitla: https://maashitla.com/allotment-status/public-issues

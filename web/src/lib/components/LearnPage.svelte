@@ -5,6 +5,7 @@
   import { speechLocale, t, type LangCode } from '../i18n';
   import { canSpeak, speakText, stopSpeaking } from '../../utils/speech';
   import { recordLearnTermViewed } from '../../intelligence/readinessProfile';
+  import ipoHeuristics from '../ipoPolicy';
   import LearnVisuals from './LearnVisuals.svelte';
   import PreOpenSimulator from './PreOpenSimulator.svelte';
 
@@ -28,7 +29,7 @@
   let openId = $state<string | null>('qib');
 
   const CHECKS = [
-    { key: 'qib', label: 'Strong QIB (10x+)' },
+    { key: 'qib', label: `Strong QIB (${ipoHeuristics.quick_check.qib_strong}x+)` },
     { key: 'fresh', label: 'Fresh Issue Majority' },
     { key: 'pe', label: 'Fair P/E vs Peers' },
     { key: 'cash', label: 'Growing Profit / Cash Flow' },
@@ -78,6 +79,9 @@
 </script>
 
 <div class="w-full max-w-4xl mx-auto px-1 sm:px-2 pb-24 lg:pb-10 space-y-5">
+  <p class="rounded-xl border border-sky-500/25 bg-sky-500/10 px-3 py-2 text-[11px] font-semibold text-sky-800 dark:text-sky-200">
+    Learning examples and visuals are illustrative, not live IPO data or investment advice.
+  </p>
   <!-- Header bar -->
   <div class="flex flex-wrap items-center justify-between gap-2">
     <div>

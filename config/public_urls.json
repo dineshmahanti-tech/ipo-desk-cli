@@ -1,0 +1,16 @@
+{
+  "app_origin": "https://weloveipo.pages.dev",
+  "github_owner": "dineshmahanti-tech",
+  "github_repo": "ipo-desk-cli",
+  "github_ref": "main",
+  "github_workflow": "update-ipo.yml",
+  "worker_url": "https://ipo-desk-cron-dispatcher.dineshmahantiworks.workers.dev",
+  "ntfy_topic": "weloveipo-alerts",
+  "registrars": [
+    { "label": "KFinTech", "url": "https://kosmic.kfintech.com/ipostatus/" },
+    { "label": "MUFG / Link Intime", "url": "https://in.mpms.mufg.com/Initial_Offer/public-issues.html" },
+    { "label": "Bigshare", "url": "https://www.bigshareonline.com/ipo_allotment.html" },
+    { "label": "Skyline", "url": "https://www.skylinerta.com/ipo.php" },
+    { "label": "Maashitla", "url": "https://maashitla.com/allotment-status/public-issues" }
+  ]
+}
