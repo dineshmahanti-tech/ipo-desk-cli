@@ -4,6 +4,7 @@
   import { LEARN_CATEGORIES, LEARN_ITEMS, type LearnCategory } from '../../data/ipoLearnData';
   import { speechLocale, t, type LangCode } from '../i18n';
   import { canSpeak, speakText, stopSpeaking } from '../../utils/speech';
+  import { recordLearnTermViewed } from '../../intelligence/readinessProfile';
   import LearnVisuals from './LearnVisuals.svelte';
   import PreOpenSimulator from './PreOpenSimulator.svelte';
 
@@ -162,7 +163,11 @@
       <article id={`learn-${item.id}`} class="glass-panel rounded-2xl overflow-hidden">
         <button
           type="button"
-          onclick={() => (openId = openId === item.id ? null : item.id)}
+          onclick={() => {
+            const next = openId === item.id ? null : item.id;
+            openId = next;
+            if (next) recordLearnTermViewed(next);
+          }}
           class="w-full flex items-center justify-between gap-3 p-4 text-left cursor-pointer"
         >
           <div class="min-w-0">

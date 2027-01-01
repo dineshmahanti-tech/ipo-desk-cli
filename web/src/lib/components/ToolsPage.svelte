@@ -8,6 +8,7 @@
   import { shareOrDownloadWrapped } from '../../utils/wrappedCanvas';
   import { calcLuckStreak, calcOpportunityCost, groupBySector } from '../../utils/ipoAnalytics';
   import { computeBiasMirror } from '../../intelligence/humanMind';
+  import { computeReadinessSummary } from '../../intelligence/readinessProfile';
 
   let {
     ipos = [],
@@ -60,6 +61,8 @@
   const summary = $derived(summarizeDiary(entries));
   const luck = $derived(calcLuckStreak(entries, Math.max(2, retailSub)));
   const biasMirror = $derived(computeBiasMirror(entries));
+  const readiness = $derived(computeReadinessSummary(entries));
+  let showDiag = $state(false);
 
   function addDiaryEntry() {
     const clean = newName.trim();
@@ -374,6 +377,28 @@
         </div>
         <p class="text-[11px] text-slate-700 dark:text-slate-300">{biasMirror.insight}</p>
         <p class="text-[10px] text-slate-600 dark:text-slate-400"><strong>Habit:</strong> {biasMirror.suggestedHabit}</p>
+      </div>
+      <div class="rounded-2xl p-3 bg-slate-100 dark:bg-[#121212] border border-slate-200 dark:border-[#222222] space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[10px] font-black uppercase tracking-wider text-sky-700 dark:text-sky-400">Investor Readiness · {readiness.level}</span>
+          <span class="tabular-mono font-black text-xs">{readiness.score}/100</span>
+        </div>
+        <div class="h-1.5 rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden">
+          <div class="h-full rounded-full bg-sky-500 transition-all duration-300" style="width:{readiness.score}%"></div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-600 dark:text-slate-400">
+          <span>Learned {readiness.learnedCount}/{readiness.totalLearnTerms} terms · Next: <strong class="text-slate-900 dark:text-slate-100">{readiness.nextRecommendedTitle}</strong></span>
+          <button type="button" onclick={() => (showDiag = !showDiag)} class="underline cursor-pointer">
+            {showDiag ? 'Hide Diagnostics' : 'Self-Check Diagnostics'}
+          </button>
+        </div>
+        {#if showDiag}
+          <div class="pt-1.5 border-t border-slate-200 dark:border-[#222222] grid grid-cols-3 gap-2 text-[10px] tabular-mono">
+            <div><span class="text-slate-500">Storage:</span> <strong>{readiness.storage.ok ? 'OK' : 'Blocked'}</strong></div>
+            <div><span class="text-slate-500">Size:</span> <strong>{readiness.storage.usedKb} KB</strong></div>
+            <div><span class="text-slate-500">Live IPOs:</span> <strong>{ipos.length}</strong></div>
+          </div>
+        {/if}
       </div>
       <div class="grid grid-cols-3 gap-2 text-center tabular-mono">
         <div class="rounded-xl p-2.5 bg-slate-100 dark:bg-[#121212] border border-slate-200 dark:border-[#222222]">
