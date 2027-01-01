@@ -23,7 +23,11 @@
     ageLevel === 'stale' ? 'bg-rose-500' : ageLevel === 'warn' ? 'bg-amber-400 animate-pulse' : 'bg-emerald-400 animate-pulse'
   );
   const pillColor = $derived(
-    ageLevel === 'stale' ? 'text-rose-400' : ageLevel === 'warn' ? 'text-amber-400' : 'text-emerald-400'
+    ageLevel === 'stale'
+      ? 'text-rose-600 dark:text-rose-400'
+      : ageLevel === 'warn'
+        ? 'text-amber-700 dark:text-amber-400'
+        : 'text-emerald-700 dark:text-emerald-400'
   );
 </script>
 

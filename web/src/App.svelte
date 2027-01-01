@@ -77,20 +77,20 @@
 
   const kpiCards = $derived([
     { id: 'open', label: 'Open Now', value: String(data?.summary?.open_count ?? '—'), cls: '', align: 'left' },
-    { id: 'closing', label: 'Closing Today', value: String(data?.summary?.closing_today_count ?? '—'), cls: 'text-amber-400', align: 'right' },
-    { id: 'allot', label: 'Allotment Queue', value: String(data?.summary?.allotment_count ?? '—'), cls: 'text-sky-400', align: 'left' },
+    { id: 'closing', label: 'Closing Today', value: String(data?.summary?.closing_today_count ?? '—'), cls: 'text-amber-700 dark:text-amber-400', align: 'right' },
+    { id: 'allot', label: 'Allotment Queue', value: String(data?.summary?.allotment_count ?? '—'), cls: 'text-sky-700 dark:text-sky-400', align: 'left' },
     {
       id: 'hit',
       label: 'Model Hit Rate',
       value: `${analytics?.hit_rate_pct ?? data?.summary?.track_record?.hit_rate_pct ?? 'N/A'}%`,
-      cls: 'text-emerald-400',
+      cls: 'text-emerald-700 dark:text-emerald-400',
       align: 'right'
     },
     {
       id: 'gmpErr',
       label: 'GMP Error',
       value: typeof analytics?.avg_gmp_error_pct === 'number' ? `±${analytics.avg_gmp_error_pct}%` : 'N/A',
-      cls: 'text-amber-400',
+      cls: 'text-amber-700 dark:text-amber-400',
       align: 'left'
     },
     { id: 'mood', label: 'Market Mood', value: data?.market_mood || 'NEUTRAL', cls: 'text-xs truncate', align: 'right' }
@@ -99,6 +99,7 @@
   function toggleTheme() {
     dark = !dark;
     document.documentElement.classList.toggle('dark', dark);
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
     localStorage.setItem('iloveipo_theme', dark ? 'dark' : 'light');
   }
 
@@ -200,6 +201,7 @@
     const savedTheme = localStorage.getItem('iloveipo_theme');
     dark = savedTheme !== 'light';
     document.documentElement.classList.toggle('dark', dark);
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
     try { tracked = JSON.parse(localStorage.getItem('tracked_ipos') || '[]'); } catch { tracked = []; }
     try { compared = JSON.parse(localStorage.getItem('compare_ipos') || '[]'); } catch { compared = []; }
 
@@ -388,7 +390,7 @@
         <div class="space-y-3">
           <div class="flex items-center justify-between">
             <h2 class="text-sm font-extrabold tracking-tight">Recently Closed · Awaiting Allotment</h2>
-            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">{closedIpos.length} closed</span>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/35">{closedIpos.length} closed</span>
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {#each closedIpos as ipo (ipo.name)}
@@ -432,8 +434,8 @@
       {#if closedIpos.length > 0}
         <div class="space-y-2 text-xs">
           {#each closedIpos as ipo (ipo.name)}
-            <div class="rounded-xl p-3 border {eveningBoost ? 'border-amber-400/50 bg-amber-500/10' : 'border-white/10 bg-white/[0.03]'} flex flex-wrap items-center justify-between gap-2">
-              <div><strong>{ipo.name}</strong> · <span class="text-slate-400">{ipo.registrar || 'Registrar TBD'} · Allot {ipo.allotment_date || 'TBD'}</span></div>
+        <div class="rounded-xl p-3 border {eveningBoost ? 'border-amber-400/50 bg-amber-500/10' : 'border-slate-200 dark:border-white/10 bg-slate-100/70 dark:bg-white/[0.03]'} flex flex-wrap items-center justify-between gap-2">
+              <div><strong>{ipo.name}</strong> · <span class="text-slate-600 dark:text-slate-400">{ipo.registrar || 'Registrar TBD'} · Allot {ipo.allotment_date || 'TBD'}</span></div>
               <button type="button" onclick={() => (selectedIpo = ipo)} class="px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 font-bold cursor-pointer">Open Links</button>
             </div>
           {/each}
@@ -441,7 +443,7 @@
       {/if}
       <div class="flex flex-wrap gap-2 text-xs">
         {#each REGISTRARS as r}
-          <a href={r.url} target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-white/5 border border-white/10 font-bold hover:border-emerald-400">
+          <a href={r.url} target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 font-bold hover:border-emerald-400">
             {r.label} ↗
           </a>
         {/each}
@@ -534,23 +536,23 @@
   {/if}
   </main>
 
-  <footer class="mt-8 pt-4 border-t border-white/[0.06] text-[11px] text-slate-400 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+  <footer class="mt-8 pt-4 border-t border-slate-200 dark:border-white/[0.06] text-[11px] text-slate-600 dark:text-slate-400 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
     <p><strong>Disclaimer:</strong> Educational &amp; research tool only — not SEBI-registered investment advice. GMP is unofficial and indicative.</p>
     <div class="flex flex-wrap items-center gap-3 shrink-0 font-semibold">
-      <button type="button" onclick={() => (infoModal = 'methodology')} class="hover:text-emerald-400 underline cursor-pointer">Methodology</button>
-      <button type="button" onclick={() => (infoModal = 'privacy')} class="hover:text-emerald-400 underline cursor-pointer">Privacy</button>
+      <button type="button" onclick={() => (infoModal = 'methodology')} class="hover:text-emerald-600 dark:hover:text-emerald-400 underline cursor-pointer">Methodology</button>
+      <button type="button" onclick={() => (infoModal = 'privacy')} class="hover:text-emerald-600 dark:hover:text-emerald-400 underline cursor-pointer">Privacy</button>
     </div>
   </footer>
 </div>
 
 <!-- Mobile Bottom Navigation -->
-<nav aria-label="Mobile navigation" class="lg:hidden fixed bottom-0 inset-x-0 z-30 glass-panel chrome-blur border-t border-white/[0.08] flex items-center justify-around py-2 text-[10px] font-bold">
-  <button type="button" onclick={() => (tab = 'live')} class="flex flex-col items-center gap-0.5 {tab === 'live' ? 'text-emerald-400' : 'text-slate-400'}"><Flame class="w-4 h-4" />Live</button>
-  <button type="button" onclick={() => (tab = 'upcoming')} class="flex flex-col items-center gap-0.5 {tab === 'upcoming' ? 'text-emerald-400' : 'text-slate-400'}"><Calendar class="w-4 h-4" />Soon</button>
-  <button type="button" onclick={() => (tab = 'allot')} class="flex flex-col items-center gap-0.5 {tab === 'allot' ? 'text-emerald-400' : 'text-slate-400'}"><Activity class="w-4 h-4" />Allot</button>
-  <button type="button" onclick={() => (tab = 'track')} class="flex flex-col items-center gap-0.5 {tab === 'track' ? 'text-emerald-400' : 'text-slate-400'}"><BarChart3 class="w-4 h-4" />Proof</button>
-  <button type="button" onclick={() => (tab = 'compare')} class="flex flex-col items-center gap-0.5 {tab === 'compare' ? 'text-emerald-400' : 'text-slate-400'}"><GitCompareArrows class="w-4 h-4" />Cmp</button>
-  <button type="button" onclick={() => (tab = 'apps')} class="flex flex-col items-center gap-0.5 {tab === 'apps' ? 'text-emerald-400' : 'text-slate-400'}"><Bookmark class="w-4 h-4" />Saved</button>
+<nav aria-label="Mobile navigation" class="lg:hidden fixed bottom-0 inset-x-0 z-30 glass-panel chrome-blur border-t border-slate-200 dark:border-white/[0.08] flex items-center justify-around py-2 text-[10px] font-bold">
+  <button type="button" onclick={() => (tab = 'live')} class="flex flex-col items-center gap-0.5 {tab === 'live' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-400'}"><Flame class="w-4 h-4" />Live</button>
+  <button type="button" onclick={() => (tab = 'upcoming')} class="flex flex-col items-center gap-0.5 {tab === 'upcoming' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-400'}"><Calendar class="w-4 h-4" />Soon</button>
+  <button type="button" onclick={() => (tab = 'allot')} class="flex flex-col items-center gap-0.5 {tab === 'allot' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-400'}"><Activity class="w-4 h-4" />Allot</button>
+  <button type="button" onclick={() => (tab = 'track')} class="flex flex-col items-center gap-0.5 {tab === 'track' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-400'}"><BarChart3 class="w-4 h-4" />Proof</button>
+  <button type="button" onclick={() => (tab = 'compare')} class="flex flex-col items-center gap-0.5 {tab === 'compare' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-400'}"><GitCompareArrows class="w-4 h-4" />Cmp</button>
+  <button type="button" onclick={() => (tab = 'apps')} class="flex flex-col items-center gap-0.5 {tab === 'apps' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-400'}"><Bookmark class="w-4 h-4" />Saved</button>
 </nav>
 
 <IpoDrawer ipo={selectedIpo} updatedIst={data?.last_updated_ist || ''} onClose={() => (selectedIpo = null)} />
@@ -598,19 +600,19 @@
           <span class="text-[10px] text-slate-400">Reply <strong>STOP</strong> on WhatsApp anytime to unsubscribe.</span>
         </div>
         {#if waStatus}
-          <p class="text-[11px] {waStatus.ok ? 'text-emerald-300' : 'text-rose-300'}">{waStatus.text}</p>
+          <p class="text-[11px] {waStatus.ok ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}">{waStatus.text}</p>
         {/if}
       </div>
 
       <div class="p-3.5 rounded-2xl bg-slate-100 dark:bg-white/[0.04] border border-slate-200 dark:border-white/10 space-y-2.5">
         <div class="font-bold text-slate-900 dark:text-slate-200">2-Step Free Push (ntfy App)</div>
         <p>1. Install the free <strong>ntfy</strong> app on Android or iOS.</p>
-        <p>2. Subscribe to topic <code class="px-1.5 py-0.5 rounded bg-black/30 font-mono text-emerald-300">{NTFY_TOPIC}</code>:</p>
+        <p>2. Subscribe to topic <code class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-black/30 font-mono text-emerald-700 dark:text-emerald-300">{NTFY_TOPIC}</code>:</p>
         <div class="flex flex-wrap gap-2 pt-1">
           <button
             type="button"
             onclick={copyNtfyTopic}
-            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 font-bold cursor-pointer"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/20 border border-slate-300 dark:border-white/15 font-bold cursor-pointer"
           >
             <Copy class="w-3.5 h-3.5" /> {copiedTopic ? 'Copied!' : 'Copy Topic'}
           </button>
@@ -640,20 +642,20 @@
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         <div class="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 space-y-1">
-          <div class="font-bold text-emerald-300">1. Multi-Source Live Feeds</div>
-          <p class="text-slate-300 leading-relaxed">Subscriptions, grey market quotes, and IPO calendars are cross-checked across multiple public trackers in IST (Asia/Kolkata) every 10 minutes during market hours.</p>
+          <div class="font-bold text-emerald-800 dark:text-emerald-300">1. Multi-Source Live Feeds</div>
+          <p class="text-slate-700 dark:text-slate-300 leading-relaxed">Subscriptions, grey market quotes, and IPO calendars are cross-checked across multiple public trackers in IST (Asia/Kolkata) every 10 minutes during market hours.</p>
         </div>
         <div class="p-3 rounded-2xl bg-sky-500/10 border border-sky-500/20 space-y-1">
-          <div class="font-bold text-sky-300">2. Immutable Math First</div>
-          <p class="text-slate-300 leading-relaxed">Lot cost, break-even price, allotment odds, net gain after DP/STCG charges, and EV/PAN are calculated deterministically — AI never alters any number.</p>
+          <div class="font-bold text-sky-800 dark:text-sky-300">2. Immutable Math First</div>
+          <p class="text-slate-700 dark:text-slate-300 leading-relaxed">Lot cost, break-even price, allotment odds, net gain after DP/STCG charges, and EV/PAN are calculated deterministically — AI never alters any number.</p>
         </div>
         <div class="p-3 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 space-y-1">
-          <div class="font-bold text-indigo-300">3. Bull / Bear / Judge Check</div>
-          <p class="text-slate-300 leading-relaxed">Every active IPO gets balanced upside and risk points with contradiction alerts (e.g., high GMP vs. weak QIB) and stage-aware EN/TE/HI summaries.</p>
+          <div class="font-bold text-indigo-800 dark:text-indigo-300">3. Bull / Bear / Judge Check</div>
+          <p class="text-slate-700 dark:text-slate-300 leading-relaxed">Every active IPO gets balanced upside and risk points with contradiction alerts (e.g., high GMP vs. weak QIB) and stage-aware EN/TE/HI summaries.</p>
         </div>
         <div class="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/20 space-y-1">
-          <div class="font-bold text-amber-300">4. Public Review Consensus</div>
-          <p class="text-slate-300 leading-relaxed">We blend brokerage notes, YouTube IPO reviews, and Reddit retail chatter into a weighted Bullish / Neutral / Bearish split.</p>
+          <div class="font-bold text-amber-800 dark:text-amber-300">4. Public Review Consensus</div>
+          <p class="text-slate-700 dark:text-slate-300 leading-relaxed">We blend brokerage notes, YouTube IPO reviews, and Reddit retail chatter into a weighted Bullish / Neutral / Bearish split.</p>
         </div>
       </div>
       <div class="p-3 rounded-2xl bg-slate-100 dark:bg-white/[0.04] border border-slate-200 dark:border-white/10 text-[11px] text-slate-700 dark:text-slate-300 leading-relaxed">

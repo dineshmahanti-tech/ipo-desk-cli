@@ -1,8 +1,29 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+:root {
+  color-scheme: light;
+  --bg-page: #f4f6f9;
+  --bg-card: #ffffff;
+  --bg-surface: #eef2f6;
+  --text-primary: #0f172a;
+  --text-muted: #475569;
+  --border-subtle: #e2e8f0;
+}
+
+html.dark {
+  color-scheme: dark;
+  --bg-page: #07090d;
+  --bg-card: rgba(14, 18, 26, 0.94);
+  --bg-surface: rgba(255, 255, 255, 0.04);
+  --text-primary: #f1f5f9;
+  --text-muted: #94a3b8;
+  --border-subtle: rgba(255, 255, 255, 0.075);
 }
 
 @layer base {
@@ -10,6 +31,8 @@
     overflow-x: clip;
     width: 100%;
     max-width: 100%;
+    background-color: var(--bg-page);
+    color: var(--text-primary);
   }
   button, a {
     touch-action: manipulation;
@@ -19,25 +42,26 @@
     background:
       radial-gradient(960px 460px at 50% -130px, rgba(16, 185, 129, 0.14), transparent 70%),
       radial-gradient(700px 320px at 88% 8%, rgba(99, 102, 241, 0.08), transparent 65%),
-      #07090d;
-    color: #f1f5f9;
+      var(--bg-page);
   }
   html:not(.dark) body {
     background:
       radial-gradient(900px 380px at 50% -140px, rgba(16, 185, 129, 0.10), transparent 70%),
-      #f4f6f9;
-    color: #0f172a;
+      var(--bg-page);
   }
 }
 
 /* Card surface WITHOUT stacked backdrop-filter blur (keeps mobile GPUs at 60fps). */
 .glass-panel {
-  background: rgba(255, 255, 255, 0.96);
-  border: 1px solid rgba(15, 23, 42, 0.08);
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -20px rgba(15, 23, 42, 0.18);
 }
 .dark .glass-panel {
-  background: rgba(14, 18, 26, 0.94);
-  border: 1px solid rgba(255, 255, 255, 0.075);
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 8px 24px -18px rgba(0, 0, 0, 0.8);
 }
 

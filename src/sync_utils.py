@@ -12,8 +12,8 @@ def is_ist_active_sync_window(
     """
     Return True when the pipeline should execute:
       - Always True when `force_run=True`
-      - Weekdays (Mon-Fri): 08:45-17:45 IST (market + bidding + UPI cutoff)
-        and 19:00-22:00 IST (allotment release window)
+      - Weekdays (Mon-Fri): 08:30-17:50 IST (pre-open morning wake-up + market + bidding + UPI cutoff)
+        and 18:00-22:30 IST (allotment release window)
     """
     if force_run:
         return True
@@ -21,7 +21,7 @@ def is_ist_active_sync_window(
     if now.weekday() >= 5:
         return False
     cur_m = now.hour * 60 + now.minute
-    in_market = (8 * 60 + 45) <= cur_m <= (17 * 60 + 45)
+    in_market = (8 * 60 + 30) <= cur_m <= (17 * 60 + 50)
     in_allotment = (18 * 60) <= cur_m <= (22 * 60 + 30)
     return in_market or in_allotment
 

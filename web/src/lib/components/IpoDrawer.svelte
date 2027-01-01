@@ -210,10 +210,10 @@
           <div class="bg-emerald-500 h-full" style="width:{ipo.fresh_pct ?? 0}%"></div>
           <div class="bg-rose-500 h-full" style="width:{ipo.ofs_pct ?? 0}%"></div>
         </div>
-        <div class="flex justify-between tabular-mono text-[11px] text-slate-400">
-          <span>QIB: <strong class="text-slate-200">{ipo.sub_qib ?? 0}x</strong></span>
-          <span>NII: <strong class="text-slate-200">{ipo.sub_nii ?? 0}x</strong></span>
-          <span>Retail: <strong class="text-slate-200">{ipo.sub_retail ?? 0}x</strong></span>
+        <div class="flex justify-between tabular-mono text-[11px] text-slate-600 dark:text-slate-400">
+          <span>QIB: <strong class="text-slate-900 dark:text-slate-200">{ipo.sub_qib ?? 0}x</strong></span>
+          <span>NII: <strong class="text-slate-900 dark:text-slate-200">{ipo.sub_nii ?? 0}x</strong></span>
+          <span>Retail: <strong class="text-slate-900 dark:text-slate-200">{ipo.sub_retail ?? 0}x</strong></span>
         </div>
       </div>
 
@@ -245,7 +245,7 @@
             </div>
           </div>
           <div class="flex flex-wrap items-center gap-2 text-[11px]">
-            <span class="px-2 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/25">
+            <span class="px-2 py-1 rounded-lg bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30">
               <strong>Flip Trigger:</strong> {cognitiveMemo.decision_judge.what_would_change_my_mind}
             </span>
           </div>
@@ -278,7 +278,7 @@
               <div class="bg-amber-400 h-full" style="width:{ipo.community_buzz.consensus.neutral_pct}%"></div>
               <div class="bg-rose-500 h-full" style="width:{ipo.community_buzz.consensus.bearish_pct}%"></div>
             </div>
-            <p class="text-[11px] text-slate-300">{ipo.community_buzz.consensus.summary}</p>
+            <p class="text-[11px] text-slate-700 dark:text-slate-300">{ipo.community_buzz.consensus.summary}</p>
           {/if}
           {#if (ipo.community_buzz.bullish || []).length}
             <p><span class="text-emerald-400 font-bold">Bullish:</span> {ipo.community_buzz.bullish?.join(' · ')}</p>
@@ -311,9 +311,9 @@
       {#if ipo.lifecycle_stage === 'allotment_pending' || ipo.lifecycle_stage === 'allotment_out'}
         <div class="bg-slate-100/70 dark:bg-amber-500/[0.06] rounded-2xl p-3.5 border border-amber-500/25 text-xs space-y-2">
           <div class="flex items-center justify-between gap-2">
-            <div class="font-bold text-amber-300">Allotment &amp; Listing-Day Exit Compass</div>
+            <div class="font-bold text-amber-800 dark:text-amber-300">Allotment &amp; Listing-Day Exit Compass</div>
             {#if ipo.max_day1_move}
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-500/20 text-amber-200 border border-amber-400/30">{ipo.max_day1_move}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-500/20 text-amber-900 dark:text-amber-200 border border-amber-400/35">{ipo.max_day1_move}</span>
             {/if}
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] text-slate-800 dark:text-slate-200">
@@ -330,17 +330,17 @@
       {/if}
 
       <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-200/70 dark:border-white/[0.06] text-xs">
-        <button type="button" onclick={() => downloadIpoIcs(ipo)} class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-500/30 font-bold cursor-pointer">
+        <button type="button" onclick={() => downloadIpoIcs(ipo)} class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/35 font-bold cursor-pointer">
           <Calendar class="w-3.5 h-3.5" /> Add to Calendar
         </button>
-        <button type="button" onclick={copyFiveLine} class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-teal-500/20 text-teal-300 border border-teal-500/30 font-bold cursor-pointer">
+        <button type="button" onclick={copyFiveLine} class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-teal-500/15 text-teal-800 dark:text-teal-300 border border-teal-500/35 font-bold cursor-pointer">
           <Copy class="w-3.5 h-3.5" /> {copied5 ? 'Copied!' : 'Copy 5-Line Summary'}
         </button>
-        <button type="button" onclick={saveCard} class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-violet-500/20 text-violet-300 border border-violet-500/30 font-bold cursor-pointer">
+        <button type="button" onclick={saveCard} class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-violet-500/15 text-violet-800 dark:text-violet-300 border border-violet-500/35 font-bold cursor-pointer">
           <Download class="w-3.5 h-3.5" /> Save PNG Card
         </button>
         {#each REGISTRARS as r}
-          <a href={r.url} target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl border font-bold {isRegistrarMatch(r.label) ? 'bg-amber-400 text-slate-950 border-amber-400' : 'bg-white/5 border-white/10 hover:border-emerald-400'}">
+          <a href={r.url} target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl border font-bold {isRegistrarMatch(r.label) ? 'bg-amber-400 text-slate-950 border-amber-400' : 'bg-slate-100 dark:bg-white/5 border-slate-200 dark:border-white/10 hover:border-emerald-400'}">
             {r.label}{isRegistrarMatch(r.label) ? ' ★' : ''} <ExternalLink class="w-3 h-3" />
           </a>
         {/each}

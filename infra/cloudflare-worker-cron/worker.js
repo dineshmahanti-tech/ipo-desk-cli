@@ -149,8 +149,8 @@ function getAdaptivePollMinutes(date = new Date()) {
   if ((mins >= 9 * 60 + 30 && mins <= 10 * 60 + 15) || (mins >= 14 * 60 + 30 && mins <= 17 * 60 + 5)) {
     return 10;
   }
-  if (mins >= 8 * 60 + 45 && mins <= 17 * 60 + 45) return 30;
-  if (mins >= 18 * 60 && mins <= 22 * 60) return 15;
+  if (mins >= 8 * 60 + 30 && mins <= 17 * 60 + 50) return 30;
+  if (mins >= 18 * 60 && mins <= 22 * 60 + 30) return 15;
   return null;
 }
 

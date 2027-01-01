@@ -29,10 +29,10 @@
   );
   const badgeClass = $derived(
     ipo.badge_color === 'green'
-      ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+      ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30'
       : ipo.badge_color === 'red'
-        ? 'bg-rose-500/15 text-rose-400 border-rose-500/30'
-        : 'bg-amber-500/15 text-amber-400 border-amber-500/30'
+        ? 'bg-rose-500/15 text-rose-700 dark:text-rose-400 border-rose-500/30'
+        : 'bg-amber-500/15 text-amber-800 dark:text-amber-400 border-amber-500/35'
   );
   const cleanSector = $derived.by(() => {
     const s = String(ipo.sector || '').trim();
@@ -50,10 +50,10 @@
   onclick={() => onOpen(ipo)}
   class="glass-panel cv-auto rounded-2xl p-4 sm:p-5 flex flex-col justify-between cursor-pointer relative transition-transform duration-150 hover:-translate-y-0.5 hover:border-emerald-400/40 min-w-0"
 >
-  <button
+      <button
     type="button"
     onclick={(e) => { e.stopPropagation(); onToggleTrack(ipo.name); }}
-    class="absolute top-3.5 right-3.5 p-1 rounded-lg hover:bg-white/10 transition cursor-pointer"
+    class="absolute top-3.5 right-3.5 p-1 rounded-lg hover:bg-slate-200/70 dark:hover:bg-white/10 transition cursor-pointer"
     title="Track IPO"
   >
     <Star class="w-4 h-4 {isTracked ? 'fill-amber-400 text-amber-400' : 'text-slate-400'}" />
@@ -74,12 +74,12 @@
         </span>
       {/if}
       {#if ipo.is_late_surge}
-        <span class="inline-flex items-center gap-1 text-[10px] font-black uppercase px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">
+        <span class="inline-flex items-center gap-1 text-[10px] font-black uppercase px-2 py-0.5 rounded bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/35">
           <Zap class="w-3 h-3" /> Late Surge
         </span>
       {/if}
       {#if isClosed}
-        <span class="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-slate-500/15 text-slate-400 border border-slate-500/25">Closed</span>
+        <span class="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-slate-200/80 dark:bg-slate-500/15 text-slate-700 dark:text-slate-300 border border-slate-300/80 dark:border-slate-500/25">Closed</span>
       {/if}
     </div>
 
@@ -118,7 +118,7 @@
       </div>
       <div class="min-w-0">
         <div class="text-[9px] uppercase tracking-wider text-slate-600 dark:text-slate-300">GMP</div>
-        <div class="tabular-mono text-xs font-bold text-emerald-500 truncate">{ipo.gmp_text || 'N/A'}</div>
+        <div class="tabular-mono text-xs font-bold text-emerald-700 dark:text-emerald-400 truncate">{ipo.gmp_text || 'N/A'}</div>
       </div>
       <div class="min-w-0">
         <div class="text-[9px] uppercase tracking-wider text-slate-600 dark:text-slate-300">Sub</div>
@@ -134,7 +134,7 @@
   </div>
 
   <div class="pt-2.5 border-t border-slate-200/70 dark:border-white/[0.06] flex items-center justify-between gap-2 text-xs">
-    <span class="inline-flex items-center gap-1 font-bold text-emerald-500 text-[11px]">
+    <span class="inline-flex items-center gap-1 font-bold text-emerald-700 dark:text-emerald-400 text-[11px]">
       {lotMissing ? 'Lot/Price Unavailable' : 'Deep Dive'}
       <ArrowRight class="w-3.5 h-3.5" />
     </span>

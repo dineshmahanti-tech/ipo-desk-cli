@@ -147,7 +147,7 @@
   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
     <div>
       <h2 class="text-sm sm:text-base font-extrabold tracking-tight">Velocity Chart</h2>
-      <p class="text-[11px] text-slate-400">Default: Open &amp; Awaiting-Listing IPOs only. Toggle Log when SME outliers spike.</p>
+      <p class="text-[11px] text-slate-600 dark:text-slate-400">Default: Open &amp; Awaiting-Listing IPOs only. Toggle Log when SME outliers spike.</p>
     </div>
 
     <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
@@ -187,7 +187,7 @@
 
   <div class="relative w-full h-72">
     {#if loadingChart}
-      <div class="absolute inset-0 rounded-xl bg-white/[0.03] animate-pulse flex items-center justify-center text-xs text-slate-400">
+      <div class="absolute inset-0 rounded-xl bg-slate-100 dark:bg-white/[0.03] animate-pulse flex items-center justify-center text-xs text-slate-600 dark:text-slate-400">
         Loading chart...
       </div>
     {/if}

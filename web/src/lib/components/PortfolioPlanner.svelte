@@ -182,7 +182,7 @@
     </div>
 
     {#if collisionWarning}
-      <div class="rounded-xl px-3 py-2 bg-amber-500/10 border border-amber-500/30 text-amber-300 text-[11px] flex items-center gap-2">
+      <div class="rounded-xl px-3 py-2 bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-300 text-[11px] flex items-center gap-2">
         <AlertTriangle class="w-4 h-4 shrink-0" />
         <span>{collisionWarning}</span>
       </div>
@@ -202,7 +202,7 @@
               <button
                 type="button"
                 onclick={() => addApp(ipo)}
-                class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold cursor-pointer"
+                class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/30 text-[10px] font-bold cursor-pointer"
               >
                 <Plus class="w-3 h-3" /> Log
               </button>
