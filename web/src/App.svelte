@@ -156,6 +156,13 @@
 
   const ageInfo = $derived(formatAgeIst(data?.last_updated_ist, nowMs));
   const cacheAgeLabel = $derived(formatAgeMs(freshness.fetchedAt, nowMs));
+  const reasoningSnapshotStatus = $derived(
+    data?.fetch_status === 'failed'
+      ? 'offline'
+      : data?.fetch_status === 'partial'
+        ? 'partial'
+        : freshness.status
+  );
   const schemaWarn = $derived(data ? validateSchemaVersion(data) : null);
   const eveningBoost = $derived(isEveningAllotmentIst());
 
@@ -639,6 +646,9 @@
             <IpoCard
               {ipo}
               {lang}
+              snapshotUpdatedIst={data?.last_updated_ist || ''}
+              snapshotStatus={reasoningSnapshotStatus}
+              snapshotNowMs={nowMs}
               isTracked={tracked.includes(ipo.name)}
               isCompared={compared.includes(ipo.name)}
               onOpen={(x) => (selectedIpo = x)}
@@ -666,6 +676,9 @@
               <IpoCard
                 {ipo}
                 {lang}
+                snapshotUpdatedIst={data?.last_updated_ist || ''}
+                snapshotStatus={reasoningSnapshotStatus}
+                snapshotNowMs={nowMs}
                 isClosed={true}
                 isTracked={tracked.includes(ipo.name)}
                 isCompared={compared.includes(ipo.name)}
@@ -690,7 +703,15 @@
       {:else}
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {#each upcomingIpos as ipo (ipo.name)}
-            <IpoCard {ipo} onOpen={(x) => (selectedIpo = x)} onToggleTrack={toggleTrack} onToggleCompare={toggleCompare} />
+            <IpoCard
+              {ipo}
+              snapshotUpdatedIst={data?.last_updated_ist || ''}
+              snapshotStatus={reasoningSnapshotStatus}
+              snapshotNowMs={nowMs}
+              onOpen={(x) => (selectedIpo = x)}
+              onToggleTrack={toggleTrack}
+              onToggleCompare={toggleCompare}
+            />
           {/each}
         </div>
       {/if}
@@ -820,8 +841,22 @@
 </nav>
 
 <IpoDrawer ipo={selectedIpo} updatedIst={data?.last_updated_ist || ''} onClose={() => (selectedIpo = null)} />
-<QuickCheckModal ipo={quickCheckIpo} {lang} onClose={() => (quickCheckIpo = null)} />
-<AskCopilot ipos={data?.ipos || []} {lang} />
+<QuickCheckModal
+  ipo={quickCheckIpo}
+  allIpos={data?.ipos || []}
+  snapshotUpdatedIst={data?.last_updated_ist || ''}
+  snapshotStatus={reasoningSnapshotStatus}
+  snapshotNowMs={nowMs}
+  {lang}
+  onClose={() => (quickCheckIpo = null)}
+/>
+<AskCopilot
+  ipos={data?.ipos || []}
+  snapshotUpdatedIst={data?.last_updated_ist || ''}
+  snapshotStatus={reasoningSnapshotStatus}
+  snapshotNowMs={nowMs}
+  {lang}
+/>
 <CommandPalette
   open={paletteOpen}
   {lang}

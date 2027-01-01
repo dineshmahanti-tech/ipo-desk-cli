@@ -1,6 +1,7 @@
 import type { IpoEntry } from '../lib/types';
 import { finiteMetric } from '../lib/ipoMetrics';
 import ipoHeuristics from '../lib/ipoPolicy';
+import { formatAgeIst } from '../lib/api';
 
 export type QuickGoal = 'listing' | 'hold';
 export type QuickRisk = 'safe' | 'balanced' | 'aggressive';
@@ -10,6 +11,9 @@ export interface QuickCheckInput {
   goal: QuickGoal;
   risk: QuickRisk;
   capital: QuickCapital;
+  snapshotUpdatedIst?: string;
+  snapshotStatus?: string;
+  snapshotNowMs?: number;
 }
 
 export interface QuickCheckResult {
@@ -74,6 +78,23 @@ export function evaluateQuickCheck(ipo: IpoEntry, input: QuickCheckInput): Quick
       badge: 'INSUFFICIENT DATA',
       tone: 'amber',
       headline: 'Live IPO metrics are unavailable. Check the source status before making a decision.',
+      bullets
+    };
+  }
+
+  const age = formatAgeIst(input.snapshotUpdatedIst, input.snapshotNowMs);
+  if (
+    age.level !== 'fresh' ||
+    input.snapshotStatus === 'cached' ||
+    input.snapshotStatus === 'partial' ||
+    input.snapshotStatus === 'offline' ||
+    input.snapshotStatus === 'failed'
+  ) {
+    bullets.push(`Feed freshness is ${input.snapshotStatus === 'offline' || input.snapshotStatus === 'failed' ? 'offline' : age.label}; verify a fresh timestamp before acting.`);
+    return {
+      badge: 'FRESHNESS CHECK',
+      tone: 'amber',
+      headline: 'Strong conclusions are blocked until the live feed is fresh and timestamped.',
       bullets
     };
   }

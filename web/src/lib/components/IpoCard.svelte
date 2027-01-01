@@ -9,12 +9,16 @@
   import { copyLlmContext } from '../../utils/llmContext';
   import { canSpeak, speakText, stopSpeaking } from '../../utils/speech';
   import { analyzeIpoBrain } from '../../intelligence/ipoBrain';
+  import type { ReasoningEffort } from '../../intelligence/ipoBrain';
   import { finiteMetric } from '../ipoMetrics';
   import ipoHeuristics from '../ipoPolicy';
 
   let {
     ipo,
     lang = 'en',
+    snapshotUpdatedIst = '',
+    snapshotStatus = 'offline',
+    snapshotNowMs = Date.now(),
     isClosed = false,
     isTracked = false,
     isCompared = false,
@@ -26,6 +30,9 @@
   }: {
     ipo: IpoEntry;
     lang?: LangCode;
+    snapshotUpdatedIst?: string;
+    snapshotStatus?: string;
+    snapshotNowMs?: number;
     isClosed?: boolean;
     isTracked?: boolean;
     isCompared?: boolean;
@@ -39,8 +46,9 @@
   let showXray = $state(false);
   let speaking = $state(false);
   let llmCopied = $state(false);
+  let reasoningEffort = $state<ReasoningEffort>('balanced');
   const xray = $derived(buildXray(ipo));
-  const brain = $derived(analyzeIpoBrain(ipo));
+  const brain = $derived(analyzeIpoBrain(ipo, { reasoningEffort, snapshotUpdatedIst, snapshotStatus, nowMs: snapshotNowMs }));
   const lockin = $derived(ipo.lifecycle_stage === 'listed' ? getAnchorLockinBadge(ipo.listing_date) : null);
 
   function toggleListen(e: MouseEvent) {
@@ -56,7 +64,7 @@
 
   async function onCopyLlm(e: MouseEvent) {
     e.stopPropagation();
-    if (await copyLlmContext(ipo)) {
+    if (await copyLlmContext(ipo, { snapshotUpdatedIst, snapshotStatus, nowMs: snapshotNowMs })) {
       llmCopied = true;
       setTimeout(() => (llmCopied = false), 1800);
     }
@@ -67,10 +75,14 @@
   const circum = 94.25;
   const offset = $derived((circum * (1 - (scoreVal ?? 0) / 5)).toFixed(1));
   const ringStroke = $derived(
-    ipo.badge_color === 'green' ? '#10b981' : ipo.badge_color === 'red' ? '#f43f5e' : '#f59e0b'
+    brain.freshness !== 'fresh'
+      ? '#f59e0b'
+      : ipo.badge_color === 'green' ? '#10b981' : ipo.badge_color === 'red' ? '#f43f5e' : '#f59e0b'
   );
   const badgeClass = $derived(
-    ipo.badge_color === 'green'
+    brain.freshness !== 'fresh'
+      ? 'bg-amber-500/15 text-amber-800 dark:text-amber-400 border-amber-500/35'
+      : ipo.badge_color === 'green'
       ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30'
       : ipo.badge_color === 'red'
         ? 'bg-rose-500/15 text-rose-700 dark:text-rose-400 border-rose-500/30'
@@ -169,7 +181,7 @@
       <div class="min-w-0">
         <h3 class="text-[15px] font-extrabold tracking-tight truncate">{ipo.name}</h3>
         <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-black uppercase border {badgeClass}">
-          {ipo.verdict}
+          {brain.freshness === 'fresh' ? ipo.verdict : `Feed ${brain.freshness} · verify before relying`}
         </span>
       </div>
 
@@ -264,7 +276,7 @@
           <div><strong class="text-emerald-700 dark:text-emerald-400">{t(lang, 'xray_good')}:</strong> {xray.good}</div>
           <div><strong class="text-rose-700 dark:text-rose-400">{t(lang, 'xray_catch')}:</strong> {xray.catchLine}</div>
           <div class="pt-1 border-t border-slate-200 dark:border-[#222222] flex items-center justify-between gap-2 text-[9.5px]">
-            <span class="font-bold text-slate-600 dark:text-slate-400">Own Brain: <strong class="tabular-mono text-slate-900 dark:text-slate-100">{brain.score}/100</strong> ({brain.confidence})</span>
+            <span class="font-bold text-slate-600 dark:text-slate-400">Own Brain: <strong class="tabular-mono text-slate-900 dark:text-slate-100">{brain.confidencePct > 0 ? `${brain.score}/100` : 'Unavailable'}</strong> ({brain.confidencePct}% evidence)</span>
             <span class="font-black {brain.tone === 'green' ? 'text-emerald-600 dark:text-emerald-400' : brain.tone === 'red' ? 'text-rose-600 dark:text-rose-400' : 'text-amber-700 dark:text-amber-400'}">{brain.stance}</span>
           </div>
           {#if brain.anomalies.length > 0}
@@ -272,6 +284,36 @@
               • {brain.anomalies[0].label}: {brain.anomalies[0].detail}
             </div>
           {/if}
+          <details class="rounded-lg border border-slate-200 dark:border-[#222222] bg-white/70 dark:bg-black p-2">
+            <summary class="cursor-pointer font-bold text-slate-700 dark:text-slate-200">
+              Thinking Trace · {reasoningEffort} · score range {brain.uncertaintyBand.low}–{brain.uncertaintyBand.high}
+            </summary>
+            <div class="mt-2 space-y-2">
+              <div class="flex flex-wrap gap-1" aria-label="Reasoning effort">
+                {#each [['fast', 'Fast'], ['balanced', 'Balanced'], ['deep', 'Deep']] as [mode, label] (mode)}
+                  <button
+                    type="button"
+                    onclick={(e) => { e.stopPropagation(); reasoningEffort = mode as ReasoningEffort; }}
+                    aria-pressed={reasoningEffort === mode}
+                    class="px-2 py-1 rounded-md border text-[9px] font-bold cursor-pointer {reasoningEffort === mode
+                      ? 'bg-emerald-500 text-black border-emerald-500'
+                      : 'bg-slate-100 dark:bg-[#121212] border-slate-200 dark:border-[#222222]'}"
+                  >
+                    {label}
+                  </button>
+                {/each}
+              </div>
+              {#each brain.trace as step (step.stage)}
+                <div class="border-l-2 border-emerald-500/50 pl-2">
+                  <strong>{step.title}:</strong> {step.detail}
+                </div>
+              {/each}
+              <div><strong>Fields used:</strong> {brain.fieldsUsed.length ? brain.fieldsUsed.join(', ') : 'Unavailable'}</div>
+              <div><strong>Unavailable:</strong> {brain.fieldsMissing.length ? brain.fieldsMissing.join(', ') : 'None reported'}</div>
+              <div><strong>Feed:</strong> {snapshotUpdatedIst || 'timestamp Unavailable'} · {brain.freshness}</div>
+              <p class="text-slate-600 dark:text-slate-400">Evidence confidence reflects field coverage and feed freshness; it is not a probability of IPO returns. Educational framework only — not SEBI investment advice.</p>
+            </div>
+          </details>
           <div class="flex items-center gap-1.5 pt-1">
             {#if canSpeak()}
               <button

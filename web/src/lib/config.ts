@@ -26,4 +26,8 @@ export function getRefreshWorkerUrl(): string {
   return String(import.meta.env.VITE_REFRESH_WORKER_URL || DEFAULT_WORKER_URL).replace(/\/+$/, '');
 }
 
+export function getAskWorkerUrl(): string {
+  return String(import.meta.env.VITE_ASK_WORKER_URL || import.meta.env.VITE_REFRESH_WORKER_URL || '').trim().replace(/\/+$/, '');
+}
+
 export const REGISTRARS = publicUrls.registrars;

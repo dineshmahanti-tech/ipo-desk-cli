@@ -2,6 +2,8 @@ name = "ipo-desk-cron-dispatcher"
 main = "worker.js"
 compatibility_date = "2025-01-01"
 
+# Optional model aliases are deployment variables: WORKERS_AI_MODEL, GEMINI_MODEL, and GROQ_MODEL.
+# Provider calls stay disabled unless both the provider and its alias are configured.
 [ai]
 binding = "AI"
 

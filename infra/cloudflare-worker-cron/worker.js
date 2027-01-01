@@ -56,6 +56,34 @@ function jsonResponse(body, status = 200, request = null, extraHeaders = {}) {
   });
 }
 
+function askResponse(payload, request, stream) {
+  if (!stream) return jsonResponse(payload, 200, request);
+  const cors = corsHeadersFor(request);
+  const answerChars = Array.from(String(payload.answer || ""));
+  const chunks = [];
+  for (let i = 0; i < answerChars.length; i += 32) {
+    chunks.push(answerChars.slice(i, i + 32).join(""));
+  }
+  const encoder = new TextEncoder();
+  const body = new ReadableStream({
+    start(controller) {
+      controller.enqueue(encoder.encode(`data: ${JSON.stringify({ verified: payload.verified === true, streaming: true })}\n\n`));
+      for (const token of chunks) {
+        controller.enqueue(encoder.encode(`data: ${JSON.stringify({ token })}\n\n`));
+      }
+      controller.enqueue(encoder.encode(`data: ${JSON.stringify({ ...payload, done: true })}\n\n`));
+      controller.close();
+    }
+  });
+  return new Response(body, {
+    headers: {
+      "Content-Type": "text/event-stream; charset=utf-8",
+      "Cache-Control": "no-store",
+      ...cors
+    }
+  });
+}
+
 async function fetchWithTimeout(url, options = {}, timeoutMs = 8000) {
   return fetch(url, { ...options, signal: AbortSignal.timeout(timeoutMs) });
 }
@@ -296,6 +324,7 @@ function buildAskFactPackets(ipos) {
     total_sub: String(i?.sub_total || "Unavailable"),
     fresh_pct: numberOrNull(i?.fresh_pct),
     ofs_pct: numberOrNull(i?.ofs_pct),
+    pe_ratio: numberOrNull(i?.pe_ratio ?? i?.pe),
     ev_per_pan: numberOrNull(i?.ev_per_pan),
     allotment_date: String(i?.allotment_date || "TBD"),
     listing_date: String(i?.listing_date || "TBD"),
@@ -307,7 +336,7 @@ function verifyNumbersAgainstFacts(text, factPackets, tolerance = 0.25) {
   const factNums = new Set();
   const plainNums = new Set();
   for (const fp of factPackets) {
-    for (const k of ["lot_cost_num", "gmp_pct", "qib", "nii", "retail", "fresh_pct", "ofs_pct", "ev_per_pan"]) {
+    for (const k of ["lot_cost_num", "gmp_pct", "qib", "nii", "retail", "fresh_pct", "ofs_pct", "pe_ratio", "ev_per_pan"]) {
       const v = fp[k] === null || fp[k] === undefined ? NaN : Number(fp[k]);
       if (Number.isFinite(v)) {
         factNums.add(v);
@@ -346,29 +375,39 @@ function verifyNumbersAgainstFacts(text, factPackets, tolerance = 0.25) {
 
 function buildDeterministicAskAnswer(question, factPackets) {
   if (!factPackets.length) {
-    return "No active IPOs are available in the live snapshot right now. Check back during IST market hours. (Not SEBI advice.)";
+    return "Not available in the current live snapshot. (Educational framework only — not SEBI investment advice.)";
   }
   const q = String(question || "").toLowerCase();
   if (q.includes("ev") || q.includes("best") || q.includes("top")) {
-    const sorted = [...factPackets].sort((a, b) => b.ev_per_pan - a.ev_per_pan);
+    const sorted = factPackets
+      .filter((packet) => packet.ev_per_pan !== null)
+      .sort((a, b) => b.ev_per_pan - a.ev_per_pan);
     const top = sorted[0];
-    return `${top.name} (${top.board}) leads with EV ₹${top.ev_per_pan.toLocaleString("en-IN")}/PAN, QIB ${top.qib}x, GMP ${top.gmp_text}, and verdict ${top.verdict}. Check risks before bidding. (Not SEBI advice.)`;
+    if (!top) return "EV/PAN is Unavailable in the current snapshot. (Educational framework only — not SEBI investment advice.)";
+    const display = (value, suffix = "") => value === null ? "Unavailable" : `${value}${suffix}`;
+    return `${top.name} (${top.board}) has the highest reported EV/PAN at ₹${top.ev_per_pan.toLocaleString("en-IN")}; QIB ${display(top.qib, "x")}, GMP ${top.gmp_text}. Verify issue-specific risks. (Educational framework only — not SEBI investment advice.)`;
   }
   if (q.includes("risk") || q.includes("skip") || q.includes("bear")) {
+    const display = (value, suffix = "") => value === null ? "Unavailable" : `${value}${suffix}`;
     return factPackets
       .slice(0, 3)
-      .map((f) => `${f.name}: QIB ${f.qib}x, GMP ${f.gmp_pct}%, OFS ${f.ofs_pct}% (${f.verdict})`)
-      .join(" | ") + ". Watch low QIB and high OFS traps. (Not SEBI advice.)";
+      .map((f) => `${f.name}: QIB ${display(f.qib, "x")}, GMP ${display(f.gmp_pct, "%")}, OFS ${display(f.ofs_pct, "%")} (${f.verdict || "Unavailable"})`)
+      .join(" | ") + ". (Educational framework only — not SEBI investment advice.)";
   }
+  const display = (value, suffix = "") => value === null ? "Unavailable" : `${value}${suffix}`;
   return factPackets
     .slice(0, 3)
-    .map((f) => `${f.name} [${f.board}]: ${f.verdict}, QIB ${f.qib}x, GMP ${f.gmp_text}, EV ₹${f.ev_per_pan.toLocaleString("en-IN")}`)
-    .join(" · ") + ". (Not SEBI advice.)";
+    .map((f) => `${f.name} [${f.board}]: ${f.verdict || "Unavailable"}, QIB ${display(f.qib, "x")}, GMP ${f.gmp_text}, EV/PAN ${f.ev_per_pan === null ? "Unavailable" : `₹${f.ev_per_pan.toLocaleString("en-IN")}`}`)
+    .join(" · ") + ". (Educational framework only — not SEBI investment advice.)";
 }
 
 async function handleAskCopilot(request, env) {
   const body = await request.json().catch(() => ({}));
   const question = String(body?.question || "").trim().slice(0, 300);
+  const reasoningEffort = ["low", "medium", "high"].includes(body?.reasoning_effort)
+    ? body.reasoning_effort
+    : "medium";
+  const stream = body?.stream === true;
   if (!question) {
     return jsonResponse({ error: "Missing question" }, 400, request);
   }
@@ -376,28 +415,43 @@ async function handleAskCopilot(request, env) {
   const data = await fetchWithTimeout(dataUrl, { cf: { cacheTtl: 0 } }, 6000)
     .then((r) => (r.ok ? r.json() : null))
     .catch(() => null);
+  if (!data || !Array.isArray(data.ipos)) {
+    return jsonResponse({ error: "Live IPO snapshot unavailable" }, 502, request);
+  }
   const factPackets = buildAskFactPackets(data?.ipos || []);
   const updatedIst = String(data?.last_updated_ist || "");
-  const sysPrompt = "Concise Indian IPO copilot (<=3 sentences). Use ONLY exact numbers from the provided Fact Packet JSON. Never invent metrics. Not SEBI advice.";
+  const evidenceFields = [];
+  const lowerQuestion = question.toLowerCase();
+  if (lowerQuestion.includes("qib")) evidenceFields.push("sub_qib");
+  if (lowerQuestion.includes("nii")) evidenceFields.push("sub_nii");
+  if (lowerQuestion.includes("retail")) evidenceFields.push("sub_retail");
+  if (lowerQuestion.includes("gmp")) evidenceFields.push("gmp_pct");
+  if (lowerQuestion.includes("fresh")) evidenceFields.push("fresh_pct");
+  if (lowerQuestion.includes("ofs")) evidenceFields.push("ofs_pct");
+  if (/\b(ev|ev\/pan|enterprise value)\b/.test(lowerQuestion)) evidenceFields.push("ev_per_pan");
+  if (/\b(p\/e|pe|valuation)\b/.test(lowerQuestion)) evidenceFields.push("pe_ratio");
+  if (!evidenceFields.length) evidenceFields.push("IPO snapshot");
+  const sysPrompt = `Concise Indian IPO copilot (<=3 sentences). Use ONLY exact numbers from the provided Fact Packet JSON. Mark missing values Unavailable; never invent metrics. Use ${reasoningEffort} reasoning effort. Educational framework only — not SEBI investment advice.`;
   const userPrompt = `FactPacket: ${JSON.stringify(factPackets)}\n\nQuestion: ${question}`;
 
   const providers = [];
-  if (env.AI) {
+  if (env.AI && env.WORKERS_AI_MODEL) {
     providers.push({
-      name: "workers-ai",
+      name: `workers-ai:${env.WORKERS_AI_MODEL}`,
       run: async () => {
-        const out = await env.AI.run("@cf/meta/llama-3.1-8b-instruct", {
+        const out = await env.AI.run(env.WORKERS_AI_MODEL, {
           messages: [
             { role: "system", content: sysPrompt },
             { role: "user", content: userPrompt }
-          ]
+          ],
+          reasoning_effort: reasoningEffort
         });
         return String(out?.response || "").trim();
       }
     });
   }
-  if (env.GEMINI_API_KEY) {
-    const model = env.GEMINI_MODEL || "gemini-3.1-flash-lite";
+  if (env.GEMINI_API_KEY && env.GEMINI_MODEL) {
+    const model = env.GEMINI_MODEL;
     providers.push({
       name: `gemini:${model}`,
       run: async () => {
@@ -406,7 +460,8 @@ async function handleAskCopilot(request, env) {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            contents: [{ role: "user", parts: [{ text: `${sysPrompt}\n\n${userPrompt}` }] }]
+            contents: [{ role: "user", parts: [{ text: `${sysPrompt}\n\n${userPrompt}` }] }],
+            generationConfig: { thinkingConfig: { thinkingLevel: reasoningEffort.toUpperCase() } }
           })
         }, 10000);
         if (!r.ok) throw new Error(`gemini_${r.status}`);
@@ -415,9 +470,9 @@ async function handleAskCopilot(request, env) {
       }
     });
   }
-  if (env.GROQ_API_KEY) {
+  if (env.GROQ_API_KEY && env.GROQ_MODEL) {
     providers.push({
-      name: "groq:llama-3.3-70b-versatile",
+      name: `groq:${env.GROQ_MODEL}`,
       run: async () => {
         const r = await fetchWithTimeout("https://api.groq.com/openai/v1/chat/completions", {
           method: "POST",
@@ -426,12 +481,13 @@ async function handleAskCopilot(request, env) {
             "Authorization": `Bearer ${env.GROQ_API_KEY}`
           },
           body: JSON.stringify({
-            model: "llama-3.3-70b-versatile",
+            model: env.GROQ_MODEL,
             messages: [
               { role: "system", content: sysPrompt },
               { role: "user", content: userPrompt }
             ],
-            max_tokens: 220
+            max_tokens: 220,
+            reasoning_effort: reasoningEffort
           })
         }, 10000);
         if (!r.ok) throw new Error(`groq_${r.status}`);
@@ -449,11 +505,14 @@ async function handleAskCopilot(request, env) {
       if (!candidate) continue;
       const bad = verifyNumbersAgainstFacts(candidate, factPackets);
       if (bad.length === 0) {
-        return jsonResponse(
-          { answer: candidate, updated_ist: updatedIst, provider: p.name, verified: true, unverified_tokens: [] },
-          200,
-          request
-        );
+        return askResponse({
+          answer: candidate,
+          updated_ist: updatedIst,
+          provider: p.name,
+          verified: true,
+          evidence_fields: evidenceFields,
+          unverified_tokens: []
+        }, request, stream);
       }
       lastBadTokens = bad.slice(0, 6);
       fallbackReason = "numeric_verification_failed";
@@ -463,18 +522,15 @@ async function handleAskCopilot(request, env) {
   }
 
   const deterministic = buildDeterministicAskAnswer(question, factPackets);
-  return jsonResponse(
-    {
-      answer: deterministic,
-      updated_ist: updatedIst,
-      provider: "deterministic",
-      verified: true,
-      fallback_reason: fallbackReason,
-      unverified_tokens: lastBadTokens
-    },
-    200,
-    request
-  );
+  return askResponse({
+    answer: deterministic,
+    updated_ist: updatedIst,
+    provider: "deterministic",
+    verified: true,
+    evidence_fields: evidenceFields,
+    fallback_reason: fallbackReason,
+    unverified_tokens: lastBadTokens
+  }, request, stream);
 }
 
 async function handleWhyDebate(request, env) {

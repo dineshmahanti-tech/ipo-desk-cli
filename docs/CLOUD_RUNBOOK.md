@@ -25,6 +25,8 @@ WeLoveIPO runs 100% autonomously on **GitHub Actions + Cloudflare Workers + Clou
 ## 4. Secrets to Confirm in Dashboards (Never Commit)
 - **GitHub Actions Secrets:** `GEMINI_API_KEY`, `GROQ_API_KEY`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` (optional: `OPENROUTER_API_KEY`, `NTFY_TOPIC`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `WHATSAPP_RELAY_URL`, `TRIGGER_SECRET`).
 - **Cloudflare Worker Secrets (`npx wrangler secret put <NAME>`):** `GITHUB_TOKEN` (fine-grained PAT: `Actions: Read & write` on `ipo-desk-cli`), plus optional `TRIGGER_SECRET`, `WHATSAPP_CLOUD_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `GEMINI_API_KEY`, `GROQ_API_KEY`.
+- **Optional Worker model aliases (deployment variables, not secrets):** `WORKERS_AI_MODEL`, `GEMINI_MODEL`, and `GROQ_MODEL`. Configure an alias only for an enabled provider; unconfigured providers leave the client-side local answer available.
+- **Optional Ask proxy URL (Cloudflare Pages build variable, not a secret):** `VITE_ASK_WORKER_URL` (or the existing `VITE_REFRESH_WORKER_URL`). If neither is set, Ask stays client-side and uses the local evidence engine.
 
 ## 5. 3-Step Post-Deploy Smoke Check (`https://weloveipo.pages.dev`)
 1. **Freshness & Status:** Confirm header timestamp pill updates and `https://ipo-desk-cron-dispatcher.dineshmahantiworks.workers.dev/status` returns `{"ok":true,...}`.

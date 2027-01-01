@@ -404,10 +404,11 @@
         </div>
         <p class="text-[11px] text-slate-700 dark:text-slate-300">{biasMirror.insight}</p>
         <p class="text-[10px] text-slate-600 dark:text-slate-400"><strong>Habit:</strong> {biasMirror.suggestedHabit}</p>
+        <p class="text-[9px] text-slate-500 dark:text-slate-400">{biasMirror.disclaimer}</p>
       </div>
       <div class="rounded-2xl p-3 bg-slate-100 dark:bg-[#121212] border border-slate-200 dark:border-[#222222] space-y-2">
         <div class="flex items-center justify-between gap-2">
-          <span class="text-[10px] font-black uppercase tracking-wider text-sky-700 dark:text-sky-400">Investor Readiness · {readiness.level}</span>
+          <span class="text-[10px] font-black uppercase tracking-wider text-sky-700 dark:text-sky-400">Investor Readiness · {readiness.experienceLevel} ({readiness.level})</span>
           <span class="tabular-mono font-black text-xs">{readiness.score}/100</span>
         </div>
         <div class="h-1.5 rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden">

@@ -3,8 +3,21 @@
   import { t, type LangCode } from '../i18n';
   import type { IpoEntry } from '../types';
   import { askWithEdgeBridge } from '../../intelligence/llmBridge';
+  import type { ReasoningEffort } from '../../intelligence/ipoBrain';
 
-  let { ipos = [], lang = 'en' }: { ipos?: IpoEntry[]; lang?: LangCode } = $props();
+  let {
+    ipos = [],
+    snapshotUpdatedIst = '',
+    snapshotStatus = 'offline',
+    snapshotNowMs = Date.now(),
+    lang = 'en'
+  }: {
+    ipos?: IpoEntry[];
+    snapshotUpdatedIst?: string;
+    snapshotStatus?: string;
+    snapshotNowMs?: number;
+    lang?: LangCode;
+  } = $props();
 
   let open = $state(false);
   let question = $state('');
@@ -12,7 +25,10 @@
   let answer = $state('');
   let updatedIst = $state('');
   let answerSource = $state('');
+  let askError = $state('');
   let followUps = $state<string[]>([]);
+  let selectedEffort = $state<'auto' | ReasoningEffort>('auto');
+  let allowOnline = $state(false);
 
   const PRESETS = [
     'Which IPO has the best EV/PAN right now?',
@@ -26,15 +42,28 @@
     question = text;
     busy = true;
     answer = '';
+    updatedIst = '';
+    answerSource = '';
+    askError = '';
     followUps = [];
     try {
-      const reply = await askWithEdgeBridge(text, ipos);
+      const reply = await askWithEdgeBridge(text, ipos, {
+        snapshotUpdatedIst,
+        snapshotStatus,
+        nowMs: snapshotNowMs,
+        allowEdge: allowOnline,
+        ...(selectedEffort === 'auto' ? {} : { reasoningEffort: selectedEffort }),
+        onToken: (partial) => { answer = partial; }
+      });
       answer = reply.answer;
       updatedIst = reply.updatedIst;
       answerSource = reply.mode === 'edge' && reply.source === 'Verified live AI answer'
         ? t(lang, 'ask_live_badge')
         : reply.source;
       followUps = reply.followUps;
+    } catch (error) {
+      console.error('Ask Copilot request failed:', error);
+      askError = 'This lookup could not be completed. Please try again.';
     } finally {
       busy = false;
     }
@@ -63,7 +92,7 @@
         <MessageSquare class="w-4 h-4 text-emerald-400" />
         <h3 class="text-base font-extrabold">{t(lang, 'ask_title')}</h3>
       </div>
-      <p class="text-[11px] text-slate-700 dark:text-slate-300">Answers stay grounded in live IPO metrics with instant offline fallback. Educational only — not SEBI advice.</p>
+      <p class="text-[11px] text-slate-700 dark:text-slate-300">Answers use the loaded feed and local learning data. Educational framework only — not SEBI investment advice.</p>
 
       <div class="flex flex-wrap gap-1.5">
         {#each PRESETS as p (p)}
@@ -96,9 +125,24 @@
           <Send class="w-3.5 h-3.5" />
         </button>
       </form>
+      <label class="flex items-center justify-between gap-2 text-[10px] text-slate-600 dark:text-slate-400">
+        <span>Reasoning effort</span>
+        <select bind:value={selectedEffort} class="max-w-36 px-2 py-1 rounded-lg bg-white dark:bg-black border border-slate-300 dark:border-white/15 text-slate-900 dark:text-slate-100">
+          <option value="auto">Auto by question</option>
+          <option value="fast">Fast</option>
+          <option value="balanced">Balanced</option>
+          <option value="deep">Deep</option>
+        </select>
+      </label>
+      <label class="flex items-start gap-2 text-[10px] text-slate-600 dark:text-slate-400">
+        <input type="checkbox" bind:checked={allowOnline} class="mt-0.5 accent-emerald-500" />
+        <span>Optional online AI for factual lookups; your Diary and readiness profile stay on this device.</span>
+      </label>
 
       {#if busy}
-        <div class="p-3 rounded-xl bg-slate-100 dark:bg-white/[0.04] text-slate-700 dark:text-slate-300 animate-pulse">Thinking against live Fact Packet...</div>
+        <div class="p-3 rounded-xl bg-slate-100 dark:bg-white/[0.04] text-slate-700 dark:text-slate-300 animate-pulse">
+          {#if answer}{answer}{:else}Checking the current snapshot…{/if}
+        </div>
       {:else if answer}
         <div class="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 space-y-2 leading-relaxed text-slate-900 dark:text-slate-100">
           <p>{answer}</p>
@@ -121,6 +165,9 @@
             </div>
           {/if}
         </div>
+      {/if}
+      {#if askError}
+        <p role="alert" class="text-[11px] text-rose-700 dark:text-rose-300">{askError}</p>
       {/if}
     </div>
   </div>

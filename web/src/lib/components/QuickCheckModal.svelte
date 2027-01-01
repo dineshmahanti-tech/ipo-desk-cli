@@ -8,7 +8,23 @@
   import { detectIpoBias } from '../../intelligence/humanMind';
   import { recordQuickCheckOpened } from '../../intelligence/readinessProfile';
 
-  let { ipo, lang = 'en', onClose }: { ipo: IpoEntry | null; lang?: LangCode; onClose: () => void } = $props();
+  let {
+    ipo,
+    allIpos = [],
+    snapshotUpdatedIst = '',
+    snapshotStatus = 'offline',
+    snapshotNowMs = Date.now(),
+    lang = 'en',
+    onClose
+  }: {
+    ipo: IpoEntry | null;
+    allIpos?: IpoEntry[];
+    snapshotUpdatedIst?: string;
+    snapshotStatus?: string;
+    snapshotNowMs?: number;
+    lang?: LangCode;
+    onClose: () => void;
+  } = $props();
 
   let goal = $state<QuickGoal>('listing');
   let risk = $state<QuickRisk>('balanced');
@@ -20,7 +36,9 @@
   let lastRecordedIpoName = $state<string | null>(null);
 
   const fomo = $derived(ipo ? detectFomoHype(ipo) : { hyped: false, reason: '' });
-  const biasNudge = $derived(ipo ? detectIpoBias(ipo, risk) : null);
+  const biasNudge = $derived(ipo
+    ? detectIpoBias(ipo, risk, { snapshotUpdatedIst, snapshotStatus, ipos: allIpos, nowMs: snapshotNowMs })
+    : null);
   const bingoWin = $derived(checkBingoWin(bingo));
   $effect(() => {
     if (!ipo) {
@@ -45,7 +63,9 @@
     coolSec = 0;
   });
 
-  const result = $derived(ipo ? evaluateQuickCheck(ipo, { goal, risk, capital }) : null);
+  const result = $derived(ipo
+    ? evaluateQuickCheck(ipo, { goal, risk, capital, snapshotUpdatedIst, snapshotStatus, snapshotNowMs })
+    : null);
   const badgeCls = $derived(
     result?.tone === 'green'
       ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/35'
@@ -117,6 +137,11 @@
             {#each result.bullets as b (b)}<li>{b}</li>{/each}
           </ul>
         </div>
+        {#if biasNudge && (biasNudge.severity !== 'low' || biasNudge.warnings.length > 0)}
+          <div class="rounded-xl p-3 bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-900 dark:text-amber-200">
+            <strong>{biasNudge.bias}:</strong> {biasNudge.message}
+          </div>
+        {/if}
       {/if}
 
       <div class="space-y-2">
@@ -151,7 +176,7 @@
         {/if}
       </div>
 
-      <p class="text-[10px] text-center text-slate-600 dark:text-slate-400">{t(lang, 'qc_disclaimer')}</p>
+      <p class="text-[10px] text-center text-slate-600 dark:text-slate-400">Educational framework only — not SEBI investment advice.</p>
     </div>
   </div>
 {/if}
