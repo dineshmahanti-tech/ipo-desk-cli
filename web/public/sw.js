@@ -31,19 +31,21 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
-  // Live JSON feeds: strictly network-first with `cache: "no-store"`
+  // Live JSON feeds: strictly network-first with `cache: "no-store"`.
+  // Strip `?v=<timestamp>` for the cache key so offline fallback matches the latest snapshot without bloating cache storage.
   if (url.pathname.endsWith('.json')) {
+    const cacheKey = `${url.origin}${url.pathname}`;
     event.respondWith(
       fetch(req, { cache: 'no-store' })
         .then((res) => {
           if (res.ok) {
             const copy = res.clone();
-            caches.open(DATA_CACHE).then((c) => c.put(req, copy).catch(() => {}));
+            caches.open(DATA_CACHE).then((c) => c.put(cacheKey, copy).catch(() => {}));
           }
           return res;
         })
         .catch(async () => {
-          const cached = await caches.match(req);
+          const cached = await caches.match(cacheKey);
           if (!cached) {
             return new Response(JSON.stringify({ error: 'offline' }), {
               status: 503,
