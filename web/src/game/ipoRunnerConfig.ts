@@ -119,6 +119,80 @@ export interface EntityDef {
 export const STARTING_CAPITAL = 15000;
 export const STORAGE_KEY = 'weloveipo_runner_v2';
 
+export interface LevelDef {
+  level: number;
+  minDistance: number;
+  name: string;
+  tagline: string;
+  maxItemsPerWave: number;
+  greenIds: EntityId[];
+  redIds: EntityId[];
+  allowPowerups: boolean;
+  allowBarriers: boolean;
+  allowMacro: boolean;
+  speedBonus: number;
+  spawnFactor: number;
+}
+
+export const LEVELS: LevelDef[] = [
+  {
+    level: 1,
+    minDistance: 0,
+    name: 'Day 1 Basics',
+    tagline: 'Spot QIB vs Hype GMP',
+    maxItemsPerWave: 1,
+    greenIds: ['strong_qib', 'fresh_capex', 'steady_retail'],
+    redIds: ['low_qib', 'hype_gmp'],
+    allowPowerups: false,
+    allowBarriers: false,
+    allowMacro: false,
+    speedBonus: 0,
+    spawnFactor: 1.38
+  },
+  {
+    level: 2,
+    minDistance: 260,
+    name: 'Anchor & Trust',
+    tagline: 'Locks, DRHP & OFS exits',
+    maxItemsPerWave: 2,
+    greenIds: ['strong_qib', 'fresh_capex', 'anchor_lockin', 'clean_drhp', 'promoter_hold', 'debt_free'],
+    redIds: ['low_qib', 'hype_gmp', 'ofs_100', 'no_anchor'],
+    allowPowerups: true,
+    allowBarriers: false,
+    allowMacro: false,
+    speedBonus: 0.04,
+    spawnFactor: 1.18
+  },
+  {
+    level: 3,
+    minDistance: 620,
+    name: 'Market Cycles',
+    tagline: 'Barriers, P/E & Debt traps',
+    maxItemsPerWave: 2,
+    greenIds: ['strong_qib', 'fresh_capex', 'anchor_lockin', 'clean_drhp', 'fair_pe', 'growing_margins', 'dii_support', 'customer_trust'],
+    redIds: ['low_qib', 'hype_gmp', 'ofs_100', 'overpriced_pe', 'heavy_debt', 'related_party', 'influencer_pump'],
+    allowPowerups: true,
+    allowBarriers: true,
+    allowMacro: true,
+    speedBonus: 0.09,
+    spawnFactor: 1.0
+  },
+  {
+    level: 4,
+    minDistance: 1100,
+    name: 'Anchor Desk',
+    tagline: 'Full deck & fast discipline',
+    maxItemsPerWave: 2,
+    greenIds: ['strong_qib', 'anchor_lockin', 'dii_support', 'clean_drhp', 'fresh_capex', 'debt_free', 'promoter_hold', 'fair_pe', 'growing_margins', 'sector_tailwind', 'steady_retail', 'customer_trust'],
+    redIds: ['low_qib', 'no_anchor', 'ofs_100', 'heavy_debt', 'related_party', 'pre_ipo_jump', 'hype_gmp', 'influencer_pump', 'blind_retail', 'overpriced_pe', 'tiny_float'],
+    allowPowerups: true,
+    allowBarriers: true,
+    allowMacro: true,
+    speedBonus: 0.14,
+    spawnFactor: 0.88
+  }
+];
+
 export const GREEN_SIGNALS: EntityDef[] = [
   { id: 'strong_qib', kind: 'green', label: 'Strong QIB (50x+)', short: 'QIB 50x+', hint: 'Big money', cashDelta: 4500, toast: 'SMART MONEY', lesson: 'High QIB demand means institutions checked the RHP and committed real capital.' },
   { id: 'anchor_lockin', kind: 'green', label: 'Anchor Lock-In', short: 'Anchor Lock', hint: '30-90d hold', cashDelta: 3000, toast: 'LOCKED', lesson: 'Anchor investors cannot sell for 30–90 days, cushioning listing-day supply.' },

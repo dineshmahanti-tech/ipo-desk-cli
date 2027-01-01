@@ -1,17 +1,18 @@
 import {
   ALLOTMENT_BARRIER,
+  ALL_DEFS,
   COMPOUND_ORBS,
-  GREEN_SIGNALS,
+  LEVELS,
   MACRO_EVENTS,
   MILESTONE_GATES,
   MODE_CONFIGS,
   POWER_UPS,
-  RED_FLAGS,
   STARTING_CAPITAL,
   rankForCapital,
   type DifficultyMode,
   type EntityDef,
   type GateDef,
+  type LevelDef,
   type MarketPhase,
   type ModeConfig
 } from './ipoRunnerConfig';
@@ -20,6 +21,9 @@ import { runnerAudio } from './ipoRunnerAudio';
 
 export interface HudSnapshot {
   mode: DifficultyMode;
+  level: number;
+  levelName: string;
+  levelBanner: string;
   capital: number;
   peakCapital: number;
   trust: number;
@@ -45,6 +49,7 @@ export interface RunSummary {
   finalCapital: number;
   peakCapital: number;
   highestMilestone: number;
+  levelReached: number;
   rank: string;
   fatalCause: string;
   fatalLesson: string;
@@ -78,12 +83,22 @@ interface Particle {
   size: number;
 }
 
+interface Star {
+  x: number;
+  y: number;
+  r: number;
+  spd: number;
+}
+
 const PHASE_RGB: Record<MarketPhase, [number, number, number]> = {
   BULL: [16, 185, 129],
   CHOP: [245, 158, 11],
   BEAR: [244, 63, 94],
   'LISTING DAY': [56, 189, 248]
 };
+
+const JUMP_DURATION = 0.92; // generous airtime so jumping barriers feels crisp & fair
+const SIDE_TICKER = ['QIB', 'DRHP', 'ANCHOR', 'FRESH', 'OFS', 'GMP', 'P/E', 'DII', 'CAPEX', 'LISTING'];
 
 export class IpoRunnerEngine {
   private canvas: HTMLCanvasElement;
@@ -93,7 +108,7 @@ export class IpoRunnerEngine {
   private raf = 0;
   private lastTs = 0;
   private width = 390;
-  private height = 520;
+  private height = 700;
   private reducedMotion = false;
 
   private mode: DifficultyMode = 'intermediate';
@@ -104,6 +119,7 @@ export class IpoRunnerEngine {
   private visualLane = 1;
   private prevVisualLane = 1;
   private jumpT = 0;
+  private jumpBuffered = false;
 
   private capital = STARTING_CAPITAL;
   private peakCapital = STARTING_CAPITAL;
@@ -111,6 +127,9 @@ export class IpoRunnerEngine {
   private streak = 0;
   private distance = 0;
   private milestone = 1;
+  private curLevel = 1;
+  private levelBanner = '';
+  private levelBannerSec = 0;
   private phase: MarketPhase = 'BULL';
   private phaseTimer = 0;
   private curRgb: [number, number, number] = [16, 185, 129];
@@ -129,7 +148,8 @@ export class IpoRunnerEngine {
   private popups: FloatingPopup[] = [];
   private particles: Particle[] = [];
   private trail: Array<{ x: number; y: number; life: number }> = [];
-  private spawnTimer = 0.6;
+  private stars: Star[] = [];
+  private spawnTimer = 0.8;
   private nextId = 1;
   private triggeredGates = new Set<number>();
   private activeGate: GateDef | null = null;
@@ -151,14 +171,20 @@ export class IpoRunnerEngine {
     this.onHud = onHud;
     this.onEnd = onEnd;
     this.reducedMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    this.stars = Array.from({ length: 32 }, () => ({
+      x: Math.random(),
+      y: Math.random() * 0.28,
+      r: 0.7 + Math.random() * 1.4,
+      spd: 0.004 + Math.random() * 0.012
+    }));
     this.resize();
   }
 
   resize(): void {
     const rect = this.canvas.getBoundingClientRect();
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    this.width = Math.max(300, rect.width || 390);
-    this.height = Math.max(360, rect.height || 520);
+    this.width = Math.max(300, rect.width || window.innerWidth || 390);
+    this.height = Math.max(360, rect.height || window.innerHeight - 100 || 640);
     this.canvas.width = Math.round(this.width * dpr);
     this.canvas.height = Math.round(this.height * dpr);
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -171,12 +197,16 @@ export class IpoRunnerEngine {
     this.visualLane = 1;
     this.prevVisualLane = 1;
     this.jumpT = 0;
+    this.jumpBuffered = false;
     this.capital = STARTING_CAPITAL;
     this.peakCapital = STARTING_CAPITAL;
     this.trust = this.cfg.trustShields;
     this.streak = 0;
     this.distance = 0;
     this.milestone = 1;
+    this.curLevel = 1;
+    this.levelBanner = `LVL 1 · ${LEVELS[0].name.toUpperCase()}`;
+    this.levelBannerSec = 2.0;
     this.phase = 'BULL';
     this.phaseTimer = 0;
     this.curRgb = [...PHASE_RGB.BULL];
@@ -186,13 +216,14 @@ export class IpoRunnerEngine {
     this.elapsedSec = 0;
     this.shakeSec = 0;
     this.flashSec = 0;
-    this.toast = this.cfg.name;
-    this.toastSec = 1.2;
+    this.hitstopSec = 0;
+    this.toast = '';
+    this.toastSec = 0;
     this.items = [];
     this.popups = [];
     this.particles = [];
     this.trail = [];
-    this.spawnTimer = 0.55;
+    this.spawnTimer = 0.7;
     this.triggeredGates.clear();
     this.activeGate = null;
     this.encountered.clear();
@@ -238,10 +269,17 @@ export class IpoRunnerEngine {
   }
 
   jump(): void {
-    if (!this.running || this.paused || this.activeGate || this.jumpT > 0) return;
-    this.jumpT = 0.62;
-    runnerAudio.jump();
-    navigator.vibrate?.(15);
+    if (!this.running || this.paused || this.activeGate) return;
+    if (this.jumpT > 0.16) {
+      this.jumpBuffered = true; // buffer jump right before landing
+      return;
+    }
+    if (this.jumpT <= 0.16) {
+      this.jumpT = JUMP_DURATION;
+      this.jumpBuffered = false;
+      runnerAudio.jump();
+      navigator.vibrate?.(15);
+    }
   }
 
   resolveGate(choice: 'left' | 'right'): void {
@@ -289,6 +327,14 @@ export class IpoRunnerEngine {
     this.emitHud();
   }
 
+  private getCurrentLevel(): LevelDef {
+    let found = LEVELS[0];
+    for (const lv of LEVELS) {
+      if (this.distance >= lv.minDistance) found = lv;
+    }
+    return found;
+  }
+
   private getStreakMult(): number {
     return Math.min(this.cfg.maxStreakMult, this.cfg.scoreMultBase + Math.floor(this.streak / 5));
   }
@@ -307,17 +353,32 @@ export class IpoRunnerEngine {
   private update(dt: number): void {
     this.elapsedSec += dt;
     this.haloAngle += dt * 2.8;
-    const escalate = Math.min(0.32, this.elapsedSec * 0.0028);
-    const phaseMul = this.phase === 'BEAR' ? 1.18 : 1;
-    const boostMul = this.gmpBoostSec > 0 ? 1.26 : 1;
-    const speed = (this.cfg.baseSpeed + escalate) * phaseMul * boostMul;
-    this.distance += dt * speed * 100;
-    this.scrollOff = (this.scrollOff + dt * speed * 4.4) % 1;
+    const lv = this.getCurrentLevel();
+    if (lv.level > this.curLevel) {
+      this.curLevel = lv.level;
+      this.levelBanner = `LVL ${lv.level} · ${lv.name.toUpperCase()} — ${lv.tagline}`;
+      this.levelBannerSec = 2.4;
+      runnerAudio.milestone();
+    }
 
-    if (this.jumpT > 0) this.jumpT = Math.max(0, this.jumpT - dt);
+    const phaseMul = this.phase === 'BEAR' ? 1.15 : 1;
+    const boostMul = this.gmpBoostSec > 0 ? 1.24 : 1;
+    const speed = (this.cfg.baseSpeed * 0.86 + lv.speedBonus) * phaseMul * boostMul;
+    this.distance += dt * speed * 115;
+    this.scrollOff = (this.scrollOff + dt * speed * 4.2) % 1;
+
+    if (this.jumpT > 0) {
+      this.jumpT = Math.max(0, this.jumpT - dt);
+      if (this.jumpT === 0 && this.jumpBuffered) {
+        this.jumpT = JUMP_DURATION;
+        this.jumpBuffered = false;
+        runnerAudio.jump();
+      }
+    }
     if (this.gmpBoostSec > 0) this.gmpBoostSec = Math.max(0, this.gmpBoostSec - dt);
     if (this.drhpLensSec > 0) this.drhpLensSec = Math.max(0, this.drhpLensSec - dt);
     if (this.toastSec > 0) this.toastSec = Math.max(0, this.toastSec - dt);
+    if (this.levelBannerSec > 0) this.levelBannerSec = Math.max(0, this.levelBannerSec - dt);
     if (this.shakeSec > 0) this.shakeSec = Math.max(0, this.shakeSec - dt);
     if (this.flashSec > 0) this.flashSec = Math.max(0, this.flashSec - dt);
     if (this.hitstopSec > 0) {
@@ -329,7 +390,6 @@ export class IpoRunnerEngine {
       if (this.phaseTimer <= 0) this.phase = this.mode === 'pro' && Math.random() < 0.35 ? 'CHOP' : 'BULL';
     }
 
-    // Smooth RGB phase lighting interpolation
     const targetRgb = PHASE_RGB[this.phase];
     const cLerp = Math.min(1, dt * 3.5);
     this.curRgb = [
@@ -342,29 +402,33 @@ export class IpoRunnerEngine {
     const laneLerp = this.reducedMotion ? 1 : Math.min(1, dt * 16);
     this.visualLane += (this.playerLane - this.visualLane) * laneLerp;
 
-    // Runner trail ribbon
-    const px = this.laneX(this.visualLane, 0.88);
-    const jumpArc = this.jumpT > 0 ? Math.sin((this.jumpT / 0.62) * Math.PI) * 38 : 0;
-    const py = this.roadY(0.88) - jumpArc;
+    const px = this.laneX(this.visualLane, 0.86);
+    const jumpArc = this.getJumpArc();
+    const py = this.roadY(0.86) - jumpArc;
     if (!this.reducedMotion) {
-      this.trail.push({ x: px, y: py + 12, life: 0.22 });
+      this.trail.push({ x: px, y: py + 12, life: 0.24 });
       this.trail = this.trail.map((t) => ({ ...t, y: t.y + dt * 95, life: t.life - dt })).filter((t) => t.life > 0);
+      for (const st of this.stars) {
+        st.x = (st.x + st.spd * dt) % 1;
+      }
     }
 
     this.spawnTimer -= dt;
     if (this.spawnTimer <= 0) {
-      this.spawnWave();
-      const jitter = 0.92 + Math.random() * 0.16;
-      this.spawnTimer = Math.max(0.56, this.cfg.spawnInterval * (this.phase === 'BEAR' ? 0.86 : 1) * jitter);
+      this.spawnWave(lv);
+      const jitter = 0.94 + Math.random() * 0.14;
+      this.spawnTimer = Math.max(0.75, this.cfg.spawnInterval * lv.spawnFactor * jitter);
     }
 
     for (const item of this.items) {
       item.y += dt * speed;
-      if (!item.hit && item.y >= 0.82 && item.y <= 0.94 && item.lane === this.playerLane) {
-        if (item.def.kind === 'barrier' && this.jumpT > 0.08) {
+      if (!item.hit && item.y >= 0.80 && item.y <= 0.93 && item.lane === this.playerLane) {
+        // Generous jump clearance over barriers (any jump height > 4px clears cleanly!)
+        if (item.def.kind === 'barrier' && this.jumpT > 0.05) {
           this.streak += 1;
           item.hit = true;
           this.showToast('SKIPPED!', 'CLEAN JUMP', '#38bdf8');
+          runnerAudio.pickup(this.streak);
           continue;
         }
         item.hit = true;
@@ -372,7 +436,7 @@ export class IpoRunnerEngine {
       }
     }
     this.items = this.items.filter((i) => i.y < 1.12 && !i.hit);
-    this.popups = this.popups.map((p) => ({ ...p, y: p.y - dt * 56, life: p.life - dt })).filter((p) => p.life > 0);
+    this.popups = this.popups.map((p) => ({ ...p, y: p.y - dt * 58, life: p.life - dt })).filter((p) => p.life > 0);
     this.particles = this.particles
       .map((pt) => ({ ...pt, x: pt.x + pt.vx * dt, y: pt.y + pt.vy * dt, life: pt.life - dt }))
       .filter((pt) => pt.life > 0);
@@ -393,6 +457,7 @@ export class IpoRunnerEngine {
         finalCapital: Math.max(0, Math.round(this.capital)),
         peakCapital: Math.round(this.peakCapital),
         highestMilestone: this.milestone,
+        levelReached: this.curLevel,
         rank: rankForCapital(this.peakCapital, this.mode),
         fatalCause: this.lastFatal?.label || 'Capital depleted',
         fatalLesson: this.lastFatal?.lesson || 'Always check QIB demand and fresh-vs-OFS split before applying.',
@@ -408,9 +473,16 @@ export class IpoRunnerEngine {
     }
   }
 
-  private spawnWave(): void {
-    const r = Math.random();
-    if (r < 0.09) {
+  private getJumpArc(): number {
+    if (this.jumpT <= 0) return 0;
+    const t = 1 - this.jumpT / JUMP_DURATION; // 0 -> 1
+    // Slight apex hang-time curve so jumping feels responsive and generous
+    return Math.sin(t * Math.PI) ** 0.85 * Math.min(72, this.height * 0.11);
+  }
+
+  private spawnWave(lv: LevelDef): void {
+    // Only spawn full-width jump barriers starting Level 3 (never overwhelm beginners!)
+    if (lv.allowBarriers && Math.random() < 0.14) {
       for (let lane = 0; lane < 3; lane++) {
         this.items.push({ id: this.nextId++, lane, y: 0.02, def: ALLOTMENT_BARRIER, hit: false, isFakeout: false });
       }
@@ -418,33 +490,43 @@ export class IpoRunnerEngine {
     }
 
     const lanes = [0, 1, 2].sort(() => Math.random() - 0.5);
-    const poolGreen = this.milestone >= 5 ? [...GREEN_SIGNALS, ...COMPOUND_ORBS] : GREEN_SIGNALS;
-    const redProb = this.phase === 'BEAR' ? this.cfg.bearRedProb : this.cfg.redProb;
+    const greenPool = lv.greenIds.map((id) => ALL_DEFS[id]).filter(Boolean);
+    const redPool = lv.redIds.map((id) => ALL_DEFS[id]).filter(Boolean);
+    const pickGreen = this.milestone >= 5 && Math.random() < 0.35
+      ? COMPOUND_ORBS[Math.floor(Math.random() * COMPOUND_ORBS.length)]
+      : greenPool[Math.floor(Math.random() * greenPool.length)];
 
-    const firstDef = Math.random() < 0.14
+    // Level 1: ALWAYS exactly 1 clear item per wave so player reads & learns comfortably!
+    if (lv.maxItemsPerWave === 1) {
+      const def = Math.random() < 0.62
+        ? pickGreen
+        : redPool[Math.floor(Math.random() * redPool.length)];
+      this.items.push({ id: this.nextId++, lane: lanes[0], y: 0.02, def, hit: false, isFakeout: false });
+      return;
+    }
+
+    // Level 2+: Guaranteed 1 safe lane, max 2 clear items (never a cluttered 3-lane wall!)
+    const firstDef = lv.allowPowerups && Math.random() < 0.18
       ? POWER_UPS[Math.floor(Math.random() * POWER_UPS.length)]
-      : poolGreen[Math.floor(Math.random() * poolGreen.length)];
+      : pickGreen;
     this.items.push({ id: this.nextId++, lane: lanes[0], y: 0.02, def: firstDef, hit: false, isFakeout: false });
 
-    if (Math.random() < redProb) {
-      const red = RED_FLAGS[Math.floor(Math.random() * RED_FLAGS.length)];
-      const isFakeout = red.id === 'hype_gmp' && Math.random() < this.cfg.fakeoutProb;
-      this.items.push({ id: this.nextId++, lane: lanes[1], y: 0.02, def: red, hit: false, isFakeout });
-    }
-    if (Math.random() < (this.mode === 'pro' ? 0.36 : 0.22)) {
-      const extra = Math.random() < 0.14
+    const secondProb = this.phase === 'BEAR' ? this.cfg.bearRedProb : this.cfg.redProb;
+    if (Math.random() < secondProb) {
+      const def2 = lv.allowMacro && Math.random() < 0.14
         ? MACRO_EVENTS[Math.floor(Math.random() * MACRO_EVENTS.length)]
-        : RED_FLAGS[Math.floor(Math.random() * RED_FLAGS.length)];
-      this.items.push({ id: this.nextId++, lane: lanes[2], y: 0.02, def: extra, hit: false, isFakeout: extra.id === 'hype_gmp' && Math.random() < this.cfg.fakeoutProb });
+        : redPool[Math.floor(Math.random() * redPool.length)];
+      const isFakeout = def2.id === 'hype_gmp' && Math.random() < this.cfg.fakeoutProb;
+      this.items.push({ id: this.nextId++, lane: lanes[1], y: 0.02, def: def2, hit: false, isFakeout });
     }
   }
 
-  private burst(x: number, y: number, color: string, count = 10): void {
+  private burst(x: number, y: number, color: string, count = 12): void {
     if (this.reducedMotion) return;
     for (let i = 0; i < count; i++) {
       const a = (Math.PI * 2 * i) / count + Math.random() * 0.4;
-      const spd = 65 + Math.random() * 110;
-      this.particles.push({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, color, life: 0.38 + Math.random() * 0.22, size: 2.5 + Math.random() * 2.5 });
+      const spd = 75 + Math.random() * 120;
+      this.particles.push({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, color, life: 0.42 + Math.random() * 0.22, size: 2.5 + Math.random() * 3 });
     }
   }
 
@@ -456,7 +538,7 @@ export class IpoRunnerEngine {
       if (def.id === 'gmp_boost') this.gmpBoostSec = 5;
       if (def.id === 'stoploss_shield') this.hasShield = true;
       if (def.id === 'drhp_lens') this.drhpLensSec = 6;
-      this.burst(px, py, '#a855f7', 12);
+      this.burst(px, py, '#a855f7', 14);
       runnerAudio.powerup();
       this.showToast(def.toast, def.short, '#c084fc');
       return;
@@ -467,7 +549,7 @@ export class IpoRunnerEngine {
         this.phase = 'BEAR';
         this.phaseTimer = 8;
         this.capital = Math.max(0, Math.round(this.capital * 0.95));
-        this.burst(px, py, '#f43f5e', 10);
+        this.burst(px, py, '#f43f5e', 12);
         this.showToast('BEAR WAVE', '-5%', '#f43f5e');
       } else {
         this.capital += def.cashDelta || 0;
@@ -483,7 +565,7 @@ export class IpoRunnerEngine {
     if (def.kind === 'red' || def.kind === 'barrier') {
       if (this.hasShield) {
         this.hasShield = false;
-        this.burst(px, py, '#38bdf8', 12);
+        this.burst(px, py, '#38bdf8', 14);
         runnerAudio.shieldBlock();
         this.showToast('SHIELDED', 'HIT BLOCKED', '#38bdf8');
         return;
@@ -496,7 +578,7 @@ export class IpoRunnerEngine {
         this.flashSec = 0.26;
         this.hitstopSec = 0.055;
       }
-      this.burst(px, py, '#f43f5e', 12);
+      this.burst(px, py, '#f43f5e', 14);
       if (def.trustDelta) {
         this.trust = Math.max(0, this.trust + def.trustDelta);
         this.showToast(def.toast, '-1 TRUST', '#f43f5e');
@@ -510,7 +592,7 @@ export class IpoRunnerEngine {
     }
 
     this.streak += 1;
-    this.burst(px, py, this.streak >= 10 ? '#fbbf24' : '#10b981', this.streak >= 10 ? 16 : 10);
+    this.burst(px, py, this.streak >= 10 ? '#fbbf24' : '#10b981', this.streak >= 10 ? 16 : 12);
     runnerAudio.pickup(this.streak);
     if (def.trustDelta) {
       this.trust = Math.min(this.cfg.trustShields, this.trust + def.trustDelta);
@@ -526,81 +608,105 @@ export class IpoRunnerEngine {
   private showToast(toast: string, popup: string, color: string): void {
     this.toast = toast;
     this.toastSec = 1.1;
-    this.popups.push({ x: this.laneX(this.visualLane, 0.86), y: this.height * 0.72, text: popup, color, life: 0.9 });
+    this.popups.push({ x: this.laneX(this.visualLane, 0.85), y: this.height * 0.72, text: popup, color, life: 0.95 });
+  }
+
+  private isWide(): boolean {
+    return this.width >= 700;
   }
 
   private laneX(lane: number, yNorm: number): number {
     const cx = this.width / 2;
-    const topW = this.width * 0.22;
-    const botW = this.width * 0.95;
+    const topW = this.isWide() ? Math.min(360, this.width * 0.22) : this.width * 0.26;
+    const botW = this.isWide() ? Math.min(820, this.width * 0.64) : this.width * 0.96;
     const roadW = topW + (botW - topW) * yNorm;
     return cx - roadW / 2 + (roadW / 3) * (lane + 0.5);
   }
 
   private roadY(yNorm: number): number {
-    return this.height * 0.14 + this.height * 0.82 * Math.pow(yNorm, 1.38);
+    const topFrac = this.isWide() ? 0.18 : 0.15;
+    return this.height * topFrac + this.height * (0.95 - topFrac) * Math.pow(yNorm, 1.42);
   }
 
   private render(): void {
     const ctx = this.ctx;
     const w = this.width;
     const h = this.height;
+    const wide = this.isWide();
     const [r, g, b] = this.curRgb.map((v) => Math.round(v));
     const accent = `rgb(${r},${g},${b})`;
+    const topY = this.roadY(0);
+    const botY = this.roadY(1);
 
     ctx.save();
     if (this.shakeSec > 0 && !this.reducedMotion) {
-      const mag = (this.shakeSec / 0.22) * 5;
+      const mag = (this.shakeSec / 0.24) * 5;
       ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
     }
 
+    // Pure OLED black sky
     ctx.fillStyle = '#000000';
     ctx.fillRect(0, 0, w, h);
 
-    // Ambient horizon glow
-    const hGrad = ctx.createRadialGradient(w / 2, this.roadY(0), 10, w / 2, this.roadY(0), w * 0.65);
-    hGrad.addColorStop(0, `rgba(${r},${g},${b},0.22)`);
+    // Subtle parallax stars
+    ctx.fillStyle = 'rgba(241,245,249,0.35)';
+    for (const st of this.stars) {
+      ctx.beginPath();
+      ctx.arc(st.x * w, st.y * h, st.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Horizon glow + synthwave sun arc
+    const hGrad = ctx.createRadialGradient(w / 2, topY, 12, w / 2, topY, wide ? w * 0.48 : w * 0.72);
+    hGrad.addColorStop(0, `rgba(${r},${g},${b},0.28)`);
+    hGrad.addColorStop(0.45, `rgba(${r},${g},${b},0.08)`);
     hGrad.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = hGrad;
-    ctx.fillRect(0, 0, w, h * 0.45);
+    ctx.fillRect(0, 0, w, h * 0.55);
 
-    // Minimalist glowing skyline silhouette at the horizon (Dalal Street vibe)
-    const skyBase = this.roadY(0) + 2;
-    ctx.fillStyle = `rgba(${r},${g},${b},0.09)`;
-    const towers = [
-      [0.06, 20, 26], [0.13, 16, 40], [0.20, 24, 32], [0.29, 14, 52],
-      [0.37, 20, 38], [0.46, 26, 46], [0.56, 18, 56], [0.64, 22, 34],
-      [0.73, 16, 44], [0.80, 24, 28], [0.89, 18, 36]
-    ];
-    for (const [fx, tw, th] of towers) {
-      ctx.fillRect(w * fx - tw / 2, skyBase - th, tw, th);
+    // Dalal Street skyline silhouette
+    ctx.fillStyle = `rgba(${r},${g},${b},0.11)`;
+    const towerCount = wide ? 18 : 11;
+    for (let i = 0; i < towerCount; i++) {
+      const fx = (i + 0.5) / towerCount;
+      const th = 22 + ((i * 37) % 44) * (wide ? 1.3 : 1);
+      const tw = (w / towerCount) * 0.62;
+      ctx.fillRect(w * fx - tw / 2, topY - th + 2, tw, th);
     }
 
-    // Subtle speed lines during boost / pro / fever streak (10+)
-    const fever = this.streak >= 10;
-    if (!this.reducedMotion && (this.gmpBoostSec > 0 || this.mode === 'pro' || fever)) {
-      ctx.strokeStyle = fever ? 'rgba(251,191,36,0.22)' : `rgba(${r},${g},${b},0.16)`;
-      ctx.lineWidth = fever ? 1.5 : 1;
-      const count = fever ? 10 : 6;
-      for (let i = 0; i < count; i++) {
-        const lx = ((i * 73 + this.scrollOff * 40) % w);
-        const ly = ((this.scrollOff + i * 0.19) % 1) * h;
+    // Outer widescreen structural floor grid + vertical ticker rails (laptop/desktop only!)
+    if (wide) {
+      ctx.strokeStyle = `rgba(${r},${g},${b},0.09)`;
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 8; i++) {
+        const yn = (i / 8 + this.scrollOff * (1 / 8)) % 1;
+        const gy = topY + (h - topY) * Math.pow(yn, 1.42);
         ctx.beginPath();
-        ctx.moveTo(lx, ly);
-        ctx.lineTo(lx, ly + (fever ? 42 : 28));
+        ctx.moveTo(0, gy);
+        ctx.lineTo(w, gy);
         ctx.stroke();
       }
+      ctx.fillStyle = `rgba(${r},${g},${b},0.22)`;
+      ctx.font = '800 11px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      SIDE_TICKER.forEach((lbl, idx) => {
+        const ty = ((idx / SIDE_TICKER.length + this.scrollOff * 0.14) % 1) * (h - topY) + topY;
+        ctx.fillText(lbl, 46, ty);
+        ctx.fillText(lbl, w - 46, ty);
+      });
     }
 
-    // 3D perspective road
-    const topY = this.roadY(0);
-    const botY = this.roadY(1);
+    // 3D perspective highway
     const topL = this.laneX(-0.5, 0);
     const topR = this.laneX(2.5, 0);
     const botL = this.laneX(-0.5, 1);
     const botR = this.laneX(2.5, 1);
 
-    ctx.fillStyle = '#08080a';
+    const roadGrad = ctx.createLinearGradient(0, topY, 0, botY);
+    roadGrad.addColorStop(0, `rgba(${r},${g},${b},0.08)`);
+    roadGrad.addColorStop(0.25, '#09090d');
+    roadGrad.addColorStop(1, '#040406');
+    ctx.fillStyle = roadGrad;
     ctx.beginPath();
     ctx.moveTo(topL, topY);
     ctx.lineTo(topR, topY);
@@ -609,11 +715,11 @@ export class IpoRunnerEngine {
     ctx.closePath();
     ctx.fill();
 
-    // Glowing rails
+    // Glowing double outer rails
     ctx.strokeStyle = accent;
-    ctx.lineWidth = 2.8;
+    ctx.lineWidth = wide ? 3.5 : 2.8;
     ctx.shadowColor = accent;
-    ctx.shadowBlur = this.reducedMotion ? 0 : 10;
+    ctx.shadowBlur = this.reducedMotion ? 0 : 12;
     ctx.beginPath();
     ctx.moveTo(topL, topY);
     ctx.lineTo(botL, botY);
@@ -622,11 +728,11 @@ export class IpoRunnerEngine {
     ctx.stroke();
     ctx.shadowBlur = 0;
 
-    // Receding horizontal distance markers
-    ctx.strokeStyle = 'rgba(255,255,255,0.06)';
-    ctx.lineWidth = 1;
-    for (let i = 0; i < 6; i++) {
-      const yn = (i / 6 + this.scrollOff * (1 / 6)) % 1;
+    // Receding road stripes
+    ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+    ctx.lineWidth = 1.2;
+    for (let i = 0; i < 8; i++) {
+      const yn = (i / 8 + this.scrollOff * (1 / 8)) % 1;
       const ry = this.roadY(yn);
       ctx.beginPath();
       ctx.moveTo(this.laneX(-0.5, yn), ry);
@@ -635,10 +741,10 @@ export class IpoRunnerEngine {
     }
 
     // Dashed lane dividers
-    ctx.strokeStyle = 'rgba(255,255,255,0.18)';
-    ctx.lineWidth = 1.5;
-    ctx.setLineDash([12, 14]);
-    ctx.lineDashOffset = -this.scrollOff * 52;
+    ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([16, 18]);
+    ctx.lineDashOffset = -this.scrollOff * 64;
     for (const div of [0.5, 1.5]) {
       ctx.beginPath();
       ctx.moveTo(this.laneX(div, 0), topY);
@@ -649,24 +755,43 @@ export class IpoRunnerEngine {
 
     // Runner trail ribbon
     for (const t of this.trail) {
-      ctx.globalAlpha = Math.max(0, t.life * 1.9);
-      ctx.fillStyle = this.hasShield ? '#38bdf8' : accent;
+      ctx.globalAlpha = Math.max(0, t.life * 2);
+      ctx.fillStyle = this.hasShield ? '#38bdf8' : this.streak >= 10 ? '#fbbf24' : accent;
       ctx.beginPath();
-      ctx.arc(t.x, t.y, 10 * (t.life / 0.22), 0, Math.PI * 2);
+      ctx.arc(t.x, t.y, 11 * (t.life / 0.24), 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.globalAlpha = 1;
 
-    // Spawned entities with custom vector icons
+    // Spawned entities with distinct crystal / hazard-hex / orbital / striped-barrier silhouettes
+    const baseScale = wide ? 1.18 : 1.0;
     for (const item of this.items) {
       const x = this.laneX(item.lane, item.y);
       const y = this.roadY(item.y);
-      const scale = 0.44 + item.y * 0.72;
-      const bw = 72 * scale;
-      const bh = (this.cfg.showHints ? 52 : 44) * scale;
+      const scale = (0.48 + item.y * 0.78) * baseScale;
       const revealed = this.drhpLensSec > 0 || item.y >= 0.48;
       const disguised = item.isFakeout && !revealed;
 
+      if (item.def.kind === 'barrier') {
+        const bw = (wide ? 115 : 88) * scale;
+        const bh = 28 * scale;
+        ctx.fillStyle = '#3b0a18';
+        ctx.strokeStyle = '#f43f5e';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.roundRect(x - bw / 2, y - bh / 2, bw, bh, 6 * scale);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fda4af';
+        ctx.font = `900 ${Math.max(9, Math.round(10 * scale))}px system-ui, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('▲ SKIP ▲', x, y);
+        continue;
+      }
+
+      const bw = 78 * scale;
+      const bh = (this.cfg.showHints ? 56 : 46) * scale;
       const isGreen = item.def.kind === 'green' || item.def.kind === 'compound';
       const isPower = item.def.kind === 'powerup' || item.def.kind === 'macro';
       const exposedTrap = this.drhpLensSec > 0 && item.def.id === 'hype_gmp';
@@ -680,83 +805,105 @@ export class IpoRunnerEngine {
             : isPower
               ? '#c084fc'
               : '#f43f5e';
-      const fillCol = disguised ? '#2b1d05' : isGreen ? '#05261c' : isPower ? '#1f1038' : '#2f0a15';
+      const fillCol = disguised ? '#2b1d05' : isGreen ? '#04291d' : isPower ? '#21113b' : '#320814';
 
-      // Orbiting halo ring for power-ups
-      if (isPower && !this.reducedMotion) {
-        ctx.strokeStyle = strokeCol;
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        ctx.ellipse(x, y, bw * 0.62, bh * 0.66, Math.sin(this.haloAngle) * 0.2, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-
+      ctx.save();
       ctx.fillStyle = fillCol;
       ctx.strokeStyle = strokeCol;
-      ctx.lineWidth = exposedTrap ? 2.8 : 1.8;
-      if (exposedTrap) ctx.setLineDash([4, 3]);
-      ctx.beginPath();
-      ctx.roundRect(x - bw / 2, y - bh / 2, bw, bh, 9 * scale);
-      ctx.fill();
-      ctx.stroke();
+      ctx.lineWidth = exposedTrap ? 3 : 2;
+      if (exposedTrap) ctx.setLineDash([5, 3]);
+      ctx.shadowColor = strokeCol;
+      ctx.shadowBlur = this.reducedMotion ? 0 : 9 * scale;
+
+      if (isPower) {
+        // Spinning orbital halo + circle badge
+        ctx.beginPath();
+        ctx.ellipse(x, y, bw * 0.56, bh * 0.62, Math.sin(this.haloAngle) * 0.25, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.roundRect(x - bw / 2, y - bh / 2, bw, bh, 18 * scale);
+        ctx.fill();
+        ctx.stroke();
+      } else if (isGreen) {
+        // Chamfered crystal diamond card
+        const ch = 10 * scale;
+        ctx.beginPath();
+        ctx.moveTo(x - bw / 2 + ch, y - bh / 2);
+        ctx.lineTo(x + bw / 2 - ch, y - bh / 2);
+        ctx.lineTo(x + bw / 2, y);
+        ctx.lineTo(x + bw / 2 - ch, y + bh / 2);
+        ctx.lineTo(x - bw / 2 + ch, y + bh / 2);
+        ctx.lineTo(x - bw / 2, y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        // Angled hazard hexagon
+        const ch = 11 * scale;
+        ctx.beginPath();
+        ctx.moveTo(x - bw / 2 + ch, y - bh / 2);
+        ctx.lineTo(x + bw / 2 - ch, y - bh / 2);
+        ctx.lineTo(x + bw / 2, y - bh / 2 + ch);
+        ctx.lineTo(x + bw / 2, y + bh / 2 - ch);
+        ctx.lineTo(x + bw / 2 - ch, y + bh / 2);
+        ctx.lineTo(x - bw / 2 + ch, y + bh / 2);
+        ctx.lineTo(x - bw / 2, y + bh / 2 - ch);
+        ctx.lineTo(x - bw / 2, y - bh / 2 + ch);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
       ctx.setLineDash([]);
+      ctx.shadowBlur = 0;
+      ctx.restore();
 
-      // Vector icon
-      drawEntityIcon(
-        ctx,
-        disguised ? 'gmp_boost' : item.def.id,
-        x,
-        y - (this.cfg.showHints ? 10 : 7) * scale,
-        20 * scale,
-        strokeCol
-      );
-
-      // Short bold label
-      ctx.fillStyle = '#f1f5f9';
-      ctx.font = `800 ${Math.max(8, Math.round(9.5 * scale))}px system-ui, sans-serif`;
+      drawEntityIcon(ctx, disguised ? 'gmp_boost' : item.def.id, x, y - (this.cfg.showHints ? 11 : 7) * scale, 21 * scale, strokeCol);
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = `800 ${Math.max(9, Math.round(10 * scale))}px system-ui, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(disguised ? 'GMP +40%' : item.def.short, x, y + (this.cfg.showHints ? 8 : 11) * scale);
 
       if (this.cfg.showHints && !disguised) {
-        ctx.fillStyle = '#94a3b8';
-        ctx.font = `600 ${Math.max(7, Math.round(7.5 * scale))}px system-ui, sans-serif`;
-        ctx.fillText(item.def.hint, x, y + 19 * scale);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = `600 ${Math.max(7.5, Math.round(8 * scale))}px system-ui, sans-serif`;
+        ctx.fillText(item.def.hint, x, y + 20 * scale);
       }
     }
 
-    // Player shadow + tilted runner
-    const px = this.laneX(this.visualLane, 0.88);
-    const groundY = this.roadY(0.88);
-    const jumpArc = this.jumpT > 0 ? Math.sin((this.jumpT / 0.62) * Math.PI) * 38 : 0;
+    // Player shadow + tilted runner beacon
+    const px = this.laneX(this.visualLane, 0.86);
+    const groundY = this.roadY(0.86);
+    const jumpArc = this.getJumpArc();
     const py = groundY - jumpArc;
-    const tilt = Math.max(-0.32, Math.min(0.32, (this.visualLane - this.prevVisualLane) * 3.8));
+    const tilt = Math.max(-0.34, Math.min(0.34, (this.visualLane - this.prevVisualLane) * 3.8));
+    const pr = wide ? 22 : 18;
 
-    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.fillStyle = 'rgba(0,0,0,0.6)';
     ctx.beginPath();
-    ctx.ellipse(px, groundY + 12, 16 + jumpArc * 0.25, 6, 0, 0, Math.PI * 2);
+    ctx.ellipse(px, groundY + 14, pr + jumpArc * 0.25, 7, 0, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.save();
     ctx.translate(px, py);
     ctx.rotate(tilt);
-    // Pulsing golden Fever aura ring when streak >= 10
     if (this.streak >= 10 && !this.reducedMotion) {
       ctx.strokeStyle = '#fbbf24';
-      ctx.lineWidth = 2.5;
+      ctx.lineWidth = 2.8;
       ctx.beginPath();
-      ctx.arc(0, 0, 22 + Math.sin(this.haloAngle * 4) * 3, 0, Math.PI * 2);
+      ctx.arc(0, 0, pr + 7 + Math.sin(this.haloAngle * 4) * 3, 0, Math.PI * 2);
       ctx.stroke();
     }
-    ctx.fillStyle = this.hasShield ? '#38bdf8' : this.streak >= 10 ? '#fbbf24' : accent;
-    ctx.shadowColor = this.hasShield ? '#38bdf8' : this.streak >= 10 ? '#fbbf24' : accent;
-    ctx.shadowBlur = this.reducedMotion ? 0 : 14;
+    const playerCol = this.hasShield ? '#38bdf8' : this.streak >= 10 ? '#fbbf24' : accent;
+    ctx.fillStyle = playerCol;
+    ctx.shadowColor = playerCol;
+    ctx.shadowBlur = this.reducedMotion ? 0 : 18;
     ctx.beginPath();
-    ctx.arc(0, 0, 16, 0, Math.PI * 2);
+    ctx.arc(0, 0, pr, 0, Math.PI * 2);
     ctx.fill();
     ctx.shadowBlur = 0;
     ctx.fillStyle = '#000000';
-    ctx.font = '900 14px system-ui, sans-serif';
+    ctx.font = `900 ${wide ? 18 : 15}px system-ui, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('₹', 0, 1);
@@ -776,15 +923,14 @@ export class IpoRunnerEngine {
     for (const p of this.popups) {
       ctx.globalAlpha = Math.max(0, p.life);
       ctx.fillStyle = p.color;
-      ctx.font = '900 14px ui-monospace, monospace';
+      ctx.font = `900 ${wide ? 18 : 15}px ui-monospace, monospace`;
       ctx.textAlign = 'center';
       ctx.fillText(p.text, p.x, p.y);
       ctx.globalAlpha = 1;
     }
 
-    // Crimson vignette flash on hit
     if (this.flashSec > 0 && !this.reducedMotion) {
-      ctx.fillStyle = `rgba(244,63,94,${(this.flashSec / 0.24) * 0.25})`;
+      ctx.fillStyle = `rgba(244,63,94,${(this.flashSec / 0.26) * 0.26})`;
       ctx.fillRect(0, 0, w, h);
     }
 
@@ -792,6 +938,7 @@ export class IpoRunnerEngine {
   }
 
   private emitHud(): void {
+    const lv = this.getCurrentLevel();
     const nextGate = MILESTONE_GATES.find((g) => !this.triggeredGates.has(g.id)) || null;
     const prevThreshold = nextGate
       ? (MILESTONE_GATES[MILESTONE_GATES.indexOf(nextGate) - 1]?.capitalThreshold ?? STARTING_CAPITAL)
@@ -801,6 +948,9 @@ export class IpoRunnerEngine {
       : 1;
     this.onHud({
       mode: this.mode,
+      level: lv.level,
+      levelName: lv.name,
+      levelBanner: this.levelBannerSec > 0 ? this.levelBanner : '',
       capital: Math.round(this.capital),
       peakCapital: Math.round(this.peakCapital),
       trust: this.trust,

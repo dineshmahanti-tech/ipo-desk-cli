@@ -29,6 +29,9 @@
 
   let hud = $state<HudSnapshot>({
     mode: 'intermediate',
+    level: 1,
+    levelName: 'Day 1 Basics',
+    levelBanner: '',
     capital: STARTING_CAPITAL,
     peakCapital: STARTING_CAPITAL,
     trust: 3,
@@ -168,35 +171,42 @@
   });
 </script>
 
-<div class="w-full max-w-md mx-auto bg-black text-slate-100 rounded-3xl border border-[#222222] overflow-hidden shadow-2xl">
-  <!-- Single-row mobile-first HUD -->
-  <div class="flex items-center justify-between gap-1.5 px-3 py-2.5 bg-[#0b0b0b] border-b border-[#222222] text-xs">
-    <button type="button" onclick={onExit} class="px-2 py-1 rounded-lg border border-[#222222] hover:border-emerald-500 text-[11px] font-bold cursor-pointer">
-      ← Desk
-    </button>
-    <div class="tabular-mono font-black text-emerald-400">₹{hud.capital.toLocaleString('en-IN')}</div>
-    <div class="flex items-center gap-0.5" aria-label="Company trust shields">
-      {#each Array.from({ length: hud.maxTrust }, (_, i) => i) as idx (idx)}
-        <Shield class="w-3.5 h-3.5 {idx < hud.trust ? 'fill-emerald-400 text-emerald-400' : 'text-slate-700'}" />
-      {/each}
+<div class="fixed inset-0 z-50 h-[100dvh] w-screen bg-black text-slate-100 flex flex-col overflow-hidden">
+  <!-- Single-row full-width arcade HUD -->
+  <div class="shrink-0 flex items-center justify-between gap-2 px-3 sm:px-6 py-2.5 bg-[#08080a] border-b border-[#222222] text-xs">
+    <div class="flex items-center gap-2">
+      <button type="button" onclick={onExit} class="px-2.5 py-1 rounded-lg border border-[#222222] hover:border-emerald-500 text-[11px] font-bold cursor-pointer">
+        ← Desk
+      </button>
+      <span class="hidden sm:inline-block px-2 py-0.5 rounded bg-white/5 border border-[#222222] text-[10px] font-black text-slate-300">
+        LVL {hud.level} · {hud.levelName}
+      </span>
     </div>
-    {#if hud.streakMult > 1}
-      <span class="tabular-mono text-[10px] font-black text-amber-400">x{hud.streakMult}</span>
-    {/if}
-    <span class="px-1.5 py-0.5 rounded text-[9px] font-black border {phaseCls}">{hud.phase}</span>
+    <div class="flex items-center gap-3">
+      <div class="tabular-mono font-black text-sm text-emerald-400">₹{hud.capital.toLocaleString('en-IN')}</div>
+      <div class="flex items-center gap-0.5" aria-label="Company trust shields">
+        {#each Array.from({ length: hud.maxTrust }, (_, i) => i) as idx (idx)}
+          <Shield class="w-3.5 h-3.5 {idx < hud.trust ? 'fill-emerald-400 text-emerald-400' : 'text-slate-700'}" />
+        {/each}
+      </div>
+      {#if hud.streakMult > 1}
+        <span class="tabular-mono text-[10px] font-black text-amber-400">x{hud.streakMult}</span>
+      {/if}
+      <span class="px-1.5 py-0.5 rounded text-[9px] font-black border {phaseCls}">{hud.phase}</span>
+    </div>
     <div class="flex items-center gap-1">
-      <button type="button" onclick={toggleSound} aria-label="Toggle sound" title="Toggle sound" class="p-1 rounded-lg border border-[#222222] cursor-pointer text-slate-400 hover:text-slate-100">
+      <button type="button" onclick={toggleSound} aria-label="Toggle sound" title="Toggle sound" class="p-1.5 rounded-lg border border-[#222222] cursor-pointer text-slate-400 hover:text-slate-100">
         {#if stats.soundOn}
           <Volume2 class="w-3.5 h-3.5" />
         {:else}
           <VolumeX class="w-3.5 h-3.5" />
         {/if}
       </button>
-      <button type="button" onclick={toggleControls} aria-label="Toggle thumb controls" title="Toggle thumb buttons" class="p-1 rounded-lg border border-[#222222] cursor-pointer text-slate-400 hover:text-slate-100">
+      <button type="button" onclick={toggleControls} aria-label="Toggle thumb controls" title="Toggle thumb buttons" class="p-1.5 rounded-lg border border-[#222222] cursor-pointer text-slate-400 hover:text-slate-100">
         <Settings2 class="w-3.5 h-3.5" />
       </button>
       {#if started && !summary}
-        <button type="button" onclick={() => engine?.togglePause()} aria-label="Pause or resume" class="p-1 rounded-lg border border-[#222222] cursor-pointer">
+        <button type="button" onclick={() => engine?.togglePause()} aria-label="Pause or resume" class="p-1.5 rounded-lg border border-[#222222] cursor-pointer">
           {#if hud.paused}
             <Play class="w-3.5 h-3.5" />
           {:else}
@@ -207,11 +217,11 @@
     </div>
   </div>
 
-  <!-- Game canvas & overlays -->
+  <!-- Full-viewport adaptive Canvas & overlays -->
   <div
     role="application"
     aria-label="IPO Runner game canvas"
-    class="relative w-full h-[470px] sm:h-[530px] bg-black select-none touch-none"
+    class="relative flex-1 min-h-0 w-full bg-black select-none touch-none"
     ontouchstart={onTouchStart}
     ontouchend={onTouchEnd}
   >
@@ -225,6 +235,12 @@
       </div>
     {/if}
     <canvas bind:this={canvasEl} class="w-full h-full block"></canvas>
+
+    {#if hud.levelBanner && started && !summary}
+      <div class="pointer-events-none absolute top-10 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-full bg-black/90 border border-emerald-400/60 text-xs font-black tracking-wide text-emerald-300 whitespace-nowrap shadow-xl">
+        {hud.levelBanner}
+      </div>
+    {/if}
 
     {#if hud.toast && started && !summary}
       <div class="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-black/85 border border-[#222222] text-[10px] font-black tracking-wider text-emerald-300">
@@ -241,16 +257,18 @@
       </div>
     {/if}
 
-    <!-- 3-Mode Selector Start Screen -->
+    <!-- 3-Mode Selector Start Screen (centered responsive cards on mobile & laptop) -->
     {#if !started && !summary}
-      <div class="absolute inset-0 bg-black/90 flex flex-col items-center justify-center p-4 text-center space-y-3.5 overflow-y-auto">
+      <div class="absolute inset-0 bg-black/90 flex flex-col items-center justify-center p-4 sm:p-8 text-center space-y-5 overflow-y-auto">
         <div>
           <div class="text-[10px] font-black uppercase tracking-widest text-emerald-400">WeLoveIPO Arcade</div>
-          <h2 class="text-2xl font-black tracking-tight mt-0.5">IPO Runner</h2>
-          <p class="text-[11px] text-slate-400 mt-1">Start with ₹15,000 (1 lot). Master QIB, DRHP, OFS &amp; Listing Day.</p>
+          <h2 class="text-3xl sm:text-5xl font-black tracking-tight mt-1">IPO Runner</h2>
+          <p class="text-xs sm:text-sm text-slate-400 mt-1.5 max-w-md mx-auto">
+            Level-based Indian IPO runner. Starts calm with 1 item per wave — master QIB, DRHP, OFS, Listing Day &amp; compounding.
+          </p>
         </div>
 
-        <div class="grid grid-cols-1 gap-2 w-full">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 w-full max-w-3xl">
           {#each MODES as m (m)}
             <button
               type="button"
@@ -282,7 +300,7 @@
         <button
           type="button"
           onclick={() => startRun(selectedMode)}
-          class="w-full py-3 rounded-2xl bg-emerald-500 text-slate-950 font-black text-sm cursor-pointer hover:bg-emerald-400 transition"
+          class="w-full max-w-xs py-3.5 rounded-2xl bg-emerald-500 text-slate-950 font-black text-sm cursor-pointer hover:bg-emerald-400 transition shadow-lg"
         >
           PLAY {MODE_CONFIGS[selectedMode].name}
         </button>
@@ -417,9 +435,9 @@
     {/if}
   </div>
 
-  <!-- Optional toggleable one-thumb mobile controls -->
+  <!-- Optional toggleable one-thumb mobile controls (compact on desktop) -->
   {#if stats.showControls}
-    <div class="grid grid-cols-3 gap-2 p-2.5 bg-[#0b0b0b] border-t border-[#222222]">
+    <div class="shrink-0 grid grid-cols-3 gap-2 p-2.5 sm:px-6 bg-[#08080a] border-t border-[#222222] max-w-xl w-full mx-auto">
       <button type="button" onclick={() => engine?.moveLeft()} aria-label="Move left" class="py-3 rounded-xl bg-[#121212] border border-[#222222] active:border-emerald-500 flex items-center justify-center cursor-pointer">
         <ArrowLeft class="w-5 h-5" />
       </button>
