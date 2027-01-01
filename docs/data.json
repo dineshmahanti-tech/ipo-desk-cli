@@ -1,7 +1,7 @@
 {
   "schema_version": "2.0",
-  "last_updated_ist": "02 Jan 2027, 03:45 AM IST",
-  "generated_at_ist": "02 Jan 2027, 03:45 AM IST",
+  "last_updated_ist": "02 Jan 2027, 04:30 AM IST",
+  "generated_at_ist": "02 Jan 2027, 04:30 AM IST",
   "status": "live",
   "fetch_status": "ok",
   "source_url": "https://ipoji.com/ipo-subscription-status",
@@ -91,13 +91,13 @@
     }
   ],
   "agent_meta": {
-    "last_run_ist": "02 Jan 2027, 03:45 AM IST",
+    "last_run_ist": "02 Jan 2027, 04:30 AM IST",
     "state_hash": "c6c345b3d29ea95f",
     "changed": false,
     "change_reasons": [],
     "budget_cap": 4,
     "calls_used": 0,
-    "tokens_saved_runs": 130,
+    "tokens_saved_runs": 131,
     "provider_used": "gemini:gemini-3.1-flash-lite",
     "model_used": "gemini-3.1-flash-lite",
     "ai_status": "skipped_unchanged",
@@ -169,9 +169,9 @@
       "gmp_warning": "Very low extra profit right now. Wait for big buyers today.",
       "gmp_spread_rs": 0.0,
       "field_freshness": {
-        "subscription": "02 Jan 2027, 03:45 AM IST",
-        "gmp": "02 Jan 2027, 03:45 AM IST",
-        "calendar": "02 Jan 2027, 03:45 AM IST"
+        "subscription": "02 Jan 2027, 04:30 AM IST",
+        "gmp": "02 Jan 2027, 04:30 AM IST",
+        "calendar": "02 Jan 2027, 04:30 AM IST"
       },
       "pros": [
         "Last 6 months profit (₹44.2 Cr) already beat full year 2026 (₹28.9 Cr)",
@@ -256,7 +256,8 @@
           "[YouTube] Oswal Cables IPO Review || Should You Apply? || Paryan Sharma - YouTube"
         ],
         "red_flags": [
-          "[Business Today] Oswal Cables IPO: Should you subscribe or skip? Check rating, reviews & risks - Business Today"
+          "[Business Today] Oswal Cables IPO: Should you subscribe or skip? Check rating, reviews & risks - Business Today",
+          "[Univest] Oswal Cables IPO Day 2: Subscription Status, Price Band Rs 100 to Rs 106, Lot Size, Financials and Risks - Univest"
         ],
         "sources": [
           {
@@ -267,6 +268,11 @@
           {
             "title": "IPO Watch: Oswal Cables IPO Analysis: Apply or Avoid? - ",
             "url": "https://news.google.com/rss/articles/CBMiYkFVX3lxTE5pYnJKeVFXSnphQkZLRHF6VEJTakdGdEhZYVI2NFZHZU94QlMyOFA2Rk8wSDdtQ0hlcG5tZlQtQTdLbnUwMlZHTkZONndzcG9ZMmxHNFZhaEQyY2lxOXNrRURn?oc=5",
+            "pillar": "brokerage"
+          },
+          {
+            "title": "Univest: Oswal Cables IPO Day 2: Subscription Status, ",
+            "url": "https://news.google.com/rss/articles/CBMi6gFBVV95cUxOZWphaFRZN2pQLWdvUHJ0N3pEdElpNHYzcVZhUm1uQkRlN2dhbnhNbWxNMWR5SzREWFppTWNYUVFCbnlFcHRPQ2tZOU03UUk3b2JXQ1JNY016dDkxdTJVOWpZdWJYVVRoVlp6d2RwNGMwRTUxenNKWTZuazg2ZEwzdWJzRUJNRGlMMXNSd3l5LUcySWg5YlNiRjJVVUFCc1AxZUlTMjJwQ19GRHJwZ2VkbkZrMnBuR2JvMFdFcXRXcVJMTk54UFh4d1J1bDF3RzZvNGV6U3RFUlhzVWJsbkpHUS03QnJUanZ2Rmc?oc=5",
             "pillar": "brokerage"
           },
           {
@@ -283,21 +289,16 @@
             "title": "YouTube: 3 IPO comparison | shriram food vs Oswal Cabl",
             "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE9YdGM0cmgybkJzVHphUHpBT213bkcyVWRhaXBKZ0xfamZRXzBnVTFfWk82eXgwdVVTMGNJdHBVWUFTUE16Z21nUU9tQ2NWeFh2TmtmSkVB?oc=5",
             "pillar": "youtube"
-          },
-          {
-            "title": "YouTube: Oswal Cables IPO Review | Oswal Cables IPO la",
-            "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE9HaDFFOE1pTUlBN0xDS04zd3VtS1VUblB6c1ZycUZjcDV5SVZoRTBxNmlDc2pjOVd2UHZSaDEwQkZBc3lUWklyLUl4ZlVWOXNIb3RvY0dB?oc=5",
-            "pillar": "youtube"
           }
         ],
-        "summary": "Mixed consensus (29% bullish / 17% cautious) across 3 brokerage note(s), 4 YouTube review(s).",
+        "summary": "Mixed consensus (25% bullish / 29% cautious) across 4 brokerage note(s), 4 YouTube review(s).",
         "consensus": {
-          "bullish_pct": 29,
-          "neutral_pct": 54,
-          "bearish_pct": 17,
+          "bullish_pct": 25,
+          "neutral_pct": 46,
+          "bearish_pct": 29,
           "verdict": "Mixed",
-          "summary": "Mixed consensus (29% bullish / 17% cautious) across 3 brokerage note(s), 4 YouTube review(s).",
-          "total_mentions": 7
+          "summary": "Mixed consensus (25% bullish / 29% cautious) across 4 brokerage note(s), 4 YouTube review(s).",
+          "total_mentions": 8
         },
         "brokerage_reviews": [
           {
@@ -312,6 +313,13 @@
             "url": "https://news.google.com/rss/articles/CBMiYkFVX3lxTE5pYnJKeVFXSnphQkZLRHF6VEJTakdGdEhZYVI2NFZHZU94QlMyOFA2Rk8wSDdtQ0hlcG5tZlQtQTdLbnUwMlZHTkZONndzcG9ZMmxHNFZhaEQyY2lxOXNrRURn?oc=5",
             "source": "IPO Watch",
             "sentiment": "Neutral",
+            "pillar": "brokerage"
+          },
+          {
+            "title": "Oswal Cables IPO Day 2: Subscription Status, Price Band Rs 100 to Rs 106, Lot Size, Financials and Risks - Univest",
+            "url": "https://news.google.com/rss/articles/CBMi6gFBVV95cUxOZWphaFRZN2pQLWdvUHJ0N3pEdElpNHYzcVZhUm1uQkRlN2dhbnhNbWxNMWR5SzREWFppTWNYUVFCbnlFcHRPQ2tZOU03UUk3b2JXQ1JNY016dDkxdTJVOWpZdWJYVVRoVlp6d2RwNGMwRTUxenNKWTZuazg2ZEwzdWJzRUJNRGlMMXNSd3l5LUcySWg5YlNiRjJVVUFCc1AxZUlTMjJwQ19GRHJwZ2VkbkZrMnBuR2JvMFdFcXRXcVJMTk54UFh4d1J1bDF3RzZvNGV6U3RFUlhzVWJsbkpHUS03QnJUanZ2Rmc?oc=5",
+            "source": "Univest",
+            "sentiment": "Bearish",
             "pillar": "brokerage"
           },
           {
@@ -353,8 +361,8 @@
           }
         ],
         "reddit_chatter": [],
-        "fetched_at_ist": "01 Jan 2027, 10:15 PM IST",
-        "fetched_at_iso": "2027-01-01T22:15:25.625494+05:30"
+        "fetched_at_ist": "02 Jan 2027, 04:30 AM IST",
+        "fetched_at_iso": "2027-01-02T04:30:20.740321+05:30"
       },
       "cognitive_analysis": {
         "bull_thesis": [
@@ -372,11 +380,11 @@
         },
         "lessons_applied": "Past accuracy 75.0% (APPLY 100.0%), avg GMP error ±4.2%.",
         "provider_used": "deterministic",
-        "generated_at_ist": "02 Jan 2027, 03:45 AM IST"
+        "generated_at_ist": "02 Jan 2027, 04:30 AM IST"
       },
       "qib_velocity_per_hr": 0.02,
       "is_late_surge": false,
-      "fetched_at_ist": "02 Jan 2027, 03:45 AM IST",
+      "fetched_at_ist": "02 Jan 2027, 04:30 AM IST",
       "source_url": "https://ipoji.com/ipo-subscription-status",
       "fetch_status": "ok"
     },
@@ -443,9 +451,9 @@
       "gmp_warning": "Falling from ₹18 down to ₹4 — risk is higher than reward.",
       "gmp_spread_rs": 0.0,
       "field_freshness": {
-        "subscription": "02 Jan 2027, 03:45 AM IST",
-        "gmp": "02 Jan 2027, 03:45 AM IST",
-        "calendar": "02 Jan 2027, 03:45 AM IST"
+        "subscription": "02 Jan 2027, 04:30 AM IST",
+        "gmp": "02 Jan 2027, 04:30 AM IST",
+        "calendar": "02 Jan 2027, 04:30 AM IST"
       },
       "pros": [
         "Profit grew steadily from ₹35 Cr to ₹70 Cr (2024 to 2026)",
@@ -637,8 +645,8 @@
           }
         ],
         "reddit_chatter": [],
-        "fetched_at_ist": "01 Jan 2027, 10:15 PM IST",
-        "fetched_at_iso": "2027-01-01T22:15:25.625494+05:30"
+        "fetched_at_ist": "02 Jan 2027, 04:30 AM IST",
+        "fetched_at_iso": "2027-01-02T04:30:20.740321+05:30"
       },
       "cognitive_analysis": {
         "bull_thesis": [
@@ -657,11 +665,11 @@
         },
         "lessons_applied": "Past accuracy 75.0% (APPLY 100.0%), avg GMP error ±4.2%.",
         "provider_used": "deterministic",
-        "generated_at_ist": "02 Jan 2027, 03:45 AM IST"
+        "generated_at_ist": "02 Jan 2027, 04:30 AM IST"
       },
       "qib_velocity_per_hr": 0.01,
       "is_late_surge": false,
-      "fetched_at_ist": "02 Jan 2027, 03:45 AM IST",
+      "fetched_at_ist": "02 Jan 2027, 04:30 AM IST",
       "source_url": "https://ipoji.com/ipo-subscription-status",
       "fetch_status": "ok"
     },
@@ -728,9 +736,9 @@
       "gmp_warning": "Mainboard issue below ₹250 Cr carries a narrow 5% Day-1 circuit cap; flat GMP offers no buffer.",
       "gmp_spread_rs": 0.0,
       "field_freshness": {
-        "subscription": "02 Jan 2027, 03:45 AM IST",
-        "gmp": "02 Jan 2027, 03:45 AM IST",
-        "calendar": "02 Jan 2027, 03:45 AM IST"
+        "subscription": "02 Jan 2027, 04:30 AM IST",
+        "gmp": "02 Jan 2027, 04:30 AM IST",
+        "calendar": "02 Jan 2027, 04:30 AM IST"
       },
       "pros": [
         "100% fresh issue — proceeds go into the business",
@@ -917,8 +925,8 @@
           }
         ],
         "reddit_chatter": [],
-        "fetched_at_ist": "01 Jan 2027, 10:15 PM IST",
-        "fetched_at_iso": "2027-01-01T22:15:25.625494+05:30"
+        "fetched_at_ist": "02 Jan 2027, 04:30 AM IST",
+        "fetched_at_iso": "2027-01-02T04:30:20.740321+05:30"
       },
       "cognitive_analysis": {
         "bull_thesis": [
@@ -938,11 +946,11 @@
         },
         "lessons_applied": "Past accuracy 75.0% (APPLY 100.0%), avg GMP error ±4.2%.",
         "provider_used": "deterministic",
-        "generated_at_ist": "02 Jan 2027, 03:45 AM IST"
+        "generated_at_ist": "02 Jan 2027, 04:30 AM IST"
       },
       "qib_velocity_per_hr": 0.13,
       "is_late_surge": false,
-      "fetched_at_ist": "02 Jan 2027, 03:45 AM IST",
+      "fetched_at_ist": "02 Jan 2027, 04:30 AM IST",
       "source_url": "https://ipoji.com/ipo-subscription-status",
       "fetch_status": "ok"
     },
@@ -1009,9 +1017,9 @@
       "gmp_warning": "",
       "gmp_spread_rs": 0.0,
       "field_freshness": {
-        "subscription": "02 Jan 2027, 03:45 AM IST",
-        "gmp": "02 Jan 2027, 03:45 AM IST",
-        "calendar": "02 Jan 2027, 03:45 AM IST"
+        "subscription": "02 Jan 2027, 04:30 AM IST",
+        "gmp": "02 Jan 2027, 04:30 AM IST",
+        "calendar": "02 Jan 2027, 04:30 AM IST"
       },
       "pros": [],
       "cons": [],
@@ -1138,8 +1146,8 @@
           }
         ],
         "reddit_chatter": [],
-        "fetched_at_ist": "01 Jan 2027, 10:15 PM IST",
-        "fetched_at_iso": "2027-01-01T22:15:25.625494+05:30"
+        "fetched_at_ist": "02 Jan 2027, 04:30 AM IST",
+        "fetched_at_iso": "2027-01-02T04:30:20.740321+05:30"
       },
       "cognitive_analysis": {
         "bull_thesis": [
@@ -1160,11 +1168,11 @@
         },
         "lessons_applied": "Past accuracy 75.0% (APPLY 100.0%), avg GMP error ±4.2%.",
         "provider_used": "deterministic",
-        "generated_at_ist": "02 Jan 2027, 03:45 AM IST"
+        "generated_at_ist": "02 Jan 2027, 04:30 AM IST"
       },
       "qib_velocity_per_hr": 0.0,
       "is_late_surge": false,
-      "fetched_at_ist": "02 Jan 2027, 03:45 AM IST",
+      "fetched_at_ist": "02 Jan 2027, 04:30 AM IST",
       "source_url": "https://ipoji.com/ipo-subscription-status",
       "fetch_status": "ok"
     }
