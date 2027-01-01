@@ -16,5 +16,8 @@
   Content-Type: application/manifest+json
   Cache-Control: public, max-age=3600
 
+/*.json
+  Cache-Control: no-store, must-revalidate
+
 /assets/*
   Cache-Control: public, max-age=31536000, immutable

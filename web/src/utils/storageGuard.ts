@@ -2,12 +2,46 @@
 
 const MAX_SNAPSHOT_BYTES = 350_000;
 const LAST_GOOD_KEY = 'weloveipo_last_good_data';
+const SNAPSHOT_VERSION = 1;
+const SNAPSHOT_DATASETS = [
+  'data.json',
+  'meta.json',
+  'history.json',
+  'analytics.json',
+  'health.json',
+  'track_record.json'
+];
+
+export interface SnapshotMetadata {
+  fetchedAt: number;
+  schemaVersion: string | null;
+  source: string;
+}
+
+export interface LastGoodSnapshot<T> extends SnapshotMetadata {
+  data: T;
+}
+
+function snapshotStorageKey(dataset: string): string {
+  if (dataset === 'data.json') return LAST_GOOD_KEY;
+  const safeDataset = dataset.replace(/[^a-z0-9_-]/gi, '_');
+  return `${LAST_GOOD_KEY}_${safeDataset}`;
+}
+
+let storageFailureReported = false;
+
+function reportStorageFailure(): void {
+  if (storageFailureReported) return;
+  storageFailureReported = true;
+  console.warn('Browser storage is unavailable; local changes may not persist.');
+}
 
 export function safeGetStorage(key: string): string | null {
   if (typeof window === 'undefined') return null;
   try {
     return window.localStorage.getItem(key);
   } catch {
+    reportStorageFailure();
     return null;
   }
 }
@@ -18,6 +52,7 @@ export function safeSetStorage(key: string, value: string): boolean {
     window.localStorage.setItem(key, value);
     return true;
   } catch {
+    reportStorageFailure();
     return false;
   }
 }
@@ -27,7 +62,7 @@ export function safeRemoveStorage(key: string): void {
   try {
     window.localStorage.removeItem(key);
   } catch {
-    // Ignore storage removal errors.
+    reportStorageFailure();
   }
 }
 
@@ -53,28 +88,62 @@ export function readStringArray(key: string, maxItems = 25): string[] {
   }
 }
 
-export function saveLastGoodSnapshot<T>(payload: T): void {
+export function saveLastGoodSnapshot<T>(dataset: string, payload: T, metadata: SnapshotMetadata): boolean {
   try {
-    const json = JSON.stringify({ savedAt: Date.now(), payload });
+    if (!Number.isFinite(metadata.fetchedAt) || metadata.fetchedAt <= 0 || !metadata.source) return false;
+    const json = JSON.stringify({ version: SNAPSHOT_VERSION, ...metadata, data: payload });
     if (json.length <= MAX_SNAPSHOT_BYTES) {
-      safeSetStorage(LAST_GOOD_KEY, json);
+      return safeSetStorage(snapshotStorageKey(dataset), json);
     }
   } catch {
-    // Skip oversized or unserializable payloads.
+    return false;
   }
+  return false;
 }
 
-export function loadLastGoodSnapshot<T>(validator: (v: unknown) => v is T): T | null {
-  const raw = safeGetStorage(LAST_GOOD_KEY);
+export function loadLastGoodSnapshot<T>(
+  dataset: string,
+  validator: (v: unknown) => v is T
+): LastGoodSnapshot<T> | null {
+  const key = snapshotStorageKey(dataset);
+  const raw = safeGetStorage(key);
   if (!raw) return null;
   try {
-    const parsed = JSON.parse(raw) as { savedAt?: number; payload?: unknown };
-    if (parsed && validator(parsed.payload)) {
-      return parsed.payload;
+    const parsed = JSON.parse(raw) as {
+      version?: number;
+      fetchedAt?: number;
+      savedAt?: number;
+      source?: string;
+      schemaVersion?: string | null;
+      data?: unknown;
+      payload?: unknown;
+    };
+    const snapshotData = parsed?.version === SNAPSHOT_VERSION ? parsed.data : parsed?.payload;
+    if (parsed && validator(snapshotData)) {
+      if (parsed.version === SNAPSHOT_VERSION) {
+        if (!Number.isFinite(parsed.fetchedAt) || (parsed.fetchedAt as number) <= 0 || !parsed.source) {
+          safeRemoveStorage(key);
+          return null;
+        }
+        return {
+          data: snapshotData,
+          fetchedAt: parsed.fetchedAt as number,
+          source: parsed.source,
+          schemaVersion: typeof parsed.schemaVersion === 'string' ? parsed.schemaVersion : null
+        };
+      }
+      if (dataset === 'data.json' && parsed.version === undefined) {
+        return {
+          data: snapshotData,
+          fetchedAt: Number.isFinite(parsed.savedAt) ? parsed.savedAt as number : 0,
+          source: 'legacy browser snapshot',
+          schemaVersion: null
+        };
+      }
     }
-    safeRemoveStorage(LAST_GOOD_KEY);
+    safeRemoveStorage(key);
   } catch {
-    safeRemoveStorage(LAST_GOOD_KEY);
+    safeRemoveStorage(key);
   }
   return null;
 }
@@ -111,17 +180,32 @@ export function sanitizeAllStorage(): { repaired: number; keys: string[] } {
     }
   }
 
-  const lastGood = safeGetStorage(LAST_GOOD_KEY);
-  if (lastGood !== null) {
+  for (const key of SNAPSHOT_DATASETS.map(snapshotStorageKey)) {
+    const raw = safeGetStorage(key);
+    if (raw === null) continue;
     try {
-      const parsed = JSON.parse(lastGood);
-      if (!parsed || typeof parsed !== 'object') {
-        safeRemoveStorage(LAST_GOOD_KEY);
-        repairedKeys.push(LAST_GOOD_KEY);
+      const parsed = JSON.parse(raw) as {
+        version?: number;
+        fetchedAt?: number;
+        savedAt?: number;
+        source?: string;
+        payload?: unknown;
+      };
+      const isCurrent = parsed?.version === SNAPSHOT_VERSION
+        && Number.isFinite(parsed.fetchedAt)
+        && (parsed.fetchedAt as number) > 0
+        && Boolean(parsed.source)
+        && Object.prototype.hasOwnProperty.call(parsed, 'data');
+      const isLegacy = key === LAST_GOOD_KEY
+        && parsed?.version === undefined
+        && Object.prototype.hasOwnProperty.call(parsed || {}, 'payload');
+      if (!isCurrent && !isLegacy) {
+        safeRemoveStorage(key);
+        repairedKeys.push(key);
       }
     } catch {
-      safeRemoveStorage(LAST_GOOD_KEY);
-      repairedKeys.push(LAST_GOOD_KEY);
+      safeRemoveStorage(key);
+      repairedKeys.push(key);
     }
   }
 

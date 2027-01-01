@@ -3,8 +3,27 @@
  * - Live *.json feeds: strictly network-first (`cache: "no-store"`), offline stale fallback tagged with `X-WeLoveIPO-Cache: stale`
  */
 const SHELL_CACHE = 'weloveipo-shell-v2';
-const DATA_CACHE = 'weloveipo-data-v1';
+const DATA_CACHE = 'weloveipo-data-v2';
 const SHELL_ASSETS = ['/', '/index.html', '/manifest.webmanifest', '/theme-init.js', '/og-card.svg'];
+
+async function cacheValidJson(cache, key, response) {
+  if (!response.ok || response.status !== 200) return;
+  const contentType = (response.headers.get('Content-Type') || '').toLowerCase();
+  if (contentType.includes('text/html')) return;
+  const body = await response.clone().text();
+  try {
+    JSON.parse(body);
+  } catch {
+    return;
+  }
+  const headers = new Headers(response.headers);
+  headers.set('X-WeLoveIPO-Cached-At', String(Date.now()));
+  await cache.put(key, new Response(body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers
+  }));
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -37,10 +56,11 @@ self.addEventListener('fetch', (event) => {
     const cacheKey = `${url.origin}${url.pathname}`;
     event.respondWith(
       fetch(req, { cache: 'no-store' })
-        .then((res) => {
-          if (res.ok) {
-            const copy = res.clone();
-            caches.open(DATA_CACHE).then((c) => c.put(cacheKey, copy).catch(() => {}));
+        .then(async (res) => {
+          try {
+            await cacheValidJson(await caches.open(DATA_CACHE), cacheKey, res);
+          } catch {
+            // A cache write failure must not make a valid network response fail.
           }
           return res;
         })

@@ -1,4 +1,4 @@
-const CACHE_NAME = "ipo-desk-v7";
+const CACHE_NAME = "ipo-desk-v8";
 const CRITICAL_JSON_FILES = [
   "data.json",
   "history.json",
@@ -51,6 +51,25 @@ function withStaleHeader(response) {
   );
 }
 
+async function cacheValidJson(cache, key, response) {
+  if (!response || response.status !== 200) return;
+  const contentType = (response.headers.get("Content-Type") || "").toLowerCase();
+  if (contentType.includes("text/html")) return;
+  const body = await response.clone().text();
+  try {
+    JSON.parse(body);
+  } catch {
+    return;
+  }
+  const headers = new Headers(response.headers);
+  headers.set("X-WeLoveIPO-Cached-At", String(Date.now()));
+  await cache.put(key, new Response(body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers
+  }));
+}
+
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
@@ -61,10 +80,11 @@ self.addEventListener("fetch", (event) => {
   if (isCriticalJson || url.pathname.endsWith(".json")) {
     event.respondWith(
       fetch(event.request, { cache: "no-store" })
-        .then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200) {
-            const clone = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(url.pathname, clone));
+        .then(async (networkResponse) => {
+          try {
+            await cacheValidJson(await caches.open(CACHE_NAME), url.pathname, networkResponse);
+          } catch {
+            // A cache write failure must not make a valid network response fail.
           }
           return networkResponse;
         })

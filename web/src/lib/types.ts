@@ -110,6 +110,7 @@ export interface IpoEntry {
 export interface DashboardPayload {
   schema_version?: string;
   last_updated_ist: string;
+  generated_at_ist?: string;
   status?: string;
   fetch_status?: string;
   market_mood?: string;
@@ -209,6 +210,12 @@ export interface HealthPayload {
   }>;
 }
 
+export interface FeedFreshness {
+  status: 'live' | 'cached' | 'offline';
+  fetchedAt: number | null;
+  source: string | null;
+}
+
 export interface DeskBundle {
   data: DashboardPayload;
   meta: MetaPayload | null;
@@ -218,6 +225,8 @@ export interface DeskBundle {
   trackRecord: TrackRecordEntry[];
   schemaWarn: string | null;
   swCache: string;
+  freshness: FeedFreshness;
+  feedFreshness: Record<string, FeedFreshness>;
 }
 
 export { REGISTRARS } from './config';

@@ -1,4 +1,5 @@
 /* Lightweight zero-dependency i18n dictionary (EN / తెలుగు / हिन्दी) for WeLoveIPO. */
+import { safeGetStorage, safeSetStorage } from '../utils/storageGuard';
 
 export type LangCode = 'en' | 'te' | 'hi';
 
@@ -12,22 +13,14 @@ export const LANG_OPTIONS: { code: LangCode; short: string; label: string }[] = 
 
 export function loadSavedLang(): LangCode {
   if (typeof window === 'undefined') return 'en';
-  try {
-    const v = localStorage.getItem(LANG_STORAGE_KEY);
-    if (v === 'te' || v === 'hi' || v === 'en') return v;
-  } catch {
-    // Ignore storage access errors in restricted webviews.
-  }
+  const v = safeGetStorage(LANG_STORAGE_KEY);
+  if (v === 'te' || v === 'hi' || v === 'en') return v;
   return 'en';
 }
 
 export function saveLang(lang: LangCode): void {
   if (typeof window === 'undefined') return;
-  try {
-    localStorage.setItem(LANG_STORAGE_KEY, lang);
-  } catch {
-    // Ignore storage quota errors.
-  }
+  safeSetStorage(LANG_STORAGE_KEY, lang);
 }
 
 export function speechLocale(lang: LangCode): string {

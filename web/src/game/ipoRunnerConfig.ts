@@ -1,4 +1,6 @@
 export type MarketPhase = 'BULL' | 'CHOP' | 'BEAR' | 'LISTING DAY';
+import { safeGetStorage, safeSetStorage } from '../utils/storageGuard';
+
 export type DifficultyMode = 'beginner' | 'intermediate' | 'pro';
 export type EntityKind = 'green' | 'red' | 'powerup' | 'macro' | 'barrier' | 'gate' | 'compound';
 export type EntityId =
@@ -298,24 +300,40 @@ export function loadRunnerStats(): RunnerStats {
     showControls: true,
     soundOn: true
   };
+  const stored = safeGetStorage(STORAGE_KEY);
+  if (stored === null) return def;
   try {
-    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') as Partial<RunnerStats>;
-    return {
-      bestByMode: { ...def.bestByMode, ...(raw.bestByMode || {}) },
-      bestRankByMode: { ...def.bestRankByMode, ...(raw.bestRankByMode || {}) },
-      unlockedGlossaryIds: Array.isArray(raw.unlockedGlossaryIds) ? raw.unlockedGlossaryIds : [],
-      showControls: typeof raw.showControls === 'boolean' ? raw.showControls : true,
-      soundOn: typeof raw.soundOn === 'boolean' ? raw.soundOn : true
+    const parsed: unknown = JSON.parse(stored);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      safeSetStorage(STORAGE_KEY, JSON.stringify(def));
+      return def;
+    }
+    const raw = parsed as Partial<RunnerStats>;
+    const bestByMode = { ...def.bestByMode };
+    const bestRankByMode = { ...def.bestRankByMode };
+    for (const mode of Object.keys(def.bestByMode) as DifficultyMode[]) {
+      const score = raw.bestByMode?.[mode];
+      const rank = raw.bestRankByMode?.[mode];
+      if (typeof score === 'number' && Number.isFinite(score) && score >= 0) bestByMode[mode] = score;
+      if (typeof rank === 'string' && rank.length <= 40) bestRankByMode[mode] = rank;
+    }
+    const clean: RunnerStats = {
+      bestByMode,
+      bestRankByMode,
+      unlockedGlossaryIds: Array.isArray(raw.unlockedGlossaryIds)
+        ? raw.unlockedGlossaryIds.filter((id): id is string => typeof id === 'string' && id.length <= 80).slice(0, 100)
+        : [],
+      showControls: typeof raw.showControls === 'boolean' ? raw.showControls : def.showControls,
+      soundOn: typeof raw.soundOn === 'boolean' ? raw.soundOn : def.soundOn
     };
+    if (JSON.stringify(clean) !== stored) safeSetStorage(STORAGE_KEY, JSON.stringify(clean));
+    return clean;
   } catch {
+    safeSetStorage(STORAGE_KEY, JSON.stringify(def));
     return def;
   }
 }
 
 export function saveRunnerStats(stats: RunnerStats): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(stats));
-  } catch {
-    // ignore storage quota errors
-  }
+  safeSetStorage(STORAGE_KEY, JSON.stringify(stats));
 }

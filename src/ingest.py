@@ -115,6 +115,6 @@ def validate_dashboard_schema(data: Dict[str, Any]) -> bool:
     if "ipos" not in data or not isinstance(data["ipos"], list):
         return False
     for ipo in data["ipos"]:
-        if not isinstance(ipo, dict) or "name" not in ipo:
+        if not isinstance(ipo, dict) or not isinstance(ipo.get("name"), str) or not ipo["name"].strip():
             return False
     return True

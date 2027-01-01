@@ -1,3 +1,5 @@
+import { safeGetStorage, safeSetStorage } from './storageGuard';
+
 export type DiaryStatus = 'Applied' | 'Allotted' | 'Not Allotted' | 'Exited' | 'Holding';
 
 export interface DiaryEntry {
@@ -35,21 +37,25 @@ export function sanitizeDiaryEntry(raw: unknown): DiaryEntry | null {
 }
 
 export function loadDiary(): DiaryEntry[] {
+  const rawValue = safeGetStorage(KEY);
+  if (rawValue === null) return [];
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY) || '[]');
-    if (!Array.isArray(raw)) return [];
-    return raw.map(sanitizeDiaryEntry).filter((x): x is DiaryEntry => x !== null);
+    const raw: unknown = JSON.parse(rawValue);
+    if (!Array.isArray(raw)) {
+      safeSetStorage(KEY, '[]');
+      return [];
+    }
+    const clean = raw.map(sanitizeDiaryEntry).filter((x): x is DiaryEntry => x !== null);
+    if (clean.length !== raw.length) safeSetStorage(KEY, JSON.stringify(clean));
+    return clean;
   } catch {
+    safeSetStorage(KEY, '[]');
     return [];
   }
 }
 
 export function saveDiary(entries: DiaryEntry[]): void {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(entries));
-  } catch {
-    // ignore quota errors
-  }
+  safeSetStorage(KEY, JSON.stringify(entries));
 }
 
 export function summarizeDiary(entries: DiaryEntry[]): {

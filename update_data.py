@@ -166,6 +166,7 @@ class IpoEntry(BaseModel):
 class DashboardPayload(BaseModel):
     schema_version: str = "2.0"
     last_updated_ist: str
+    generated_at_ist: str = ""
     status: str = "live"
     fetch_status: str = "ok"
     source_url: str = ""
@@ -442,8 +443,19 @@ def sync_track_record(
         })
 
     track_path.parent.mkdir(parents=True, exist_ok=True)
-    track_path.write_text(json.dumps(records, indent=2, ensure_ascii=False), encoding="utf-8")
+    atomic_write_json(track_path, records)
     return records
+
+
+def _update_feed_provenance(existing: Dict[str, Any], telemetry: Dict[str, Any], generated_at_ist: str) -> None:
+    """Keep the feed timestamp tied to successful subscription data, not a failed job run."""
+    existing["generated_at_ist"] = generated_at_ist
+    if telemetry.get("fetch_status") == "ok":
+        existing["last_updated_ist"] = telemetry.get("last_updated_ist") or generated_at_ist
+    existing["status"] = telemetry.get("status", "live")
+    existing["fetch_status"] = telemetry["fetch_status"]
+    existing["source_url"] = telemetry["source_url"]
+    existing["error_message"] = telemetry.get("error_message")
 
 
 def load_meta() -> Dict[str, Any]:
@@ -484,9 +496,12 @@ def main() -> int:
                 existing = {}
 
         if not existing or not validate_dashboard_schema(existing):
+            if telemetry["fetch_status"] != "ok" and not telemetry.get("ipos") and not telemetry.get("calendar_ipos"):
+                raise RuntimeError("Cannot initialize data.json without a valid prior snapshot or usable IPO feed.")
             logging.warning("Existing data.json missing or invalid schema. Initializing base structure.")
             existing = {
-                "last_updated_ist": now_ist,
+                "last_updated_ist": telemetry.get("last_updated_ist", "") if telemetry["fetch_status"] == "ok" else "",
+                "generated_at_ist": now_ist,
                 "status": telemetry.get("status", "live"),
                 "fetch_status": telemetry["fetch_status"],
                 "source_url": telemetry["source_url"],
@@ -498,11 +513,7 @@ def main() -> int:
                 "ipos": [],
             }
 
-        existing["last_updated_ist"] = now_ist
-        existing["status"] = telemetry.get("status", "live")
-        existing["fetch_status"] = telemetry["fetch_status"]
-        existing["source_url"] = telemetry["source_url"]
-        existing["error_message"] = telemetry.get("error_message")
+        _update_feed_provenance(existing, telemetry, now_ist)
 
         previous_ipos_snapshot = list(existing.get("ipos", []))
         # Filter calendar rows dynamically using IST date window (no hardcoded year/months)

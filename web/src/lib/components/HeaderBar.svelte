@@ -7,8 +7,10 @@
     dark,
     lang = 'en',
     ageLabel,
+    cacheAgeLabel,
     ageLevel,
     updatedIst,
+    freshness = 'live',
     degraded = false,
     onToggleTheme,
     onOpenAlerts,
@@ -18,8 +20,10 @@
     dark: boolean;
     lang?: LangCode;
     ageLabel: string;
+    cacheAgeLabel: string;
     ageLevel: 'fresh' | 'warn' | 'stale';
     updatedIst: string;
+    freshness?: 'live' | 'cached' | 'offline';
     degraded?: boolean;
     onToggleTheme: () => void;
     onOpenAlerts: () => void;
@@ -27,7 +31,20 @@
     onChangeLang?: (l: LangCode) => void;
   } = $props();
 
-  const statusKind = $derived(degraded ? 'issue' : ageLevel);
+  const statusKind = $derived(
+    degraded || freshness === 'offline'
+      ? 'issue'
+      : freshness === 'cached'
+        ? 'warn'
+        : ageLevel
+  );
+  const freshnessLabel = $derived(
+    freshness === 'offline'
+      ? 'Offline Snapshot'
+      : freshness === 'cached' || ageLevel !== 'fresh'
+        ? 'Cached'
+        : 'Live'
+  );
   const dotClass = $derived(
     statusKind === 'issue' || statusKind === 'stale'
       ? 'bg-rose-500'
@@ -43,13 +60,13 @@
         : 'text-emerald-700 dark:text-emerald-400'
   );
   const statusText = $derived(
-    statusKind === 'issue'
-      ? 'Data issue'
-      : statusKind === 'stale' || statusKind === 'warn'
-        ? 'Delayed'
-        : updatedIst
-          ? `Updated ${updatedIst}`
-          : ageLabel
+    freshness === 'offline'
+      ? `${freshnessLabel} · ${updatedIst || 'timestamp unavailable'}`
+      : freshness === 'cached'
+        ? `Cached · ${cacheAgeLabel}`
+        : statusKind === 'issue'
+          ? `Data issue · ${ageLabel}`
+          : `${freshnessLabel} · ${ageLabel}`
   );
 </script>
 
@@ -73,8 +90,12 @@
             <span aria-hidden="true">IPO</span>
           </h1>
           <span class="w-2 h-2 rounded-full shrink-0 {dotClass}" aria-label="Live feed status"></span>
-          <span class="md:hidden tabular-mono text-[10px] font-bold {pillColor} truncate">
-            {statusKind === 'issue' ? 'Data issue' : statusKind === 'stale' || statusKind === 'warn' ? 'Delayed' : ageLabel}
+          <span
+            class="md:hidden tabular-mono text-[10px] font-bold {pillColor} truncate"
+            title={updatedIst ? `IPO data timestamp: ${updatedIst}` : 'IPO data timestamp unavailable'}
+            aria-label={`${freshnessLabel}; IPO data timestamp ${updatedIst || 'unavailable'}`}
+          >
+            {freshnessLabel}
           </span>
         </div>
         <p class="text-[10px] text-slate-600 dark:text-slate-300 truncate">{APP_TAGLINE}</p>
@@ -85,6 +106,7 @@
       <div
         class="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100/80 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.07]"
         aria-label="Live feed freshness"
+        title={updatedIst ? `IPO data timestamp: ${updatedIst}` : 'IPO data timestamp unavailable'}
       >
         <span class="w-2 h-2 rounded-full shrink-0 {dotClass}" aria-hidden="true"></span>
         <span class="tabular-mono text-[10px] font-bold {pillColor}">{statusText}</span>

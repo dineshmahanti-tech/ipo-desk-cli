@@ -1,10 +1,13 @@
 import json
 from pathlib import Path
+from unittest.mock import patch
 
 from src.analyzer import IPOMetrics, evaluate_ipo
 from update_data import (
     DashboardPayload,
     IpoEntry,
+    _update_feed_provenance,
+    atomic_write_json,
     append_history,
     compute_verdict,
     merge_live_ipos,
@@ -181,3 +184,44 @@ def test_sync_track_record_matches_recent_listings(tmp_path: Path):
     assert records[0]["actual_listing_pct"] == 50.0
     assert records[0]["current_gain_pct"] == 54.6
     assert track.exists()
+
+
+def test_sync_track_record_uses_atomic_json_writer(tmp_path: Path):
+    track = tmp_path / "track_record.json"
+    with patch("update_data.atomic_write_json", wraps=atomic_write_json) as writer:
+        sync_track_record([{"name": "IPO", "issue_price": "₹100", "listing_price": "₹110"}], track_path=track)
+    writer.assert_called_once()
+    assert json.loads(track.read_text(encoding="utf-8"))[0]["name"] == "IPO"
+
+
+def test_failed_telemetry_does_not_refresh_feed_timestamp():
+    payload = {"last_updated_ist": "31 Dec 2026, 10:00 AM IST"}
+    telemetry = {
+        "fetch_status": "failed",
+        "status": "stale",
+        "source_url": "https://example.test/data",
+        "error_message": "offline",
+        "last_updated_ist": "01 Jan 2027, 10:00 AM IST",
+    }
+
+    _update_feed_provenance(payload, telemetry, "01 Jan 2027, 11:00 AM IST")
+
+    assert payload["last_updated_ist"] == "31 Dec 2026, 10:00 AM IST"
+    assert payload["generated_at_ist"] == "01 Jan 2027, 11:00 AM IST"
+    assert payload["fetch_status"] == "failed"
+
+
+def test_successful_telemetry_updates_feed_timestamp():
+    payload = {"last_updated_ist": "31 Dec 2026, 10:00 AM IST"}
+    telemetry = {
+        "fetch_status": "ok",
+        "status": "live",
+        "source_url": "https://example.test/data",
+        "error_message": None,
+        "last_updated_ist": "01 Jan 2027, 10:00 AM IST",
+    }
+
+    _update_feed_provenance(payload, telemetry, "01 Jan 2027, 11:00 AM IST")
+
+    assert payload["last_updated_ist"] == "01 Jan 2027, 10:00 AM IST"
+    assert payload["generated_at_ist"] == "01 Jan 2027, 11:00 AM IST"

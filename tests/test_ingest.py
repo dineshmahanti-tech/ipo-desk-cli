@@ -21,6 +21,8 @@ def test_validate_dashboard_schema_invalid():
     assert validate_dashboard_schema({}) is False
     assert validate_dashboard_schema({"ipos": "not-a-list"}) is False
     assert validate_dashboard_schema({"ipos": [{"not-name": 123}]}) is False
+    assert validate_dashboard_schema({"ipos": [{"name": ""}]}) is False
+    assert validate_dashboard_schema({"ipos": [{"name": 123}]}) is False
 
 
 def test_parse_subscription_html_extracts_rows():

@@ -1,12 +1,12 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { Activity, BookOpen, Calculator, Calendar, Copy, ExternalLink, Flame, Gamepad2, Info, X } from 'lucide-svelte';
-  import { formatAgeIst, isEveningAllotmentIst, loadDeskBundle, validateSchemaVersion } from './lib/api';
+  import { formatAgeIst, formatAgeMs, isEveningAllotmentIst, loadDeskBundle, validateSchemaVersion } from './lib/api';
   import { NTFY_TOPIC, NTFY_URL, getRefreshWorkerUrl } from './lib/config';
   import { finiteMetric, formatCurrencyMetric } from './lib/ipoMetrics';
   import { loadSavedLang, saveLang, t, type LangCode } from './lib/i18n';
   import { readStringArray, safeGetStorage, safeSetStorage, sanitizeAllStorage } from './utils/storageGuard';
-  import type { AnalyticsPayload, DashboardPayload, HealthPayload, HistorySnapshot, IpoEntry, MetaPayload, TrackRecordEntry } from './lib/types';
+  import type { AnalyticsPayload, DashboardPayload, DeskBundle, HealthPayload, HistorySnapshot, IpoEntry, MetaPayload, TrackRecordEntry } from './lib/types';
   import { REGISTRARS } from './lib/types';
   import HeaderBar from './lib/components/HeaderBar.svelte';
   import IpoCard from './lib/components/IpoCard.svelte';
@@ -44,6 +44,7 @@
   let analytics = $state<AnalyticsPayload | null>(null);
   let health = $state<HealthPayload | null>(null);
   let trackRecord = $state<TrackRecordEntry[]>([]);
+  let freshness = $state<DeskBundle['freshness']>({ status: 'offline', fetchedAt: null, source: null });
   let refreshWarn = $state('');
   let nowMs = $state(Date.now());
   let activeTip = $state<string | null>(null);
@@ -154,6 +155,7 @@
   let lastBundleKey = '';
 
   const ageInfo = $derived(formatAgeIst(data?.last_updated_ist, nowMs));
+  const cacheAgeLabel = $derived(formatAgeMs(freshness.fetchedAt, nowMs));
   const schemaWarn = $derived(data ? validateSchemaVersion(data) : null);
   const eveningBoost = $derived(isEveningAllotmentIst());
 
@@ -252,11 +254,14 @@
     const phone = `${waCode}${digits}`;
     waBusy = true;
     waStatus = null;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10000);
     try {
       const resp = await fetch(`${getRefreshWorkerUrl()}/subscribe-whatsapp`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone })
+        body: JSON.stringify({ phone }),
+        signal: controller.signal
       });
       const res = (await resp.json().catch(() => ({}))) as {
         ok?: boolean;
@@ -279,6 +284,7 @@
     } catch {
       waStatus = { ok: false, text: 'Network error — please try again shortly.' };
     } finally {
+      clearTimeout(timeout);
       waBusy = false;
     }
   }
@@ -288,9 +294,31 @@
     errorMsg = '';
     try {
       const b = await loadDeskBundle();
-      const nextKey = `${b.data.last_updated_ist || ''}|${b.data.ipos.length}|${b.meta?.last_run_ist || ''}|${b.history.length}`;
+      const feedStates = Object.entries(b.feedFreshness).map(([name, feed]) => `${name}:${feed.status}`).join('|');
+      const nextKey = [
+        b.data.last_updated_ist || '',
+        b.data.generated_at_ist || '',
+        b.data.status || '',
+        b.data.fetch_status || '',
+        b.data.ipos.length,
+        b.meta?.last_run_ist || '',
+        b.health?.updated_at_ist || '',
+        b.history.length,
+        feedStates
+      ].join('|');
       nowMs = Date.now();
-      refreshWarn = b.swCache === 'stale' ? 'Data refreshing — showing last verified snapshot.' : '';
+      freshness = b.freshness;
+      const fallbackFeeds = Object.entries(b.feedFreshness)
+        .filter(([, feed]) => feed.status !== 'live')
+        .map(([name]) => name.replace('.json', ''));
+      const freshnessMessage = b.freshness.status === 'offline'
+        ? 'Offline snapshot — showing the last verified IPO data.'
+        : b.freshness.status === 'cached'
+          ? 'Cached feed — showing the last verified response.'
+          : '';
+      refreshWarn = fallbackFeeds.length
+        ? `${freshnessMessage || 'Some feeds are using saved data.'} Cached or unavailable: ${fallbackFeeds.join(', ')}.`
+        : freshnessMessage;
       // Skip full-tree re-render when polled JSON is identical to what is already mounted.
       if (nextKey !== lastBundleKey) {
         lastBundleKey = nextKey;
@@ -308,6 +336,7 @@
     } catch (e) {
       if (data) {
         refreshWarn = 'Data refreshing — showing last verified snapshot.';
+        freshness = { ...freshness, status: 'offline' };
       } else {
         errorMsg = e instanceof Error ? e.message : 'Unable to reach live IPO feed right now.';
       }
@@ -451,8 +480,10 @@
     {dark}
     {lang}
     ageLabel={ageInfo.label}
+    {cacheAgeLabel}
     ageLevel={ageInfo.level}
     updatedIst={data?.last_updated_ist || ''}
+    freshness={freshness.status}
     degraded={Boolean(health && (health.degraded_count ?? 0) > 0)}
     onToggleTheme={toggleTheme}
     onOpenAlerts={() => (alertsOpen = true)}
