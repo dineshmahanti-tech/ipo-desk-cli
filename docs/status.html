@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>ILoveIPO Status</title>
+  <style>
+    :root { color-scheme: dark; --bg: #000000; --card: #0b0b0b; --border: #222222; --text: #f1f5f9; --muted: #94a3b8; --ok: #10b981; --warn: #f59e0b; --bad: #f43f5e; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, -apple-system, sans-serif; padding: 16px; }
+    .wrap { max-width: 780px; margin: 0 auto; display: grid; gap: 14px; }
+    header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 16px; background: var(--card); border: 1px solid var(--border); border-radius: 14px; }
+    h1 { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, monospace; font-variant-numeric: tabular-nums; }
+    button { background: #121212; color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 7px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    button:hover { border-color: var(--ok); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; display: grid; gap: 6px; }
+    .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 700; }
+    .val { font-size: 15px; font-weight: 800; word-break: break-word; }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; border: 1px solid var(--border); }
+    .ok { color: var(--ok); border-color: rgba(16,185,129,0.4); background: rgba(16,185,129,0.1); }
+    .warn { color: var(--warn); border-color: rgba(245,158,11,0.4); background: rgba(245,158,11,0.1); }
+    .bad { color: var(--bad); border-color: rgba(244,63,94,0.4); background: rgba(244,63,94,0.1); }
+    .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 0; border-top: 1px solid #191919; }
+    .row:first-of-type { border-top: 0; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>ILoveIPO Internal Status</h1>
+        <div class="muted" id="checked">Loading live telemetry…</div>
+      </div>
+      <button id="refreshBtn" type="button">Refresh</button>
+    </header>
+
+    <div class="grid" id="summaryGrid"></div>
+
+    <section class="card">
+      <div class="label">Per-Source Health &amp; Alert Receipts</div>
+      <div id="sourcesList" class="muted">Loading…</div>
+    </section>
+
+    <section class="card">
+      <div class="label">Drift &amp; Anomaly Notes</div>
+      <div id="notesList" class="muted">Loading…</div>
+    </section>
+  </div>
+
+  <script>
+    const BASES = [
+      "https://raw.githubusercontent.com/dineshmahanti-tech/ipo-desk-cli/main/docs",
+      "https://dineshmahanti-tech.github.io/ipo-desk-cli"
+    ];
+
+    async function fetchLive(file) {
+      const stamp = Date.now();
+      for (const base of BASES) {
+        try {
+          const r = await fetch(`${base}/${file}?v=${stamp}`, { cache: "no-store" });
+          if (r.ok) return await r.json();
+        } catch {}
+      }
+      return null;
+    }
+
+    function pillClass(st) {
+      const s = String(st || "").toLowerCase();
+      if (s === "ok" || s === "skipped_unchanged" || s === "skipped_no_channel") return "ok";
+      if (s.includes("partial") || s.includes("skip") || s.includes("degraded") || s.includes("fallback")) return "warn";
+      return "bad";
+    }
+
+    async function load() {
+      const [meta, health] = await Promise.all([fetchLive("meta.json"), fetchLive("health.json")]);
+      document.getElementById("checked").textContent = `Checked ${new Date().toLocaleTimeString()} · noindex standalone status`;
+
+      const items = [
+        ["Last Sync (IST)", meta?.last_run_ist || health?.updated_at_ist || "Unknown"],
+        ["Last AI Attempt", meta?.last_ai_attempt_ist || "N/A"],
+        ["Fetch Status", meta?.fetch_status || "unknown"],
+        ["AI Status", meta?.ai_status || "unknown"],
+        ["Model / Provider", meta?.ai_provider || meta?.model_used || "deterministic"],
+        ["Skip / Fallback", meta?.ai_last_reason || "none"],
+        ["Degraded Sources", String(health?.degraded_count ?? 0)],
+        ["Last Alerts Sent", String(meta?.last_alerts_count ?? 0)]
+      ];
+      document.getElementById("summaryGrid").innerHTML = items.map(([l, v]) => `
+        <div class="card"><div class="label">${l}</div><div class="val mono">${String(v).replace(/</g, "&lt;")}</div></div>
+      `).join("");
+
+      const sources = Array.isArray(health?.sources) ? health.sources : [];
+      document.getElementById("sourcesList").innerHTML = sources.length
+        ? sources.map((s) => {
+            const extra = [
+              typeof s.count === "number" ? `${s.count} rows/sent` : "",
+              typeof s.suppressed_duplicates === "number" ? `${s.suppressed_duplicates} dupes suppressed` : "",
+              s.stale_streak ? `streak ${s.stale_streak}` : "",
+              s.auto_degraded ? "auto-degraded" : ""
+            ].filter(Boolean).join(" · ");
+            return `<div class="row">
+              <div><strong>${String(s.source || "").replace(/</g, "&lt;")}</strong><div class="muted mono">${extra || "healthy"}</div></div>
+              <span class="pill ${pillClass(s.status)}">${String(s.status || "unknown").replace(/</g, "&lt;")}</span>
+            </div>`;
+          }).join("")
+        : "No source entries available.";
+
+      const notes = [];
+      if (Array.isArray(health?.auto_degraded_sources) && health.auto_degraded_sources.length) {
+        notes.push(`Auto-degraded: ${health.auto_degraded_sources.join(", ")}`);
+      }
+      if (Array.isArray(meta?.anomaly_warnings)) {
+        notes.push(...meta.anomaly_warnings.map((w) => String(w)));
+      }
+      if (meta?.whatsapp_health?.error) {
+        notes.push(`WhatsApp: ${meta.whatsapp_health.error}`);
+      }
+      if (meta?.error_message) {
+        notes.push(`Pipeline: ${meta.error_message}`);
+      }
+      document.getElementById("notesList").innerHTML = notes.length
+        ? notes.map((n) => `<div class="row mono">${n.replace(/</g, "&lt;")}</div>`).join("")
+        : "All clear — zero drift, anomaly, or error notes.";
+    }
+
+    document.getElementById("refreshBtn").addEventListener("click", load);
+    load();
+  </script>
+</body>
+</html>
