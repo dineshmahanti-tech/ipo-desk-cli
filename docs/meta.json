@@ -1,11 +1,11 @@
 {
-  "last_run_ist": "01 Jan 2027, 04:00 PM IST",
+  "last_run_ist": "01 Jan 2027, 04:05 PM IST",
   "fetch_status": "ok",
   "source_url": "https://ipoji.com/ipo-subscription-status",
   "error_message": null,
   "invariant_warnings_count": 0,
-  "ai_status": "ok",
-  "ai_last_reason": "",
+  "ai_status": "skipped",
+  "ai_last_reason": "cooldown_active",
   "ai_last_run_ist": "01 Jan 2027, 04:00 PM IST",
   "ai_provider": "gemini:gemini-3.1-flash-lite",
   "ai_top_pick": "None",
@@ -105,7 +105,7 @@
   "ai_last_fingerprint": "8cc37a32b51c79c6",
   "model_used": "gemini-3.1-flash-lite",
   "last_alerted_state": {
-    "ai_status": "ok",
+    "ai_status": "skipped",
     "gmp_zero": false,
     "ipos": {
       "oswal cables": {
@@ -134,7 +134,7 @@
       }
     }
   },
-  "last_alerted_state_hash": "d1a43b77981ed65a",
+  "last_alerted_state_hash": "ad47b7885539ecb5",
   "community_cache": {
     "oswal cables": {
       "bullish": [],
@@ -170,13 +170,13 @@
     }
   },
   "agent_meta": {
-    "last_run_ist": "01 Jan 2027, 04:00 PM IST",
+    "last_run_ist": "01 Jan 2027, 04:05 PM IST",
     "state_hash": "c6c345b3d29ea95f",
     "changed": false,
     "change_reasons": [],
     "budget_cap": 4,
     "calls_used": 0,
-    "tokens_saved_runs": 88,
+    "tokens_saved_runs": 89,
     "provider_used": "gemini:gemini-3.1-flash-lite",
     "model_used": "gemini-3.1-flash-lite",
     "ai_status": "skipped_unchanged",
@@ -294,11 +294,13 @@
         }
       ],
       "reddit_chatter": [],
-      "fetched_at_ist": "01 Jan 2027, 10:00 AM IST",
-      "fetched_at_iso": "2027-01-01T10:00:41.441902+05:30"
+      "fetched_at_ist": "01 Jan 2027, 04:05 PM IST",
+      "fetched_at_iso": "2027-01-01T16:05:28.637404+05:30"
     },
     "transline technologies": {
-      "bullish": [],
+      "bullish": [
+        "[YouTube] Transline Technologies IPO Full Review | Transline Technologies IPO Analysis | Apply Or Not? - YouTube"
+      ],
       "red_flags": [
         "[Business Today] Transline Technologies IPO opens today: Should you subscribe or skip? Rating, reviews & risks - Business Today",
         "[Univest] Transline Technologies IPO Day 2: Subscription Status, Price Band Rs 252 to Rs 265, Lot Size, Financials and Risks - Uni"
@@ -310,13 +312,13 @@
           "pillar": "brokerage"
         },
         {
-          "title": "Business Today: Transline Technologies IPO opens today: Shoul",
-          "url": "https://news.google.com/rss/articles/CBMi8gFBVV95cUxNbk1ybG12UzlVQjB4ZTBJOEYweTNnUTZleXBLT1BfRkc4Y3FTVDlkLUMycmF0X3JSakQ2blNMR1pUQXJnd0ZXM0ZHN0Z4WmdDTGp0bTZWeGZPenFBVVdLTjZoSkhiRHJqRkVEYmV2UnIzazF5ell6T1NkLVJHblozMzN5WlpFcWVIbUphYy1qSG1zN2VkZkJRZXBoeFd5QVhmNWw1Nk9fd0hIR3h1QnVNQWVDdGQ2d3JUUExHcjQ2OHVXU2NyY2ZJZjk2ZXk5NUVXSTFkczZnR2lscDhfQ3U3ZjB2cXF5S0VJcV96QUk2U09vQdIB9wFBVV95cUxQWE4wMlQ5UVNHaGVWWnJ2VXoxU2p0d0JRNXVseXNXZVE5ZENJY2xvcUFPdnpqMWpvTk5YMGt6WGZpeTZqZW9ZQmFmcTNZdlpZbDVUbW16cFp1ZDhrQVB6Skw5TzVWYm5UU3poMUNxMXBTQmpsZHZrbElXdlgzZHlPM3Y4ZVVSSks1ZDk2RkZrTUtUT3JyUnBXcmZRUk8waTBUVTlwdzU1d3NEZTdaN3JjdGZWMVVLdmNDblNjQXZncFV2OUtXV21oZHFGbXlfallNV2d0SXFKbG8tSHB1d0pTb0REUnZCTGtieUFqaXJYNFppa04yeExv?oc=5",
+          "title": "IPO Watch: Transline Technologies IPO Analysis: Apply or",
+          "url": "https://news.google.com/rss/articles/CBMib0FVX3lxTFB6ZzV0UTQxdGZRSk5sOEh0VjlmeW1SakJURm1Xbmwxa2VobG5vQkEzM0JSdTFPNTYwa3BvX3BxMmxyalQtd2hrSDljVW5LN0NYLWpyS29WNXVjbmlsRDcyR2QxR2FBNmw4YlNhanlpNA?oc=5",
           "pillar": "brokerage"
         },
         {
-          "title": "IPO Watch: Transline Technologies IPO Analysis: Apply or",
-          "url": "https://news.google.com/rss/articles/CBMib0FVX3lxTFB6ZzV0UTQxdGZRSk5sOEh0VjlmeW1SakJURm1Xbmwxa2VobG5vQkEzM0JSdTFPNTYwa3BvX3BxMmxyalQtd2hrSDljVW5LN0NYLWpyS29WNXVjbmlsRDcyR2QxR2FBNmw4YlNhanlpNA?oc=5",
+          "title": "Business Today: Transline Technologies IPO opens today: Shoul",
+          "url": "https://news.google.com/rss/articles/CBMi8gFBVV95cUxNbk1ybG12UzlVQjB4ZTBJOEYweTNnUTZleXBLT1BfRkc4Y3FTVDlkLUMycmF0X3JSakQ2blNMR1pUQXJnd0ZXM0ZHN0Z4WmdDTGp0bTZWeGZPenFBVVdLTjZoSkhiRHJqRkVEYmV2UnIzazF5ell6T1NkLVJHblozMzN5WlpFcWVIbUphYy1qSG1zN2VkZkJRZXBoeFd5QVhmNWw1Nk9fd0hIR3h1QnVNQWVDdGQ2d3JUUExHcjQ2OHVXU2NyY2ZJZjk2ZXk5NUVXSTFkczZnR2lscDhfQ3U3ZjB2cXF5S0VJcV96QUk2U09vQdIB9wFBVV95cUxQWE4wMlQ5UVNHaGVWWnJ2VXoxU2p0d0JRNXVseXNXZVE5ZENJY2xvcUFPdnpqMWpvTk5YMGt6WGZpeTZqZW9ZQmFmcTNZdlpZbDVUbW16cFp1ZDhrQVB6Skw5TzVWYm5UU3poMUNxMXBTQmpsZHZrbElXdlgzZHlPM3Y4ZVVSSks1ZDk2RkZrTUtUT3JyUnBXcmZRUk8waTBUVTlwdzU1d3NEZTdaN3JjdGZWMVVLdmNDblNjQXZncFV2OUtXV21oZHFGbXlfallNV2d0SXFKbG8tSHB1d0pTb0REUnZCTGtieUFqaXJYNFppa04yeExv?oc=5",
           "pillar": "brokerage"
         },
         {
@@ -325,8 +327,8 @@
           "pillar": "brokerage"
         },
         {
-          "title": "YouTube: 3 IPO comparison | shriram food vs Oswal Cabl",
-          "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE9YdGM0cmgybkJzVHphUHpBT213bkcyVWRhaXBKZ0xfamZRXzBnVTFfWk82eXgwdVVTMGNJdHBVWUFTUE16Z21nUU9tQ2NWeFh2TmtmSkVB?oc=5",
+          "title": "YouTube: Transline Technologies IPO Full Review | Tran",
+          "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE02WlU4cThmQm81c3R3LWhHalRBdVFsbkZLcXk2OUV1R3NrNkRpV3k0b2JEbW93cW9uY2ZRNVFIRUlXNndlalV3Y3o5a2lMRE9kdkxYWVZB?oc=5",
           "pillar": "youtube"
         },
         {
@@ -335,13 +337,13 @@
           "pillar": "youtube"
         }
       ],
-      "summary": "Mixed consensus (0% bullish / 29% cautious) across 4 brokerage note(s), 4 YouTube review(s).",
+      "summary": "Mixed consensus (11% bullish / 29% cautious) across 4 brokerage note(s), 4 YouTube review(s).",
       "consensus": {
-        "bullish_pct": 0,
-        "neutral_pct": 71,
+        "bullish_pct": 11,
+        "neutral_pct": 60,
         "bearish_pct": 29,
         "verdict": "Mixed",
-        "summary": "Mixed consensus (0% bullish / 29% cautious) across 4 brokerage note(s), 4 YouTube review(s).",
+        "summary": "Mixed consensus (11% bullish / 29% cautious) across 4 brokerage note(s), 4 YouTube review(s).",
         "total_mentions": 8
       },
       "brokerage_reviews": [
@@ -353,17 +355,17 @@
           "pillar": "brokerage"
         },
         {
-          "title": "Transline Technologies IPO opens today: Should you subscribe or skip? Rating, reviews & risks - Business Today",
-          "url": "https://news.google.com/rss/articles/CBMi8gFBVV95cUxNbk1ybG12UzlVQjB4ZTBJOEYweTNnUTZleXBLT1BfRkc4Y3FTVDlkLUMycmF0X3JSakQ2blNMR1pUQXJnd0ZXM0ZHN0Z4WmdDTGp0bTZWeGZPenFBVVdLTjZoSkhiRHJqRkVEYmV2UnIzazF5ell6T1NkLVJHblozMzN5WlpFcWVIbUphYy1qSG1zN2VkZkJRZXBoeFd5QVhmNWw1Nk9fd0hIR3h1QnVNQWVDdGQ2d3JUUExHcjQ2OHVXU2NyY2ZJZjk2ZXk5NUVXSTFkczZnR2lscDhfQ3U3ZjB2cXF5S0VJcV96QUk2U09vQdIB9wFBVV95cUxQWE4wMlQ5UVNHaGVWWnJ2VXoxU2p0d0JRNXVseXNXZVE5ZENJY2xvcUFPdnpqMWpvTk5YMGt6WGZpeTZqZW9ZQmFmcTNZdlpZbDVUbW16cFp1ZDhrQVB6Skw5TzVWYm5UU3poMUNxMXBTQmpsZHZrbElXdlgzZHlPM3Y4ZVVSSks1ZDk2RkZrTUtUT3JyUnBXcmZRUk8waTBUVTlwdzU1d3NEZTdaN3JjdGZWMVVLdmNDblNjQXZncFV2OUtXV21oZHFGbXlfallNV2d0SXFKbG8tSHB1d0pTb0REUnZCTGtieUFqaXJYNFppa04yeExv?oc=5",
-          "source": "Business Today",
-          "sentiment": "Bearish",
-          "pillar": "brokerage"
-        },
-        {
           "title": "Transline Technologies IPO Analysis: Apply or Avoid? - IPO Watch",
           "url": "https://news.google.com/rss/articles/CBMib0FVX3lxTFB6ZzV0UTQxdGZRSk5sOEh0VjlmeW1SakJURm1Xbmwxa2VobG5vQkEzM0JSdTFPNTYwa3BvX3BxMmxyalQtd2hrSDljVW5LN0NYLWpyS29WNXVjbmlsRDcyR2QxR2FBNmw4YlNhanlpNA?oc=5",
           "source": "IPO Watch",
           "sentiment": "Neutral",
+          "pillar": "brokerage"
+        },
+        {
+          "title": "Transline Technologies IPO opens today: Should you subscribe or skip? Rating, reviews & risks - Business Today",
+          "url": "https://news.google.com/rss/articles/CBMi8gFBVV95cUxNbk1ybG12UzlVQjB4ZTBJOEYweTNnUTZleXBLT1BfRkc4Y3FTVDlkLUMycmF0X3JSakQ2blNMR1pUQXJnd0ZXM0ZHN0Z4WmdDTGp0bTZWeGZPenFBVVdLTjZoSkhiRHJqRkVEYmV2UnIzazF5ell6T1NkLVJHblozMzN5WlpFcWVIbUphYy1qSG1zN2VkZkJRZXBoeFd5QVhmNWw1Nk9fd0hIR3h1QnVNQWVDdGQ2d3JUUExHcjQ2OHVXU2NyY2ZJZjk2ZXk5NUVXSTFkczZnR2lscDhfQ3U3ZjB2cXF5S0VJcV96QUk2U09vQdIB9wFBVV95cUxQWE4wMlQ5UVNHaGVWWnJ2VXoxU2p0d0JRNXVseXNXZVE5ZENJY2xvcUFPdnpqMWpvTk5YMGt6WGZpeTZqZW9ZQmFmcTNZdlpZbDVUbW16cFp1ZDhrQVB6Skw5TzVWYm5UU3poMUNxMXBTQmpsZHZrbElXdlgzZHlPM3Y4ZVVSSks1ZDk2RkZrTUtUT3JyUnBXcmZRUk8waTBUVTlwdzU1d3NEZTdaN3JjdGZWMVVLdmNDblNjQXZncFV2OUtXV21oZHFGbXlfallNV2d0SXFKbG8tSHB1d0pTb0REUnZCTGtieUFqaXJYNFppa04yeExv?oc=5",
+          "source": "Business Today",
+          "sentiment": "Bearish",
           "pillar": "brokerage"
         },
         {
@@ -376,10 +378,10 @@
       ],
       "youtube_reviews": [
         {
-          "title": "3 IPO comparison | shriram food vs Oswal Cables vs transline Technologies | Latest upcoming IPO GMP - YouTube",
-          "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE9YdGM0cmgybkJzVHphUHpBT213bkcyVWRhaXBKZ0xfamZRXzBnVTFfWk82eXgwdVVTMGNJdHBVWUFTUE16Z21nUU9tQ2NWeFh2TmtmSkVB?oc=5",
+          "title": "Transline Technologies IPO Full Review | Transline Technologies IPO Analysis | Apply Or Not? - YouTube",
+          "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE02WlU4cThmQm81c3R3LWhHalRBdVFsbkZLcXk2OUV1R3NrNkRpV3k0b2JEbW93cW9uY2ZRNVFIRUlXNndlalV3Y3o5a2lMRE9kdkxYWVZB?oc=5",
           "source": "YouTube",
-          "sentiment": "Neutral",
+          "sentiment": "Bullish",
           "pillar": "youtube"
         },
         {
@@ -390,23 +392,23 @@
           "pillar": "youtube"
         },
         {
-          "title": "Oswal Cables IPO Review | Oswal Cables IPO latest GMP | Transline Technologies | Upcoming IPO GMP - YouTube",
-          "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE9HaDFFOE1pTUlBN0xDS04zd3VtS1VUblB6c1ZycUZjcDV5SVZoRTBxNmlDc2pjOVd2UHZSaDEwQkZBc3lUWklyLUl4ZlVWOXNIb3RvY0dB?oc=5",
+          "title": "3 IPO comparison | shriram food vs Oswal Cables vs transline Technologies | Latest upcoming IPO GMP - YouTube",
+          "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE9YdGM0cmgybkJzVHphUHpBT213bkcyVWRhaXBKZ0xfamZRXzBnVTFfWk82eXgwdVVTMGNJdHBVWUFTUE16Z21nUU9tQ2NWeFh2TmtmSkVB?oc=5",
           "source": "YouTube",
           "sentiment": "Neutral",
           "pillar": "youtube"
         },
         {
-          "title": "Transline Technologies IPO review | Transline IPO latest GMP | Oswal Cables IPO | shriram food GMP - YouTube",
-          "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE1oaVh0bTFUTFlsOHE2S0tPV2luYWFTVE8zdEVqWWVFSEJIbzg0S19QMzBOVTJuVXhjc0l5NVNJZlhYUkpmaHlPMmdKLWxCczZZa0MyQ2JR?oc=5",
+          "title": "Oswal Cables IPO Review | Oswal Cables IPO latest GMP | Transline Technologies | Upcoming IPO GMP - YouTube",
+          "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE9HaDFFOE1pTUlBN0xDS04zd3VtS1VUblB6c1ZycUZjcDV5SVZoRTBxNmlDc2pjOVd2UHZSaDEwQkZBc3lUWklyLUl4ZlVWOXNIb3RvY0dB?oc=5",
           "source": "YouTube",
           "sentiment": "Neutral",
           "pillar": "youtube"
         }
       ],
       "reddit_chatter": [],
-      "fetched_at_ist": "01 Jan 2027, 10:00 AM IST",
-      "fetched_at_iso": "2027-01-01T10:00:41.441902+05:30"
+      "fetched_at_ist": "01 Jan 2027, 04:05 PM IST",
+      "fetched_at_iso": "2027-01-01T16:05:28.637404+05:30"
     },
     "shriram food industry": {
       "bullish": [
@@ -518,8 +520,8 @@
         }
       ],
       "reddit_chatter": [],
-      "fetched_at_ist": "01 Jan 2027, 10:00 AM IST",
-      "fetched_at_iso": "2027-01-01T10:00:41.441902+05:30"
+      "fetched_at_ist": "01 Jan 2027, 04:05 PM IST",
+      "fetched_at_iso": "2027-01-01T16:05:28.637404+05:30"
     },
     "conceptia technologies": {
       "bullish": [],
@@ -575,8 +577,8 @@
         }
       ],
       "reddit_chatter": [],
-      "fetched_at_ist": "01 Jan 2027, 10:00 AM IST",
-      "fetched_at_iso": "2027-01-01T10:00:41.441902+05:30"
+      "fetched_at_ist": "01 Jan 2027, 04:05 PM IST",
+      "fetched_at_iso": "2027-01-01T16:05:28.637404+05:30"
     }
   },
   "whatsapp_health": {
@@ -585,7 +587,7 @@
     "sent_count": 0,
     "failed_count": 0,
     "suppressed_duplicates": 0,
-    "last_checked_ist": "01 Jan 2027, 04:00 PM IST",
+    "last_checked_ist": "01 Jan 2027, 04:05 PM IST",
     "error": ""
   }
 }
