@@ -11,11 +11,34 @@ export interface DiaryEntry {
 }
 
 const KEY = 'weloveipo_diary_v1';
+const VALID_STATUSES = new Set<DiaryStatus>(['Applied', 'Allotted', 'Not Allotted', 'Exited', 'Holding']);
+
+/** Sanitize untrusted JSON entries (from localStorage or backup import) against NaN/schema drift. */
+export function sanitizeDiaryEntry(raw: unknown): DiaryEntry | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const r = raw as Record<string, unknown>;
+  const name = typeof r.name === 'string' ? r.name.trim().slice(0, 80) : '';
+  if (!name) return null;
+  const pansNum = Number(r.pans);
+  const amtNum = Number(r.amountBlocked);
+  const pnlNum = Number(r.realizedPnl);
+  const status = VALID_STATUSES.has(r.status as DiaryStatus) ? (r.status as DiaryStatus) : 'Applied';
+  return {
+    id: typeof r.id === 'string' && r.id ? r.id.slice(0, 40) : `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    name,
+    pans: Number.isFinite(pansNum) ? Math.max(1, Math.min(20, Math.round(pansNum))) : 1,
+    amountBlocked: Number.isFinite(amtNum) ? Math.max(0, Math.round(amtNum)) : 0,
+    status,
+    realizedPnl: Number.isFinite(pnlNum) ? Math.round(pnlNum) : 0,
+    loggedAt: typeof r.loggedAt === 'string' ? r.loggedAt.slice(0, 24) : ''
+  };
+}
 
 export function loadDiary(): DiaryEntry[] {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) || '[]');
-    return Array.isArray(raw) ? raw.filter((x) => x && typeof x.name === 'string') : [];
+    if (!Array.isArray(raw)) return [];
+    return raw.map(sanitizeDiaryEntry).filter((x): x is DiaryEntry => x !== null);
   } catch {
     return [];
   }

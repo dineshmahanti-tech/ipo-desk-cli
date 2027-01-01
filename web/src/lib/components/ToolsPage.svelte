@@ -4,7 +4,7 @@
   import type { IpoEntry, TrackRecordEntry } from '../types';
   import { REGISTRARS } from '../types';
   import { calcAllotmentOdds } from '../../utils/decisionEngine';
-  import { loadDiary, saveDiary, summarizeDiary, type DiaryEntry, type DiaryStatus } from '../../utils/ipoDiaryStore';
+  import { loadDiary, sanitizeDiaryEntry, saveDiary, summarizeDiary, type DiaryEntry, type DiaryStatus } from '../../utils/ipoDiaryStore';
   import { shareOrDownloadWrapped } from '../../utils/wrappedCanvas';
   import { calcLuckStreak, calcOpportunityCost, groupBySector } from '../../utils/ipoAnalytics';
 
@@ -110,7 +110,7 @@
       try {
         const parsed = JSON.parse(txt) as { entries?: DiaryEntry[] };
         if (Array.isArray(parsed.entries)) {
-          entries = parsed.entries.filter((x) => x && typeof x.name === 'string');
+          entries = parsed.entries.map(sanitizeDiaryEntry).filter((x): x is DiaryEntry => x !== null);
           saveDiary(entries);
           diaryMsg = `Restored ${entries.length} entry(s).`;
         }

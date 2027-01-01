@@ -68,6 +68,12 @@
       return null;
     }
 
+    function esc(v) {
+      return String(v ?? "").replace(/[&<>"']/g, (ch) => (
+        ch === "&" ? "&amp;" : ch === "<" ? "&lt;" : ch === ">" ? "&gt;" : ch === '"' ? "&quot;" : "&#39;"
+      ));
+    }
+
     function pillClass(st) {
       const s = String(st || "").toLowerCase();
       if (s === "ok" || s === "skipped_unchanged" || s === "skipped_no_channel") return "ok";
@@ -90,7 +96,7 @@
         ["Last Alerts Sent", String(meta?.last_alerts_count ?? 0)]
       ];
       document.getElementById("summaryGrid").innerHTML = items.map(([l, v]) => `
-        <div class="card"><div class="label">${l}</div><div class="val mono">${String(v).replace(/</g, "&lt;")}</div></div>
+        <div class="card"><div class="label">${esc(l)}</div><div class="val mono">${esc(v)}</div></div>
       `).join("");
 
       const sources = Array.isArray(health?.sources) ? health.sources : [];
@@ -103,8 +109,8 @@
               s.auto_degraded ? "auto-degraded" : ""
             ].filter(Boolean).join(" · ");
             return `<div class="row">
-              <div><strong>${String(s.source || "").replace(/</g, "&lt;")}</strong><div class="muted mono">${extra || "healthy"}</div></div>
-              <span class="pill ${pillClass(s.status)}">${String(s.status || "unknown").replace(/</g, "&lt;")}</span>
+              <div><strong>${esc(s.source)}</strong><div class="muted mono">${esc(extra || "healthy")}</div></div>
+              <span class="pill ${pillClass(s.status)}">${esc(s.status || "unknown")}</span>
             </div>`;
           }).join("")
         : "No source entries available.";
@@ -123,7 +129,7 @@
         notes.push(`Pipeline: ${meta.error_message}`);
       }
       document.getElementById("notesList").innerHTML = notes.length
-        ? notes.map((n) => `<div class="row mono">${n.replace(/</g, "&lt;")}</div>`).join("")
+        ? notes.map((n) => `<div class="row mono">${esc(n)}</div>`).join("")
         : "All clear — zero drift, anomaly, or error notes.";
     }
 
