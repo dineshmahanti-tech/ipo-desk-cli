@@ -1,4 +1,5 @@
 @import "tailwindcss";
+/* Force class-based dark mode so phone OS dark theme never overrides the app's Light toggle. */
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {

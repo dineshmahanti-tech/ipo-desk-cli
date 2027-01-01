@@ -8,6 +8,13 @@ import {
 
 export { SUPPORTED_SCHEMA_MAJOR };
 
+/**
+ * Build ordered JSON feed candidates:
+ *   - Custom data base (optional future private-repo KV/Worker bridge)
+ *   - Local `./` first on dev servers only (on Cloudflare Pages, `dist/` has no `docs/*.json`)
+ *   - Raw GitHub main (freshest live feed written by Actions)
+ *   - GitHub Pages mirror (independent CDN fallback)
+ */
 function getDataCandidates(file: string, stamp: number): string[] {
   const customBase = getCustomDataBaseUrl();
   const isLocal =
@@ -68,7 +75,9 @@ async function fetchJsonWithMeta<T>(
       if (text.trimStart().startsWith('<')) continue;
       const parsed = JSON.parse(text) as T;
       if (isValid && !isValid(parsed)) continue;
-      return { data: parsed, swCache: resp.headers.get('X-SW-Cache') || '' };
+      // Read either header so both legacy `docs/sw.js` and `web/public/sw.js` signal stale offline fallbacks.
+      const swCache = resp.headers.get('X-ILoveIPO-Cache') || resp.headers.get('X-SW-Cache') || '';
+      return { data: parsed, swCache };
     } catch {
       // try next candidate
     }

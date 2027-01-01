@@ -21,6 +21,7 @@
   let echartsMod: typeof EChartsTypes | null = null;
   let chart: EChartsTypes.ECharts | null = null;
   let loadingChart = $state(true);
+  let chartError = $state('');
 
   const COLORS = ['#10b981', '#38bdf8', '#f59e0b', '#ec4899', '#8b5cf6'];
 
@@ -39,7 +40,15 @@
 
   async function render() {
     if (!chartEl) return;
-    const echarts = await ensureEcharts();
+    let echarts: typeof EChartsTypes;
+    try {
+      echarts = await ensureEcharts();
+      chartError = '';
+    } catch {
+      loadingChart = false;
+      chartError = 'Chart temporarily unavailable — live IPO metrics above remain up to date.';
+      return;
+    }
     if (!chartEl) return;
     if (!chart) {
       chart = echarts.init(chartEl);
@@ -186,7 +195,11 @@
   </div>
 
   <div class="relative w-full h-72">
-    {#if loadingChart}
+    {#if chartError}
+      <div class="absolute inset-0 rounded-xl bg-slate-100 dark:bg-white/[0.03] flex items-center justify-center text-xs text-slate-600 dark:text-slate-400 px-4 text-center">
+        {chartError}
+      </div>
+    {:else if loadingChart}
       <div class="absolute inset-0 rounded-xl bg-slate-100 dark:bg-white/[0.03] animate-pulse flex items-center justify-center text-xs text-slate-600 dark:text-slate-400">
         Loading chart...
       </div>
