@@ -9,7 +9,7 @@
     "transline technologies": {
       "stage": "allotment_pending",
       "qib_ge_10": false,
-      "gmp_pct": 1.0,
+      "gmp_pct": 0.0,
       "verdict": "SKIP FOR NOW"
     },
     "shriram food industry": {
