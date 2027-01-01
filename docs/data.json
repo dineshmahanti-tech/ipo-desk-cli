@@ -1,12 +1,12 @@
 {
   "schema_version": "2.0",
-  "last_updated_ist": "01 Jan 2027, 11:15 AM IST",
+  "last_updated_ist": "01 Jan 2027, 11:20 AM IST",
   "status": "live",
   "fetch_status": "ok",
   "source_url": "https://ipoji.com/ipo-subscription-status",
   "error_message": null,
   "market_mood": "MIXED / CAREFUL",
-  "market_mood_plain": "Nifty 50 is choppy (-0.4% 5D). Stick to quality demand and avoid hype.",
+  "market_mood_plain": "Nifty 50 is choppy (-0.3% 5D). Stick to quality demand and avoid hype.",
   "summary": {
     "open_count": 0,
     "closing_today_count": 0,
@@ -90,13 +90,13 @@
     }
   ],
   "agent_meta": {
-    "last_run_ist": "01 Jan 2027, 11:15 AM IST",
+    "last_run_ist": "01 Jan 2027, 11:20 AM IST",
     "state_hash": "8dea1193b326c978",
     "changed": false,
     "change_reasons": [],
     "budget_cap": 4,
     "calls_used": 0,
-    "tokens_saved_runs": 28,
+    "tokens_saved_runs": 29,
     "provider_used": "gemini:gemini-3.1-flash-lite",
     "model_used": "gemini-3.1-flash-lite",
     "ai_status": "skipped_unchanged",
@@ -168,9 +168,9 @@
       "gmp_warning": "Very low extra profit right now. Wait for big buyers today.",
       "gmp_spread_rs": 0.0,
       "field_freshness": {
-        "subscription": "01 Jan 2027, 11:15 AM IST",
-        "gmp": "01 Jan 2027, 11:15 AM IST",
-        "calendar": "01 Jan 2027, 11:15 AM IST"
+        "subscription": "01 Jan 2027, 11:20 AM IST",
+        "gmp": "01 Jan 2027, 11:20 AM IST",
+        "calendar": "01 Jan 2027, 11:20 AM IST"
       },
       "pros": [
         "Last 6 months profit (₹44.2 Cr) already beat full year 2026 (₹28.9 Cr)",
@@ -371,11 +371,11 @@
         },
         "lessons_applied": "Past accuracy 75.0% (APPLY 100.0%), avg GMP error ±4.2%.",
         "provider_used": "deterministic",
-        "generated_at_ist": "01 Jan 2027, 11:15 AM IST"
+        "generated_at_ist": "01 Jan 2027, 11:20 AM IST"
       },
       "qib_velocity_per_hr": 0.02,
       "is_late_surge": false,
-      "fetched_at_ist": "01 Jan 2027, 11:15 AM IST",
+      "fetched_at_ist": "01 Jan 2027, 11:20 AM IST",
       "source_url": "https://ipoji.com/ipo-subscription-status",
       "fetch_status": "ok"
     },
@@ -420,31 +420,31 @@
       "retail_odds": "~1 in 8 (13%)",
       "retail_odds_prob": 0.1274,
       "retail_odds_label": "~1 in 8 (13%)",
-      "net_gain_per_lot": 58.0,
-      "ev_per_pan": 7.0,
+      "net_gain_per_lot": 45.0,
+      "ev_per_pan": 6.0,
       "delta_qib": 0.85,
-      "delta_gmp_pct": 0.7,
+      "delta_gmp_pct": 0.6,
       "registrar": "MUFG Intime (Link Intime)",
       "allotment_status": "Pending",
       "allotment_url": "https://in.mpms.mufg.com/Initial_Offer/public-issues.html",
       "rhp_url": null,
-      "gmp_text": "₹1.75 (+0.7%)",
-      "gmp_amount": 1.75,
-      "gmp_pct": 0.7,
-      "gmp_min": 1.75,
-      "gmp_max": 1.75,
+      "gmp_text": "₹1.51 (+0.6%)",
+      "gmp_amount": 1.51,
+      "gmp_pct": 0.6,
+      "gmp_min": 1.51,
+      "gmp_max": 1.51,
       "gmp_source_count": 1,
       "gmp_sources": [
         "https://www.investorgain.com/report/live-ipo-gmp/331/"
       ],
       "gmp_spread_warning": "",
-      "gmp_profit": "~₹98 / lot",
+      "gmp_profit": "~₹85 / lot",
       "gmp_warning": "Falling from ₹18 down to ₹4 — risk is higher than reward.",
       "gmp_spread_rs": 0.0,
       "field_freshness": {
-        "subscription": "01 Jan 2027, 11:15 AM IST",
-        "gmp": "01 Jan 2027, 11:15 AM IST",
-        "calendar": "01 Jan 2027, 11:15 AM IST"
+        "subscription": "01 Jan 2027, 11:20 AM IST",
+        "gmp": "01 Jan 2027, 11:20 AM IST",
+        "calendar": "01 Jan 2027, 11:20 AM IST"
       },
       "pros": [
         "Profit grew steadily from ₹35 Cr to ₹70 Cr (2024 to 2026)",
@@ -481,7 +481,7 @@
       "score_num": 2.2,
       "confidence_reason": "Low QIB + thin GMP + 100% OFS",
       "breakdown": {
-        "gmp": 0.03,
+        "gmp": 0.02,
         "qib": 0.16,
         "nii": 1.0,
         "retail": 1.0,
@@ -507,11 +507,11 @@
       "category_strategy": {
         "recommended": "Retail (1 lot / PAN)",
         "retail_capital": 14840,
-        "retail_ev": 7.0,
+        "retail_ev": 6.0,
         "snii_capital": 207760,
-        "snii_ev": 55.0,
+        "snii_ev": 47.0,
         "bnii_capital": 1009120,
-        "bnii_ev": 156.0
+        "bnii_ev": 134.0
       },
       "is_listing_today": false,
       "listing_playbook": "Thin cushion: protect capital — avoid averaging down and exit quickly if below issue price.",
@@ -647,17 +647,17 @@
         "decision_judge": {
           "verdict": "WAIT_FOR_DATA",
           "conviction_pct": 55,
-          "reasoning_narrative": "Weighs QIB (1.6x), GMP (+0.7%), and 0% fresh / 100% OFS capital mix.",
+          "reasoning_narrative": "Weighs QIB (1.6x), GMP (+0.6%), and 0% fresh / 100% OFS capital mix.",
           "what_would_change_my_mind": "Sharp GMP reversal or muted final-day institutional participation.",
           "missing_evidence": []
         },
         "lessons_applied": "Past accuracy 75.0% (APPLY 100.0%), avg GMP error ±4.2%.",
         "provider_used": "deterministic",
-        "generated_at_ist": "01 Jan 2027, 11:15 AM IST"
+        "generated_at_ist": "01 Jan 2027, 11:20 AM IST"
       },
       "qib_velocity_per_hr": 0.02,
       "is_late_surge": false,
-      "fetched_at_ist": "01 Jan 2027, 11:15 AM IST",
+      "fetched_at_ist": "01 Jan 2027, 11:20 AM IST",
       "source_url": "https://ipoji.com/ipo-subscription-status",
       "fetch_status": "ok"
     },
@@ -724,9 +724,9 @@
       "gmp_warning": "Mainboard issue below ₹250 Cr carries a narrow 5% Day-1 circuit cap; flat GMP offers no buffer.",
       "gmp_spread_rs": 0.0,
       "field_freshness": {
-        "subscription": "01 Jan 2027, 11:15 AM IST",
-        "gmp": "01 Jan 2027, 11:15 AM IST",
-        "calendar": "01 Jan 2027, 11:15 AM IST"
+        "subscription": "01 Jan 2027, 11:20 AM IST",
+        "gmp": "01 Jan 2027, 11:20 AM IST",
+        "calendar": "01 Jan 2027, 11:20 AM IST"
       },
       "pros": [
         "100% fresh issue — proceeds go into the business",
@@ -934,11 +934,11 @@
         },
         "lessons_applied": "Past accuracy 75.0% (APPLY 100.0%), avg GMP error ±4.2%.",
         "provider_used": "deterministic",
-        "generated_at_ist": "01 Jan 2027, 11:15 AM IST"
+        "generated_at_ist": "01 Jan 2027, 11:20 AM IST"
       },
       "qib_velocity_per_hr": 0.16,
       "is_late_surge": false,
-      "fetched_at_ist": "01 Jan 2027, 11:15 AM IST",
+      "fetched_at_ist": "01 Jan 2027, 11:20 AM IST",
       "source_url": "https://ipoji.com/ipo-subscription-status",
       "fetch_status": "ok"
     },
@@ -1005,9 +1005,9 @@
       "gmp_warning": "",
       "gmp_spread_rs": 0.0,
       "field_freshness": {
-        "subscription": "01 Jan 2027, 11:15 AM IST",
-        "gmp": "01 Jan 2027, 11:15 AM IST",
-        "calendar": "01 Jan 2027, 11:15 AM IST"
+        "subscription": "01 Jan 2027, 11:20 AM IST",
+        "gmp": "01 Jan 2027, 11:20 AM IST",
+        "calendar": "01 Jan 2027, 11:20 AM IST"
       },
       "pros": [],
       "cons": [],
@@ -1156,11 +1156,11 @@
         },
         "lessons_applied": "Past accuracy 75.0% (APPLY 100.0%), avg GMP error ±4.2%.",
         "provider_used": "deterministic",
-        "generated_at_ist": "01 Jan 2027, 11:15 AM IST"
+        "generated_at_ist": "01 Jan 2027, 11:20 AM IST"
       },
       "qib_velocity_per_hr": 0.0,
       "is_late_surge": false,
-      "fetched_at_ist": "01 Jan 2027, 11:15 AM IST",
+      "fetched_at_ist": "01 Jan 2027, 11:20 AM IST",
       "source_url": "https://ipoji.com/ipo-subscription-status",
       "fetch_status": "ok"
     }
