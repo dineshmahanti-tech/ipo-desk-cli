@@ -7,28 +7,42 @@
     ageLabel,
     ageLevel,
     updatedIst,
+    degraded = false,
     onToggleTheme,
-    onOpenAlerts,
-    onOpenHealth
+    onOpenAlerts
   }: {
     dark: boolean;
     ageLabel: string;
     ageLevel: 'fresh' | 'warn' | 'stale';
     updatedIst: string;
+    degraded?: boolean;
     onToggleTheme: () => void;
     onOpenAlerts: () => void;
-    onOpenHealth: () => void;
   } = $props();
 
+  const statusKind = $derived(degraded ? 'issue' : ageLevel);
   const dotClass = $derived(
-    ageLevel === 'stale' ? 'bg-rose-500' : ageLevel === 'warn' ? 'bg-amber-400 animate-pulse' : 'bg-emerald-400 animate-pulse'
+    statusKind === 'issue' || statusKind === 'stale'
+      ? 'bg-rose-500'
+      : statusKind === 'warn'
+        ? 'bg-amber-400 animate-pulse'
+        : 'bg-emerald-400 animate-pulse'
   );
   const pillColor = $derived(
-    ageLevel === 'stale'
+    statusKind === 'issue' || statusKind === 'stale'
       ? 'text-rose-600 dark:text-rose-400'
-      : ageLevel === 'warn'
+      : statusKind === 'warn'
         ? 'text-amber-700 dark:text-amber-400'
         : 'text-emerald-700 dark:text-emerald-400'
+  );
+  const statusText = $derived(
+    statusKind === 'issue'
+      ? 'Data issue'
+      : statusKind === 'stale' || statusKind === 'warn'
+        ? 'Delayed'
+        : updatedIst
+          ? `Updated ${updatedIst}`
+          : ageLabel
   );
 </script>
 
@@ -61,25 +75,22 @@
             <span aria-hidden="true">IPO</span>
           </h1>
           <span class="w-2 h-2 rounded-full shrink-0 {dotClass}" aria-label="Live feed status"></span>
-          <button type="button" onclick={onOpenHealth} class="md:hidden tabular-mono text-[10px] font-bold {pillColor} cursor-pointer truncate">
-            {ageLabel}
-          </button>
+          <span class="md:hidden tabular-mono text-[10px] font-bold {pillColor} truncate">
+            {statusKind === 'issue' ? 'Data issue' : statusKind === 'stale' || statusKind === 'warn' ? 'Delayed' : ageLabel}
+          </span>
         </div>
         <p class="text-[10px] text-slate-600 dark:text-slate-300 truncate">{APP_TAGLINE}</p>
       </div>
     </div>
 
     <div class="flex items-center gap-1.5 shrink-0">
-      <button
-        type="button"
-        onclick={onOpenHealth}
-        class="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100/80 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.07] hover:border-emerald-400/50 pill-ease cursor-pointer"
-        title="Feed & Analysis Health"
+      <div
+        class="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100/80 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.07]"
+        aria-label="Live feed freshness"
       >
-        <span class="tabular-mono text-[10px] font-bold {pillColor}">{ageLabel}</span>
-        <span class="text-[10px] text-slate-400">·</span>
-        <span class="text-[10px] text-slate-600 dark:text-slate-300">{updatedIst || 'Syncing...'}</span>
-      </button>
+        <span class="w-2 h-2 rounded-full shrink-0 {dotClass}" aria-hidden="true"></span>
+        <span class="tabular-mono text-[10px] font-bold {pillColor}">{statusText}</span>
+      </div>
 
       <button
         type="button"

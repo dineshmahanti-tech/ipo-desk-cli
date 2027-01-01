@@ -46,7 +46,6 @@
 
   let selectedIpo = $state<IpoEntry | null>(null);
   let alertsOpen = $state(false);
-  let healthOpen = $state(false);
   let infoModal = $state<'methodology' | 'privacy' | null>(null);
 
   let tracked = $state<string[]>([]);
@@ -225,7 +224,6 @@
         activeTip = null;
         selectedIpo = null;
         alertsOpen = false;
-        healthOpen = false;
         infoModal = null;
       }
     };
@@ -263,9 +261,9 @@
     ageLabel={ageInfo.label}
     ageLevel={ageInfo.level}
     updatedIst={data?.last_updated_ist || ''}
+    degraded={Boolean(health && (health.degraded_count ?? 0) > 0)}
     onToggleTheme={toggleTheme}
     onOpenAlerts={() => (alertsOpen = true)}
-    onOpenHealth={() => (healthOpen = true)}
   />
 
   {#if refreshWarn}
@@ -693,28 +691,6 @@
           <p class="text-slate-700 dark:text-slate-300 leading-relaxed">If you subscribe to WhatsApp alerts, your number is stored solely in encrypted private storage for sending IPO alerts. For your security, unsubscribing works exclusively by replying <strong>STOP</strong> from your own WhatsApp.</p>
         </div>
       </div>
-    </div>
-  </div>
-{/if}
-
-{#if healthOpen}
-  <!-- svelte-ignore a11y_click_events_have_key_events -->
-  <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div onclick={() => (healthOpen = false)} class="fixed inset-0 z-50 bg-slate-950/80 flex items-center justify-center p-4">
-    <div onclick={(e) => e.stopPropagation()} class="sheet-rise glass-panel rounded-3xl max-w-md w-full p-5 space-y-2.5 text-xs relative">
-      <button type="button" onclick={() => (healthOpen = false)} aria-label="Close health dialog" class="absolute top-4 right-4 cursor-pointer"><X class="w-4 h-4" /></button>
-      <h3 class="text-base font-extrabold">Feed &amp; Analysis Health</h3>
-      <div><strong>Last Sync:</strong> {meta?.last_run_ist || data?.last_updated_ist || 'Unknown'}</div>
-      <div><strong>Fetch Status:</strong> {meta?.fetch_status || data?.fetch_status || 'unknown'}</div>
-      <div><strong>AI Status:</strong> {meta?.ai_status || 'unknown'} · <strong>Model:</strong> {meta?.model_used || 'deterministic'}</div>
-      <div><strong>Last Attempt:</strong> {meta?.last_ai_attempt_ist || 'N/A'}</div>
-      {#if meta?.sources_health}
-        <div class="pt-2 border-t border-white/10 space-y-1">
-          {#each Object.entries(meta.sources_health) as [k, v]}
-            <div class="flex justify-between"><span>{k}</span><span class="tabular-mono">{v.status} ({v.count} rows)</span></div>
-          {/each}
-        </div>
-      {/if}
     </div>
   </div>
 {/if}

@@ -10,6 +10,7 @@ ILoveIPO runs 100% autonomously on **GitHub Actions + Cloudflare Workers + Cloud
 | **Data Pipeline & AI** | GitHub Actions | `.github/workflows/update-ipo.yml` | `workflow_dispatch` from Worker + hourly backup `7 3-11 * * 1-5` |
 | **Worker Auto-Deploy** | GitHub Actions | `.github/workflows/deploy-worker.yml` | Push to `main` touching `infra/cloudflare-worker-cron/**` |
 | **Public Read Feed** | GitHub Raw + Pages | `docs/*.json` (`schema_version: "2.0"`) | Committed atomically (`concurrency: update-ipo-data`) |
+| **Internal Status Site** | Cloudflare Pages | `status-site/` (static, zero build step, `noindex`) | Deploy as a separate project with build output directory `status-site` |
 
 ## 2. Honest Status Distinction (`meta.json` & `health.json`)
 - **No open IPOs (healthy quiet market):** `fetch_status: "ok"`, `degraded_count: 0`, `summary.open_count: 0`. UI shows awaiting-allotment cards below — **not** an error banner.
