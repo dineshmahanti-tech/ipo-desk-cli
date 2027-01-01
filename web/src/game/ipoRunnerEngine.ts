@@ -16,6 +16,7 @@ import {
   type ModeConfig
 } from './ipoRunnerConfig';
 import { drawEntityIcon } from './ipoRunnerIcons';
+import { runnerAudio } from './ipoRunnerAudio';
 
 export interface HudSnapshot {
   mode: DifficultyMode;
@@ -217,6 +218,7 @@ export class IpoRunnerEngine {
     if (this.activeGate) return this.resolveGate('left');
     if (this.playerLane > 0) {
       this.playerLane -= 1;
+      runnerAudio.lane();
       navigator.vibrate?.(12);
     }
   }
@@ -226,6 +228,7 @@ export class IpoRunnerEngine {
     if (this.activeGate) return this.resolveGate('right');
     if (this.playerLane < 2) {
       this.playerLane += 1;
+      runnerAudio.lane();
       navigator.vibrate?.(12);
     }
   }
@@ -233,6 +236,7 @@ export class IpoRunnerEngine {
   jump(): void {
     if (!this.running || this.paused || this.activeGate || this.jumpT > 0) return;
     this.jumpT = 0.62;
+    runnerAudio.jump();
     navigator.vibrate?.(15);
   }
 
@@ -277,6 +281,7 @@ export class IpoRunnerEngine {
     }
     this.peakCapital = Math.max(this.peakCapital, this.capital);
     this.milestone = Math.max(this.milestone, g.id);
+    runnerAudio.milestone();
     this.emitHud();
   }
 
@@ -298,7 +303,7 @@ export class IpoRunnerEngine {
   private update(dt: number): void {
     this.elapsedSec += dt;
     this.haloAngle += dt * 2.8;
-    const escalate = Math.min(0.18, this.elapsedSec * 0.0018);
+    const escalate = Math.min(0.32, this.elapsedSec * 0.0028);
     const phaseMul = this.phase === 'BEAR' ? 1.18 : 1;
     const boostMul = this.gmpBoostSec > 0 ? 1.26 : 1;
     const speed = (this.cfg.baseSpeed + escalate) * phaseMul * boostMul;
@@ -444,6 +449,7 @@ export class IpoRunnerEngine {
       if (def.id === 'stoploss_shield') this.hasShield = true;
       if (def.id === 'drhp_lens') this.drhpLensSec = 6;
       this.burst(px, py, '#a855f7', 12);
+      runnerAudio.powerup();
       this.showToast(def.toast, def.short, '#c084fc');
       return;
     }
@@ -470,11 +476,13 @@ export class IpoRunnerEngine {
       if (this.hasShield) {
         this.hasShield = false;
         this.burst(px, py, '#38bdf8', 12);
+        runnerAudio.shieldBlock();
         this.showToast('SHIELDED', 'HIT BLOCKED', '#38bdf8');
         return;
       }
       this.streak = 0;
       this.lastFatal = def;
+      runnerAudio.hit();
       if (!this.reducedMotion) {
         this.shakeSec = 0.22;
         this.flashSec = 0.24;
@@ -493,7 +501,8 @@ export class IpoRunnerEngine {
     }
 
     this.streak += 1;
-    this.burst(px, py, '#10b981', 10);
+    this.burst(px, py, this.streak >= 10 ? '#fbbf24' : '#10b981', this.streak >= 10 ? 16 : 10);
+    runnerAudio.pickup(this.streak);
     if (def.trustDelta) {
       this.trust = Math.min(this.cfg.trustShields, this.trust + def.trustDelta);
       this.showToast(def.toast, '+1 TRUST', '#10b981');
@@ -546,16 +555,18 @@ export class IpoRunnerEngine {
     ctx.fillStyle = hGrad;
     ctx.fillRect(0, 0, w, h * 0.45);
 
-    // Subtle speed lines during boost / pro
-    if (!this.reducedMotion && (this.gmpBoostSec > 0 || this.mode === 'pro')) {
-      ctx.strokeStyle = `rgba(${r},${g},${b},0.16)`;
-      ctx.lineWidth = 1;
-      for (let i = 0; i < 6; i++) {
+    // Subtle speed lines during boost / pro / fever streak (10+)
+    const fever = this.streak >= 10;
+    if (!this.reducedMotion && (this.gmpBoostSec > 0 || this.mode === 'pro' || fever)) {
+      ctx.strokeStyle = fever ? 'rgba(251,191,36,0.22)' : `rgba(${r},${g},${b},0.16)`;
+      ctx.lineWidth = fever ? 1.5 : 1;
+      const count = fever ? 10 : 6;
+      for (let i = 0; i < count; i++) {
         const lx = ((i * 73 + this.scrollOff * 40) % w);
         const ly = ((this.scrollOff + i * 0.19) % 1) * h;
         ctx.beginPath();
         ctx.moveTo(lx, ly);
-        ctx.lineTo(lx, ly + 28);
+        ctx.lineTo(lx, ly + (fever ? 42 : 28));
         ctx.stroke();
       }
     }

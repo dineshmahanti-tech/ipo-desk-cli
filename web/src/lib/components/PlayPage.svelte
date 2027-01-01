@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte';
-  import { ArrowLeft, ArrowRight, ArrowUp, Pause, Play, RotateCcw, Settings2, Share2, Shield } from 'lucide-svelte';
+  import { ArrowLeft, ArrowRight, ArrowUp, Pause, Play, RotateCcw, Settings2, Share2, Shield, Volume2, VolumeX } from 'lucide-svelte';
   import {
     ALL_DEFS,
     MODE_CONFIGS,
@@ -11,6 +11,7 @@
     type RunnerStats
   } from '../../game/ipoRunnerConfig';
   import { IpoRunnerEngine, type HudSnapshot, type RunSummary } from '../../game/ipoRunnerEngine';
+  import { runnerAudio } from '../../game/ipoRunnerAudio';
 
   let { onExit }: { onExit: () => void } = $props();
 
@@ -75,6 +76,13 @@
     saveRunnerStats(next);
   }
 
+  function toggleSound() {
+    const next = { ...stats, soundOn: !stats.soundOn };
+    stats = next;
+    runnerAudio.enabled = next.soundOn;
+    saveRunnerStats(next);
+  }
+
   function handleEnd(s: RunSummary) {
     summary = s;
     const prevBest = stats.bestByMode[s.mode] || 0;
@@ -85,7 +93,8 @@
         [s.mode]: s.peakCapital >= prevBest ? s.rank : stats.bestRankByMode[s.mode]
       },
       unlockedGlossaryIds: Array.from(new Set([...stats.unlockedGlossaryIds, ...s.encounteredIds])),
-      showControls: stats.showControls
+      showControls: stats.showControls,
+      soundOn: stats.soundOn
     };
     stats = next;
     saveRunnerStats(next);
@@ -135,6 +144,7 @@
   onMount(() => {
     const prevTitle = document.title;
     document.title = 'IPO Runner — Learn Indian IPO Investing | WeLoveIPO';
+    runnerAudio.enabled = stats.soundOn;
     if (canvasEl) {
       engine = new IpoRunnerEngine(canvasEl, (h) => (hud = h), handleEnd);
     }
@@ -171,6 +181,13 @@
     {/if}
     <span class="px-1.5 py-0.5 rounded text-[9px] font-black border {phaseCls}">{hud.phase}</span>
     <div class="flex items-center gap-1">
+      <button type="button" onclick={toggleSound} aria-label="Toggle sound" title="Toggle sound" class="p-1 rounded-lg border border-[#222222] cursor-pointer text-slate-400 hover:text-slate-100">
+        {#if stats.soundOn}
+          <Volume2 class="w-3.5 h-3.5" />
+        {:else}
+          <VolumeX class="w-3.5 h-3.5" />
+        {/if}
+      </button>
       <button type="button" onclick={toggleControls} aria-label="Toggle thumb controls" title="Toggle thumb buttons" class="p-1 rounded-lg border border-[#222222] cursor-pointer text-slate-400 hover:text-slate-100">
         <Settings2 class="w-3.5 h-3.5" />
       </button>

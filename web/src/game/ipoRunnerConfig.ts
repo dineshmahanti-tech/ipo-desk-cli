@@ -74,15 +74,15 @@ export const MODE_CONFIGS: Record<DifficultyMode, ModeConfig> = {
     name: 'INTERMEDIATE',
     subtitle: 'Active Applicant',
     trustShields: 3,
-    baseSpeed: 0.45,
-    spawnInterval: 1.02,
-    redProb: 0.48,
-    bearRedProb: 0.65,
+    baseSpeed: 0.49,
+    spawnInterval: 0.96,
+    redProb: 0.50,
+    bearRedProb: 0.68,
     showHints: false,
     autoLensSeconds: 0,
-    fakeoutProb: 0.08,
+    fakeoutProb: 0.10,
     scoreMultBase: 1,
-    maxStreakMult: 3,
+    maxStreakMult: 5,
     accent: '#f59e0b'
   },
   pro: {
@@ -90,15 +90,15 @@ export const MODE_CONFIGS: Record<DifficultyMode, ModeConfig> = {
     name: 'PRO',
     subtitle: 'Anchor Desk',
     trustShields: 2,
-    baseSpeed: 0.58,
-    spawnInterval: 0.78,
-    redProb: 0.60,
-    bearRedProb: 0.76,
+    baseSpeed: 0.64,
+    spawnInterval: 0.72,
+    redProb: 0.62,
+    bearRedProb: 0.78,
     showHints: false,
     autoLensSeconds: 0,
-    fakeoutProb: 0.24,
+    fakeoutProb: 0.28,
     scoreMultBase: 2,
-    maxStreakMult: 5,
+    maxStreakMult: 8,
     accent: '#f43f5e'
   }
 };
@@ -213,6 +213,7 @@ export interface RunnerStats {
   bestRankByMode: Record<DifficultyMode, string>;
   unlockedGlossaryIds: string[];
   showControls: boolean;
+  soundOn: boolean;
 }
 
 export function loadRunnerStats(): RunnerStats {
@@ -220,7 +221,8 @@ export function loadRunnerStats(): RunnerStats {
     bestByMode: { beginner: 0, intermediate: 0, pro: 0 },
     bestRankByMode: { beginner: 'GMP Chaser', intermediate: 'GMP Chaser', pro: 'GMP Chaser' },
     unlockedGlossaryIds: [],
-    showControls: true
+    showControls: true,
+    soundOn: true
   };
   try {
     const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') as Partial<RunnerStats>;
@@ -228,7 +230,8 @@ export function loadRunnerStats(): RunnerStats {
       bestByMode: { ...def.bestByMode, ...(raw.bestByMode || {}) },
       bestRankByMode: { ...def.bestRankByMode, ...(raw.bestRankByMode || {}) },
       unlockedGlossaryIds: Array.isArray(raw.unlockedGlossaryIds) ? raw.unlockedGlossaryIds : [],
-      showControls: typeof raw.showControls === 'boolean' ? raw.showControls : true
+      showControls: typeof raw.showControls === 'boolean' ? raw.showControls : true,
+      soundOn: typeof raw.soundOn === 'boolean' ? raw.soundOn : true
     };
   } catch {
     return def;
