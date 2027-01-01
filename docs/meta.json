@@ -1,5 +1,5 @@
 {
-  "last_run_ist": "01 Jan 2027, 10:45 AM IST",
+  "last_run_ist": "01 Jan 2027, 10:50 AM IST",
   "fetch_status": "ok",
   "source_url": "https://ipoji.com/ipo-subscription-status",
   "error_message": null,
@@ -170,13 +170,13 @@
     }
   },
   "agent_meta": {
-    "last_run_ist": "01 Jan 2027, 10:45 AM IST",
+    "last_run_ist": "01 Jan 2027, 10:50 AM IST",
     "state_hash": "8dea1193b326c978",
     "changed": false,
     "change_reasons": [],
     "budget_cap": 4,
     "calls_used": 0,
-    "tokens_saved_runs": 22,
+    "tokens_saved_runs": 23,
     "provider_used": "gemini:gemini-3.1-flash-lite",
     "model_used": "gemini-3.1-flash-lite",
     "ai_status": "skipped_unchanged",
@@ -185,12 +185,12 @@
     "weekly_retro": ""
   },
   "feed_row_baselines": {
-    "subscriptions": 60,
+    "subscriptions": 48,
     "gmp": 40,
     "calendar": 40
   },
   "anomaly_warnings": [
-    "subscriptions anomaly: 4 rows vs baseline 75 (5.3%)"
+    "subscriptions anomaly: 4 rows vs baseline 60 (6.7%)"
   ],
   "reviews_cache": {
     "oswal cables": {
@@ -587,7 +587,7 @@
     "sent_count": 0,
     "failed_count": 0,
     "suppressed_duplicates": 0,
-    "last_checked_ist": "01 Jan 2027, 10:45 AM IST",
+    "last_checked_ist": "01 Jan 2027, 10:50 AM IST",
     "error": ""
   }
 }
