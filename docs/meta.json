@@ -1,12 +1,12 @@
 {
-  "last_run_ist": "01 Jan 2027, 11:15 PM IST",
+  "last_run_ist": "02 Jan 2027, 12:00 AM IST",
   "fetch_status": "ok",
   "source_url": "https://ipoji.com/ipo-subscription-status",
   "error_message": null,
   "invariant_warnings_count": 0,
-  "ai_status": "skipped",
-  "ai_last_reason": "unchanged_data_quota_saved",
-  "ai_last_run_ist": "01 Jan 2027, 10:30 PM IST",
+  "ai_status": "ok",
+  "ai_last_reason": "",
+  "ai_last_run_ist": "02 Jan 2027, 12:00 AM IST",
   "ai_provider": "gemini:gemini-3.1-flash-lite",
   "ai_top_pick": "None",
   "sources_health": {
@@ -60,7 +60,7 @@
   "gmp_matched_count": 4,
   "cmp_updated_count": 0,
   "last_alerts_count": 0,
-  "nifty_5d_pct": -0.45,
+  "nifty_5d_pct": -0.32,
   "allotment_flipped_count": 0,
   "feed_zero_streak": {
     "subscriptions": 0,
@@ -98,14 +98,14 @@
       }
     ]
   },
-  "last_ai_attempt_ist": "01 Jan 2027, 10:30 PM IST",
-  "ai_last_run_iso": "2027-01-01T22:30:22.355528+05:30",
-  "last_ai_success_ist": "01 Jan 2027, 10:30 PM IST",
-  "last_ai_success_iso": "2027-01-01T22:30:22.355528+05:30",
-  "ai_last_fingerprint": "8cc37a32b51c79c6",
+  "last_ai_attempt_ist": "02 Jan 2027, 12:00 AM IST",
+  "ai_last_run_iso": "2027-01-02T00:00:39.640612+05:30",
+  "last_ai_success_ist": "02 Jan 2027, 12:00 AM IST",
+  "last_ai_success_iso": "2027-01-02T00:00:39.640612+05:30",
+  "ai_last_fingerprint": "d6b580e23bb9c0f5",
   "model_used": "gemini-3.1-flash-lite",
   "last_alerted_state": {
-    "ai_status": "skipped",
+    "ai_status": "ok",
     "gmp_zero": false,
     "ipos": {
       "oswal cables": {
@@ -134,7 +134,7 @@
       }
     }
   },
-  "last_alerted_state_hash": "ad47b7885539ecb5",
+  "last_alerted_state_hash": "d1a43b77981ed65a",
   "community_cache": {
     "oswal cables": {
       "bullish": [],
@@ -170,13 +170,13 @@
     }
   },
   "agent_meta": {
-    "last_run_ist": "01 Jan 2027, 11:15 PM IST",
+    "last_run_ist": "02 Jan 2027, 12:00 AM IST",
     "state_hash": "c6c345b3d29ea95f",
     "changed": false,
     "change_reasons": [],
     "budget_cap": 4,
     "calls_used": 0,
-    "tokens_saved_runs": 124,
+    "tokens_saved_runs": 125,
     "provider_used": "gemini:gemini-3.1-flash-lite",
     "model_used": "gemini-3.1-flash-lite",
     "ai_status": "skipped_unchanged",
@@ -587,7 +587,7 @@
     "sent_count": 0,
     "failed_count": 0,
     "suppressed_duplicates": 0,
-    "last_checked_ist": "01 Jan 2027, 11:15 PM IST",
+    "last_checked_ist": "02 Jan 2027, 12:00 AM IST",
     "error": ""
   }
 }
