@@ -1292,5 +1292,47 @@
         "verdict": "WAIT / SKIP"
       }
     ]
+  },
+  {
+    "timestamp_ist": "01 Jan 2027, 03:20 PM IST",
+    "fetch_status": "ok",
+    "ipos": [
+      {
+        "name": "Oswal Cables",
+        "qib": 1.46,
+        "nii": 14.59,
+        "retail": 5.09,
+        "gmp_pct": 2.4,
+        "score_num": 2.7,
+        "verdict": "WAIT / SKIP"
+      },
+      {
+        "name": "Transline Technologies",
+        "qib": 1.64,
+        "nii": 36.42,
+        "retail": 7.85,
+        "gmp_pct": 0.0,
+        "score_num": 2.2,
+        "verdict": "SKIP FOR NOW"
+      },
+      {
+        "name": "Shriram Food Industry",
+        "qib": 23.03,
+        "nii": 24.68,
+        "retail": 7.34,
+        "gmp_pct": 0.0,
+        "score_num": 3.3,
+        "verdict": "SKIP / SMALL CAP"
+      },
+      {
+        "name": "Conceptia Technologies",
+        "qib": 239.27,
+        "nii": 1997.13,
+        "retail": 1077.1,
+        "gmp_pct": 64.2,
+        "score_num": 3.8,
+        "verdict": "WAIT / SKIP"
+      }
+    ]
   }
 ]
