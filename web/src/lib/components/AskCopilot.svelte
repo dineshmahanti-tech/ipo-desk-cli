@@ -1,9 +1,8 @@
 <script lang="ts">
   import { MessageSquare, Send, Sparkles, X } from 'lucide-svelte';
-  import { getRefreshWorkerUrl } from '../config';
   import { t, type LangCode } from '../i18n';
   import type { IpoEntry } from '../types';
-  import { answerLocally } from '../../intelligence/localAskEngine';
+  import { askWithEdgeBridge } from '../../intelligence/llmBridge';
 
   let { ipos = [], lang = 'en' }: { ipos?: IpoEntry[]; lang?: LangCode } = $props();
 
@@ -21,14 +20,6 @@
     'Compare QIB vs GMP demand today.'
   ];
 
-  function applyLocal(text: string) {
-    const local = answerLocally(text, ipos);
-    answer = local.answer;
-    updatedIst = '';
-    answerSource = local.source;
-    followUps = local.followUps;
-  }
-
   async function ask(q?: string) {
     const text = (q ?? question).trim();
     if (!text) return;
@@ -37,30 +28,13 @@
     answer = '';
     followUps = [];
     try {
-      const ctrl = new AbortController();
-      const timeout = setTimeout(() => ctrl.abort(), 7000);
-      const resp = await fetch(`${getRefreshWorkerUrl()}/ask`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question: text }),
-        signal: ctrl.signal
-      });
-      clearTimeout(timeout);
-      const data = (await resp.json().catch(() => ({}))) as {
-        answer?: string;
-        updated_ist?: string;
-        provider?: string;
-      };
-      if (resp.ok && data.answer) {
-        answer = data.answer;
-        updatedIst = data.updated_ist || '';
-        answerSource = data.provider === 'deterministic' ? 'Source: Live Feed' : t(lang, 'ask_live_badge');
-        followUps = ['Summarize active risks', 'Explain OFS vs Fresh Issue'];
-      } else {
-        applyLocal(text);
-      }
-    } catch {
-      applyLocal(text);
+      const reply = await askWithEdgeBridge(text, ipos);
+      answer = reply.answer;
+      updatedIst = reply.updatedIst;
+      answerSource = reply.mode === 'edge' && reply.source === 'Verified live AI answer'
+        ? t(lang, 'ask_live_badge')
+        : reply.source;
+      followUps = reply.followUps;
     } finally {
       busy = false;
     }
