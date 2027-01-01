@@ -1,6 +1,6 @@
-/** Centralized frontend configuration for ILoveIPO (zero scattered URLs or topics). */
+/** Centralized frontend configuration for WeLoveIPO (zero scattered URLs or topics). */
 
-export const APP_NAME = 'ILoveIPO';
+export const APP_NAME = 'WeLoveIPO';
 export const APP_TAGLINE = 'Choose smarter. Invest better.';
 
 export const RAW_GITHUB_BASE =

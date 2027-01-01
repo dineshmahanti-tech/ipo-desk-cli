@@ -1,6 +1,6 @@
-# ILoveIPO Cloud Runbook (Zero Local Dependencies)
+# WeLoveIPO Cloud Runbook (Zero Local Dependencies)
 
-ILoveIPO runs 100% autonomously on **GitHub Actions + Cloudflare Workers + Cloudflare Pages** (`https://iloveipo.pages.dev`). No personal PC or local disk is required.
+WeLoveIPO runs 100% autonomously on **GitHub Actions + Cloudflare Workers + Cloudflare Pages** (`https://weloveipo.pages.dev`). No personal PC or local disk is required.
 
 ## 1. Cloud Components
 | Layer | Provider | Entry Point / Config | Schedule / Trigger |
@@ -26,7 +26,7 @@ ILoveIPO runs 100% autonomously on **GitHub Actions + Cloudflare Workers + Cloud
 - **GitHub Actions Secrets:** `GEMINI_API_KEY`, `GROQ_API_KEY`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` (optional: `OPENROUTER_API_KEY`, `NTFY_TOPIC`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `WHATSAPP_RELAY_URL`, `TRIGGER_SECRET`).
 - **Cloudflare Worker Secrets (`npx wrangler secret put <NAME>`):** `GITHUB_TOKEN` (fine-grained PAT: `Actions: Read & write` on `ipo-desk-cli`), plus optional `TRIGGER_SECRET`, `WHATSAPP_CLOUD_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `GEMINI_API_KEY`, `GROQ_API_KEY`.
 
-## 5. 3-Step Post-Deploy Smoke Check (`https://iloveipo.pages.dev`)
+## 5. 3-Step Post-Deploy Smoke Check (`https://weloveipo.pages.dev`)
 1. **Freshness & Status:** Confirm header timestamp pill updates and `https://ipo-desk-cron-dispatcher.dineshmahantiworks.workers.dev/status` returns `{"ok":true,...}`.
 2. **Dark & Light Mode (`390px`):** Toggle the Sun/Moon button on mobile; verify page background, KPI numbers, filter pills, IPO cards, and bottom nav are all crisp and readable.
 3. **One Alert / Copilot Check:** Tap `Ask AI` and verify a grounded answer returns (never blank/503); verify `ntfy` (`iloveipo-alerts`) or WhatsApp webhook receipt in `docs/health.json`.

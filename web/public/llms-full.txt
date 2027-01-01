@@ -1,7 +1,7 @@
-# ILoveIPO — Full Reference
+# WeLoveIPO — Full Reference
 
 ## Overview
-ILoveIPO tracks Indian Mainboard and SME IPOs with strictly IST (Asia/Kolkata) timestamps, deterministic Expected Value (EV/PAN) and allotment odds math, lifecycle-aware multilingual summaries (EN/TE/HI), 3-pillar crowd consensus (Brokerages, YouTube reviews, Reddit chatter), and grounded Bull/Bear/Judge debate memos.
+WeLoveIPO tracks Indian Mainboard and SME IPOs with strictly IST (Asia/Kolkata) timestamps, deterministic Expected Value (EV/PAN) and allotment odds math, lifecycle-aware multilingual summaries (EN/TE/HI), 3-pillar crowd consensus (Brokerages, YouTube reviews, Reddit chatter), and grounded Bull/Bear/Judge debate memos.
 
 ## Public Read-Only JSON Endpoints
 - Dashboard (`schema_version: "2.0"`): https://raw.githubusercontent.com/dineshmahanti-tech/ipo-desk-cli/main/docs/data.json

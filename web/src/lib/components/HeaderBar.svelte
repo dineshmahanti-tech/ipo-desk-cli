@@ -51,8 +51,8 @@
     <div class="flex items-center gap-2 min-w-0">
       <div class="min-w-0">
         <div class="flex items-center gap-1.5 sm:gap-2">
-          <h1 aria-label="I love IPO" class="inline-flex items-center gap-1 text-lg sm:text-xl font-extrabold tracking-tight whitespace-nowrap">
-            <span aria-hidden="true">I</span>
+          <h1 aria-label="We love IPO" class="inline-flex items-center gap-1 text-lg sm:text-xl font-extrabold tracking-tight whitespace-nowrap">
+            <span aria-hidden="true">We</span>
             <svg
               class="heart-pulse-rg w-[20px] h-[20px] sm:w-[22px] sm:h-[22px] shrink-0"
               viewBox="0 0 24 24"

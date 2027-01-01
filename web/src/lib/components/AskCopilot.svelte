@@ -52,7 +52,7 @@
 <button
   type="button"
   onclick={() => (open = true)}
-  aria-label="Ask ILoveIPO Copilot"
+  aria-label="Ask WeLoveIPO Copilot"
   class="fixed bottom-16 lg:bottom-5 right-4 z-30 inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 font-extrabold text-xs shadow-lg hover:scale-[1.03] pill-ease cursor-pointer"
 >
   <Sparkles class="w-4 h-4" />
@@ -69,7 +69,7 @@
       </button>
       <div class="flex items-center gap-2">
         <MessageSquare class="w-4 h-4 text-emerald-400" />
-        <h3 class="text-base font-extrabold">Ask I❤️IPO Copilot</h3>
+        <h3 class="text-base font-extrabold">Ask We❤️IPO Copilot</h3>
       </div>
       <p class="text-[11px] text-slate-700 dark:text-slate-300">Ask in plain English, Telugu, or Hindi. Answers stay grounded in live IPO metrics (not SEBI advice).</p>
 

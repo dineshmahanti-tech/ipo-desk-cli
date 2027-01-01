@@ -1,5 +1,5 @@
 /**
- * Cloudflare Worker Cron Trigger, Authenticated Live Refresh & Bot Webhook for ILoveIPO (ipo-desk-cli)
+ * Cloudflare Worker Cron Trigger, Authenticated Live Refresh & Bot Webhook for WeLoveIPO (ipo-desk-cli)
  * - Scheduled: fires GitHub `workflow_dispatch` on odd minutes (no native cron throttling).
  * - POST /trigger-refresh: public rate-limited refresh (2-min cooldown, strict Origin CORS).
  * - POST /trigger: authenticated manual workflow dispatch (requires Bearer TRIGGER_SECRET).
@@ -20,11 +20,12 @@
  *   SUBSCRIBERS (never stores phone numbers in GitHub or public JSON)
  */
 
-const DEFAULT_ORIGIN = "https://iloveipo.pages.dev";
+const DEFAULT_ORIGIN = "https://weloveipo.pages.dev";
 const LIVE_DATA_URL = "https://raw.githubusercontent.com/dineshmahanti-tech/ipo-desk-cli/main/docs/data.json";
 
 const ALLOWED_ORIGINS = new Set([
   DEFAULT_ORIGIN,
+  "https://iloveipo.pages.dev",
   "https://dineshmahanti-tech.github.io",
   "http://localhost:5173",
   "http://127.0.0.1:5173"
@@ -149,7 +150,7 @@ export default {
     if (request.method === "GET" && url.pathname === "/status") {
       return jsonResponse({ ok: true, adaptive_poll_minutes: getAdaptivePollMinutes() }, 200, request);
     }
-    return new Response("ILoveIPO cron & bot worker alive", { status: 200 });
+    return new Response("WeLoveIPO cron & bot worker alive", { status: 200 });
   }
 };
 
@@ -471,7 +472,7 @@ async function handleWhyDebate(request, env) {
       what_would_change_my_mind: "Material shift in QIB demand or GMP spread.",
       missing_evidence: []
     },
-    lessons_applied: "Grounded in live deterministic ILoveIPO metrics.",
+    lessons_applied: "Grounded in live deterministic WeLoveIPO metrics.",
     provider_used: "deterministic",
     generated_at_ist: data?.last_updated_ist || ""
   };
@@ -481,19 +482,19 @@ async function handleWhyDebate(request, env) {
 const E164_RE = /^\+[1-9]\d{7,14}$/;
 
 const WELCOME_MSG =
-  "Welcome to I❤️IPO Alerts! 🎉\n\n" +
+  "Welcome to We❤️IPO Alerts! 🎉\n\n" +
   "You're subscribed. Here's what we'll send you:\n" +
   "• New Mainboard & SME IPO opens\n" +
   "• Day-3 closing alerts (2:30–4:00 PM IST)\n" +
   "• QIB & GMP surge alerts\n" +
   "• Allotment Live & Listing-day CDSL TPIN reminders\n\n" +
-  "Live desk: https://iloveipo.pages.dev\n" +
+  "Live desk: https://weloveipo.pages.dev\n" +
   "Reply STOP anytime on WhatsApp to unsubscribe.";
 
 const GOODBYE_MSG =
-  "You've been unsubscribed from I❤️IPO WhatsApp Alerts — sorry to see you go! 👋\n\n" +
+  "You've been unsubscribed from We❤️IPO WhatsApp Alerts — sorry to see you go! 👋\n\n" +
   "Your number has been removed from our alert list and you won't receive further messages.\n" +
-  "You can re-subscribe anytime at https://iloveipo.pages.dev.";
+  "You can re-subscribe anytime at https://weloveipo.pages.dev.";
 
 async function sendWhatsappText(env, e164Phone, text) {
   if (!env.WHATSAPP_CLOUD_TOKEN || !env.WHATSAPP_PHONE_NUMBER_ID) {

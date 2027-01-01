@@ -1,16 +1,16 @@
-# I❤️IPO (`ipo-desk-cli`)
+# We❤️IPO (`ipo-desk-cli`)
 
 **Choose smarter. Invest better.**
 
-[![Live App](https://img.shields.io/badge/ILoveIPO-Live%20on%20Cloudflare%20Pages-10b981?style=flat-square&logo=cloudflarepages&logoColor=white)](https://iloveipo.pages.dev)
+[![Live App](https://img.shields.io/badge/WeLoveIPO-Live%20on%20Cloudflare%20Pages-10b981?style=flat-square&logo=cloudflarepages&logoColor=white)](https://weloveipo.pages.dev)
 [![CI Tests](https://img.shields.io/github/actions/workflow/status/dineshmahanti-tech/ipo-desk-cli/ci.yml?branch=main&label=CI%20Tests&style=flat-square&logo=githubactions&logoColor=white)](https://github.com/dineshmahanti-tech/ipo-desk-cli/actions/workflows/ci.yml)
 [![Live Sync](https://img.shields.io/github/actions/workflow/status/dineshmahanti-tech/ipo-desk-cli/update-ipo.yml?branch=main&label=Live%20Sync&style=flat-square&logo=githubactions&logoColor=white)](https://github.com/dineshmahanti-tech/ipo-desk-cli/actions/workflows/update-ipo.yml)
 [![Last Commit](https://img.shields.io/github/last-commit/dineshmahanti-tech/ipo-desk-cli?style=flat-square&color=0ea5e9)](https://github.com/dineshmahanti-tech/ipo-desk-cli/commits/main)
-[![IPO Hit Rate](docs/accuracy-badge.svg)](https://iloveipo.pages.dev)
+[![IPO Hit Rate](docs/accuracy-badge.svg)](https://weloveipo.pages.dev)
 
 Automated, zero-cost **Indian Mainboard & SME IPO** research platform, CLI, and mobile-first web app — featuring parallel multi-source ingestion, deterministic EV/PAN & allotment math, lifecycle-aware `EN`/`TE`/`HI` summaries, 3-pillar crowd consensus (Brokerages + YouTube + Reddit), bounded 2-pass Bull/Bear/Judge AI reflection with anti-hallucination verification, and private WhatsApp/ntfy alerts.
 
-- **Live App (Svelte 5 on Cloudflare Pages):** [iloveipo.pages.dev](https://iloveipo.pages.dev)
+- **Live App (Svelte 5 on Cloudflare Pages):** [weloveipo.pages.dev](https://weloveipo.pages.dev)
 - **Public Read-Only JSON Feed (`schema_version: "2.0"`):** [data.json](https://raw.githubusercontent.com/dineshmahanti-tech/ipo-desk-cli/main/docs/data.json) · [track_record.json](https://raw.githubusercontent.com/dineshmahanti-tech/ipo-desk-cli/main/docs/track_record.json) · [analytics.json](https://raw.githubusercontent.com/dineshmahanti-tech/ipo-desk-cli/main/docs/analytics.json) · [health.json](https://raw.githubusercontent.com/dineshmahanti-tech/ipo-desk-cli/main/docs/health.json)
 - **Legacy Mirror:** [dineshmahanti-tech.github.io/ipo-desk-cli](https://dineshmahanti-tech.github.io/ipo-desk-cli/)
 - **Docs:** [docs/API.md](docs/API.md) · [docs/SCHEDULER_SETUP.md](docs/SCHEDULER_SETUP.md) · [CHANGELOG.md](CHANGELOG.md)
@@ -26,7 +26,7 @@ flowchart LR
     S --> L["Lifecycle Quarantine & Self-Healing LKG"]
     L --> AI["AI Router & 2-Pass Reflection (Gemini → Groq → OpenRouter → Rules)"]
     AI --> J["Atomic JSON (docs/*.json, schema_version 2.0)"]
-    J --> W["Svelte 5 + Tailwind v4 (web/ → iloveipo.pages.dev)"]
+    J --> W["Svelte 5 + Tailwind v4 (web/ → weloveipo.pages.dev)"]
     J --> M["Legacy PWA Mirror (docs/index.html + sw.js v7)"]
     A --> N["Alerts (ntfy · Telegram · Discord · WhatsApp Cloud API)"]
     W --> KV["Cloudflare Worker + KV (Private WhatsApp Opt-In)"]
