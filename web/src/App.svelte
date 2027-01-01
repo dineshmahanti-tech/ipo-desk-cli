@@ -472,7 +472,7 @@
     {/if}
   {:else if showTools}
     {#if ToolsPageComp}
-      <ToolsPageComp ipos={data?.ipos || []} {trackRecord} onExit={closeTools} />
+      <ToolsPageComp ipos={data?.ipos || []} {trackRecord} onExit={closeTools} onOpenPlay={openPlay} />
     {:else}
       <div class="glass-panel rounded-2xl p-8 text-center text-xs text-slate-400 animate-pulse">Loading IPO Tools…</div>
     {/if}
@@ -518,6 +518,7 @@
               onToggleTrack={toggleTrack}
               onToggleCompare={toggleCompare}
               onQuickCheck={(x) => (quickCheckIpo = x)}
+              onOpenLearn={openLearn}
             />
           {/each}
         </div>
@@ -544,6 +545,7 @@
                 onToggleTrack={toggleTrack}
                 onToggleCompare={toggleCompare}
                 onQuickCheck={(x) => (quickCheckIpo = x)}
+                onOpenLearn={openLearn}
               />
             {/each}
           </div>

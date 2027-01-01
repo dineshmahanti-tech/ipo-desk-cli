@@ -1,8 +1,9 @@
 <script lang="ts">
-  import { ArrowRight, Share2, Sparkles, Star, Zap } from 'lucide-svelte';
+  import { ArrowRight, CalendarClock, Share2, Sparkles, Star, Zap } from 'lucide-svelte';
   import type { IpoEntry } from '../types';
   import { parseNum } from '../api';
   import { shareOrDownloadReportCard } from '../../utils/reportCardCanvas';
+  import { buildXray, getAnchorLockinBadge } from '../../utils/drhpBouncer';
 
   let {
     ipo,
@@ -12,7 +13,8 @@
     onOpen,
     onToggleTrack,
     onToggleCompare,
-    onQuickCheck
+    onQuickCheck,
+    onOpenLearn
   }: {
     ipo: IpoEntry;
     isClosed?: boolean;
@@ -22,7 +24,12 @@
     onToggleTrack: (name: string) => void;
     onToggleCompare: (name: string) => void;
     onQuickCheck?: (ipo: IpoEntry) => void;
+    onOpenLearn?: (hash: string) => void;
   } = $props();
+
+  let showXray = $state(false);
+  const xray = $derived(buildXray(ipo));
+  const lockin = $derived(ipo.lifecycle_stage === 'listed' ? getAnchorLockinBadge(ipo.listing_date) : null);
 
   const scoreVal = $derived(Math.max(0, Math.min(5, Number(ipo.score_num ?? parseNum(ipo.score_out_of_5)))));
   const circum = 94.25;
@@ -186,14 +193,48 @@
         {/if}
       </div>
     {/if}
+      {#if lockin}
+        <button
+          type="button"
+          onclick={(e) => { e.stopPropagation(); onOpenLearn?.('anchor-lockin'); }}
+          class="inline-flex items-center gap-1 mb-2 px-2 py-0.5 rounded-lg text-[10px] font-bold border cursor-pointer {lockin.urgent
+            ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/35'
+            : 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/35'}"
+        >
+          <CalendarClock class="w-3 h-3" /> {lockin.label}
+        </button>
+      {/if}
+
+      {#if showXray}
+        <div
+          onclick={(e) => e.stopPropagation()}
+          class="mb-2.5 p-2.5 rounded-xl bg-slate-100 dark:bg-[#121212] border border-slate-200 dark:border-[#222222] text-[10px] space-y-1.5"
+        >
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-black uppercase tracking-wider text-slate-600 dark:text-slate-400">30s DRHP X-Ray</span>
+            <span class="px-1.5 py-0.5 rounded font-black border {xray.buyerTone === 'green'
+              ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
+              : xray.buyerTone === 'red'
+                ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30'
+                : 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/30'}">
+              {xray.buyerBadge}
+            </span>
+          </div>
+          <div><strong class="text-emerald-700 dark:text-emerald-400">The Good:</strong> {xray.good}</div>
+          <div><strong class="text-rose-700 dark:text-rose-400">The Catch:</strong> {xray.catchLine}</div>
+        </div>
+      {/if}
   </div>
 
-  <div class="pt-2.5 border-t border-slate-200/70 dark:border-white/[0.06] flex items-center justify-between gap-2 text-xs">
-    <div class="flex items-center gap-2">
-      <span class="inline-flex items-center gap-1 font-bold text-emerald-700 dark:text-emerald-400 text-[11px]">
-        {lotMissing ? 'Lot/Price N/A' : 'Deep Dive'}
-        <ArrowRight class="w-3.5 h-3.5" />
-      </span>
+  <div class="pt-2.5 border-t border-slate-200/70 dark:border-white/[0.06] flex items-center justify-between gap-1.5 text-xs flex-wrap">
+    <div class="flex items-center gap-1.5">
+      <button
+        type="button"
+        onclick={(e) => { e.stopPropagation(); showXray = !showXray; }}
+        class="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-[#121212] border border-slate-300 dark:border-[#222222] text-[10px] font-bold cursor-pointer hover:border-emerald-400"
+      >
+        {showXray ? 'Hide X-Ray' : '30s X-Ray'}
+      </button>
       {#if onQuickCheck}
         <button
           type="button"
@@ -203,6 +244,10 @@
           <Sparkles class="w-2.5 h-2.5" /> Quick Check
         </button>
       {/if}
+      <span class="hidden sm:inline-flex items-center gap-0.5 font-bold text-emerald-700 dark:text-emerald-400 text-[10px]">
+        {lotMissing ? 'N/A' : 'Deep'}
+        <ArrowRight class="w-3 h-3" />
+      </span>
     </div>
     <div class="flex items-center gap-1.5">
       <button

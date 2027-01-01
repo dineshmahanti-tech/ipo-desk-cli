@@ -2,12 +2,28 @@
   import { X } from 'lucide-svelte';
   import type { IpoEntry } from '../types';
   import { evaluateQuickCheck, type QuickCapital, type QuickGoal, type QuickRisk } from '../../utils/decisionEngine';
+  import { detectFomoHype } from '../../utils/drhpBouncer';
 
   let { ipo, onClose }: { ipo: IpoEntry | null; onClose: () => void } = $props();
 
   let goal = $state<QuickGoal>('listing');
   let risk = $state<QuickRisk>('balanced');
   let capital = $state<QuickCapital>('single');
+  let coolSec = $state(0);
+  let coolDismissed = $state(false);
+
+  const fomo = $derived(ipo ? detectFomoHype(ipo) : { hyped: false, reason: '' });
+  $effect(() => {
+    if (ipo && fomo.hyped && !coolDismissed) {
+      coolSec = 10;
+      const iv = setInterval(() => {
+        coolSec = Math.max(0, coolSec - 1);
+        if (coolSec === 0) clearInterval(iv);
+      }, 1000);
+      return () => clearInterval(iv);
+    }
+    coolSec = 0;
+  });
 
   const result = $derived(ipo ? evaluateQuickCheck(ipo, { goal, risk, capital }) : null);
   const badgeCls = $derived(
@@ -58,13 +74,30 @@
         </div>
       </div>
 
-      <div class="rounded-2xl border p-3.5 space-y-2 {badgeCls}">
-        <div class="font-black text-sm">{result.badge}</div>
-        <p class="leading-relaxed font-medium text-slate-900 dark:text-slate-100">{result.headline}</p>
-        <ul class="list-disc pl-4 space-y-0.5 text-[11px] text-slate-700 dark:text-slate-300">
-          {#each result.bullets as b (b)}<li>{b}</li>{/each}
-        </ul>
-      </div>
+      {#if fomo.hyped && coolSec > 0 && !coolDismissed}
+        <div class="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-center space-y-2.5">
+          <div class="mx-auto w-14 h-14 rounded-full border-4 border-amber-400 flex items-center justify-center tabular-mono text-lg font-black text-amber-700 dark:text-amber-300 motion-safe:animate-pulse">
+            {coolSec}s
+          </div>
+          <div class="font-black text-amber-800 dark:text-amber-300">FOMO Cooling-Off Check</div>
+          <p class="text-[11px] text-slate-700 dark:text-slate-300 leading-relaxed">{fomo.reason}</p>
+          <button
+            type="button"
+            onclick={() => (coolDismissed = true)}
+            class="px-3 py-1 rounded-lg bg-slate-200 dark:bg-white/10 text-[10px] font-bold cursor-pointer"
+          >
+            Skip timer &amp; view verdict
+          </button>
+        </div>
+      {:else}
+        <div class="rounded-2xl border p-3.5 space-y-2 {badgeCls}">
+          <div class="font-black text-sm">{result.badge}</div>
+          <p class="leading-relaxed font-medium text-slate-900 dark:text-slate-100">{result.headline}</p>
+          <ul class="list-disc pl-4 space-y-0.5 text-[11px] text-slate-700 dark:text-slate-300">
+            {#each result.bullets as b (b)}<li>{b}</li>{/each}
+          </ul>
+        </div>
+      {/if}
 
       <p class="text-[10px] text-center text-slate-600 dark:text-slate-400">Educational framework only — not SEBI investment advice.</p>
     </div>

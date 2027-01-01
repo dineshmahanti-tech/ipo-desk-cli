@@ -1,21 +1,26 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { ArrowLeft, Download, Plus, Trash2, Upload } from 'lucide-svelte';
+  import { ArrowLeft, Download, ExternalLink, Gamepad2, Plus, Share2, Trash2, Upload } from 'lucide-svelte';
   import type { IpoEntry, TrackRecordEntry } from '../types';
+  import { REGISTRARS } from '../types';
   import { calcAllotmentOdds } from '../../utils/decisionEngine';
   import { loadDiary, saveDiary, summarizeDiary, type DiaryEntry, type DiaryStatus } from '../../utils/ipoDiaryStore';
+  import { shareOrDownloadWrapped } from '../../utils/wrappedCanvas';
 
   let {
     ipos = [],
     trackRecord = [],
-    onExit
+    onExit,
+    onOpenPlay
   }: {
     ipos: IpoEntry[];
     trackRecord: TrackRecordEntry[];
     onExit: () => void;
+    onOpenPlay?: () => void;
   } = $props();
 
-  let subTab = $state<'odds' | 'reality' | 'diary'>('odds');
+  let subTab = $state<'odds' | 'reality' | 'wait' | 'diary'>('odds');
+  let rewindIdx = $state(0);
 
   // 1. Allotment Odds Calculator
   let pans = $state(2);
@@ -23,17 +28,19 @@
   let lotSize = $state(15000);
   const calc = $derived(calcAllotmentOdds(pans, retailSub, lotSize));
 
-  // 2. GMP vs Listing Reality Check
+  // 2. GMP vs Listing Reality Check + Post-Listing Rewind
   const normalizedRecords = $derived(
     trackRecord.map((r) => {
-      const rec = r as TrackRecordEntry & { gmp_day3_pct?: number; actual_listing_pct?: number; verdict?: string };
+      const rec = r as TrackRecordEntry & { gmp_day3_pct?: number; actual_listing_pct?: number; current_gain_pct?: number; verdict?: string };
       const gmp = Number(rec.gmp_day3_pct ?? 0);
       const actual = Number(rec.actual_listing_pct ?? rec.actual_gain_pct ?? 0);
-      return { name: rec.name, gmp, actual, verdict: String(rec.verdict || rec.previous_verdict || '') };
+      const current = Number(rec.current_gain_pct ?? actual);
+      return { name: rec.name, gmp, actual, current, verdict: String(rec.verdict || rec.previous_verdict || '') };
     })
   );
-  const hypeTraps = $derived(normalizedRecords.filter((r) => r.gmp >= 10 && r.actual <= r.gmp * 0.5 || r.actual <= 0));
+  const hypeTraps = $derived(normalizedRecords.filter((r) => (r.gmp >= 10 && r.actual <= r.gmp * 0.5) || r.actual <= 0));
   const quietWinners = $derived(normalizedRecords.filter((r) => r.actual >= 8 && r.actual >= r.gmp * 0.7));
+  const pendingAllot = $derived(ipos.filter((i) => i.lifecycle_stage === 'allotment_pending' || i.lifecycle_stage === 'allotment_out'));
 
   // 3. My IPO Diary
   const STATUSES: DiaryStatus[] = ['Applied', 'Allotted', 'Not Allotted', 'Exited', 'Holding'];
@@ -131,7 +138,7 @@
 
   <!-- Tool Sub-Tabs -->
   <div class="flex flex-wrap gap-1.5 text-xs font-bold">
-    {#each [['odds', 'Odds Calculator'], ['reality', 'GMP Reality Check'], ['diary', 'My IPO Diary']] as [id, lbl] (id)}
+    {#each [['odds', 'Odds Calculator'], ['reality', 'GMP Reality Check'], ['wait', 'Allotment Wait-Room'], ['diary', 'My IPO Diary']] as [id, lbl] (id)}
       <button
         type="button"
         onclick={() => (subTab = id as typeof subTab)}
@@ -204,6 +211,24 @@
       <h3 class="text-base font-extrabold">Reality Check: Day-3 GMP vs. Actual Listing</h3>
 
       {#if normalizedRecords.length > 0}
+        <div class="rounded-xl p-3 bg-slate-100 dark:bg-[#121212] border border-slate-200 dark:border-[#222222] space-y-2">
+          <div class="flex items-center justify-between text-[11px] font-bold">
+            <span>What If You Just Held?</span>
+            <span class="text-emerald-700 dark:text-emerald-400">{rewindIdx === 0 ? 'Listing Day' : 'Latest / Post-Listing'}</span>
+          </div>
+          <input type="range" min="0" max="1" step="1" bind:value={rewindIdx} aria-label="Post-listing horizon slider" class="w-full accent-emerald-500 cursor-pointer" />
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px]">
+            {#each normalizedRecords as rec (rec.name)}
+              <div class="rounded-lg bg-white dark:bg-black border border-slate-200 dark:border-[#222222] p-2">
+                <div class="font-bold truncate">{rec.name}</div>
+                <div class="tabular-mono font-black {(rewindIdx === 0 ? rec.actual : rec.current) >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}">
+                  {(rewindIdx === 0 ? rec.actual : rec.current) >= 0 ? '+' : ''}{rewindIdx === 0 ? rec.actual : rec.current}%
+                </div>
+              </div>
+            {/each}
+          </div>
+        </div>
+
         <div class="w-full overflow-x-auto">
           <svg viewBox={`0 0 ${Math.max(320, normalizedRecords.length * 88)} 160`} class="w-full h-40">
             {#each normalizedRecords as rec, i (rec.name)}
@@ -253,6 +278,46 @@
         <p class="text-slate-600 dark:text-slate-400">Track record loads automatically from the live feed.</p>
       {/if}
     </section>
+  {:else if subTab === 'wait'}
+    <section class="glass-panel rounded-2xl p-4 sm:p-6 space-y-4 text-xs">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 class="text-base font-extrabold">Allotment Day Pulse — Calm Waiting Room</h3>
+          <p class="text-slate-600 dark:text-slate-400 mt-0.5">Skip frantic F5 refreshing. Check official registrar links or play while you wait.</p>
+        </div>
+        {#if onOpenPlay}
+          <button type="button" onclick={onOpenPlay} class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500 text-slate-950 font-black cursor-pointer">
+            <Gamepad2 class="w-4 h-4" /> Play While You Wait
+          </button>
+        {/if}
+      </div>
+
+      {#if pendingAllot.length > 0}
+        <div class="space-y-2">
+          {#each pendingAllot as ipo (ipo.name)}
+            <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-slate-100 dark:bg-[#121212] border border-slate-200 dark:border-[#222222]">
+              <div>
+                <strong>{ipo.name}</strong>
+                <div class="text-[10px] text-slate-600 dark:text-slate-400">{ipo.registrar || 'Registrar TBD'} · Allot {ipo.allotment_date || 'TBD'}</div>
+              </div>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-black border {ipo.allotment_status === 'Live' ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/35' : 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/35'}">
+                {ipo.allotment_status || 'Pending'}
+              </span>
+            </div>
+          {/each}
+        </div>
+      {:else}
+        <p class="text-slate-600 dark:text-slate-400">No allotments in queue right now.</p>
+      {/if}
+
+      <div class="flex flex-wrap gap-2">
+        {#each REGISTRARS as r (r.label)}
+          <a href={r.url} target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-[#121212] border border-slate-200 dark:border-[#222222] font-bold hover:border-emerald-400">
+            {r.label} <ExternalLink class="w-3 h-3" />
+          </a>
+        {/each}
+      </div>
+    </section>
   {:else}
     <section class="glass-panel rounded-2xl p-4 sm:p-6 space-y-4 text-xs">
       <div class="grid grid-cols-3 gap-2 text-center tabular-mono">
@@ -290,6 +355,9 @@
       </form>
 
       <div class="flex flex-wrap items-center gap-2 text-[10px]">
+        <button type="button" onclick={() => void shareOrDownloadWrapped(entries)} class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-black cursor-pointer">
+          <Share2 class="w-3 h-3" /> Generate My Wrapped
+        </button>
         <button type="button" onclick={exportDiary} class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#121212] border border-slate-300 dark:border-[#222222] font-bold cursor-pointer">
           <Download class="w-3 h-3" /> Export JSON
         </button>
