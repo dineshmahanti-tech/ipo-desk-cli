@@ -35,7 +35,7 @@ jobs:
           FORCE_RUN: ${{ inputs.force_run }}
         run: |
           python - <<'EOF'
-          import os
+          import os, time
           from datetime import datetime
           from zoneinfo import ZoneInfo
           from src.sync_utils import is_ist_active_sync_window
