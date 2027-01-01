@@ -3,8 +3,8 @@
 **Choose smarter. Invest better.**
 
 [![Live App](https://img.shields.io/badge/WeLoveIPO-Live%20App-10b981?style=flat-square)](https://weloveipo.pages.dev)
-[![CI Tests](https://github.com/dineshmahanti-tech/ipo-desk-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/dineshmahanti-tech/ipo-desk-cli/actions/workflows/ci.yml)
-[![Live Sync](https://github.com/dineshmahanti-tech/ipo-desk-cli/actions/workflows/update-ipo.yml/badge.svg)](https://github.com/dineshmahanti-tech/ipo-desk-cli/actions/workflows/update-ipo.yml)
+[![CI Tests](https://img.shields.io/github/actions/workflow/status/dineshmahanti-tech/ipo-desk-cli/ci.yml?branch=main&label=CI%20Tests&style=flat-square)](https://github.com/dineshmahanti-tech/ipo-desk-cli/actions/workflows/ci.yml)
+[![Live Sync](https://img.shields.io/github/actions/workflow/status/dineshmahanti-tech/ipo-desk-cli/update-ipo.yml?branch=main&label=Live%20Sync&style=flat-square)](https://github.com/dineshmahanti-tech/ipo-desk-cli/actions/workflows/update-ipo.yml)
 [![Last Commit](https://img.shields.io/github/last-commit/dineshmahanti-tech/ipo-desk-cli?style=flat-square)](https://github.com/dineshmahanti-tech/ipo-desk-cli/commits/main)
 
 Lightweight, zero-login, pure **OLED `#000000`** Indian Mainboard & SME IPO awareness and intelligence web app — built with **Svelte 5 + TypeScript + Tailwind v4**, backed by a **Python** data pipeline and **Cloudflare Workers** cron scheduler.
