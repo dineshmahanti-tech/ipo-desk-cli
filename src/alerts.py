@@ -274,7 +274,7 @@ def detect_alert_events(
             events.append({
                 "key": key_ai,
                 "type": "pipeline_failure",
-                "title": "ILoveIPO AI Status: FAILED",
+                "title": "WeLoveIPO AI Status: FAILED",
                 "message": f"All AI providers failed; deterministic scoring remains live. Reason: {str(m.get('ai_last_reason') or '')[:140]}",
             })
 
@@ -285,7 +285,7 @@ def detect_alert_events(
             events.append({
                 "key": key_gmp_zero,
                 "type": "pipeline_failure",
-                "title": "ILoveIPO Feed Warning: gmp = 0 rows",
+                "title": "WeLoveIPO Feed Warning: gmp = 0 rows",
                 "message": "GMP feed returned 0 rows (partial sync). Existing persisted data was kept non-destructively.",
             })
 
@@ -357,7 +357,7 @@ def send_whatsapp_relay_alert(
         logger.warning("Refusing non-HTTPS WhatsApp relay URL for %s", title)
         return False
     payload = {"channel": "whatsapp", "title": title, "message": f"*{title}*\n{message}"}
-    headers = {"Content-Type": "application/json", "User-Agent": "iloveipo-alerts/1.0"}
+    headers = {"Content-Type": "application/json", "User-Agent": "weloveipo-alerts/1.0"}
     token = (bearer_token or os.getenv("TRIGGER_SECRET", "")).strip()
     if token:
         headers["Authorization"] = f"Bearer {token}"
@@ -388,7 +388,7 @@ def send_whatsapp_callmebot_alert(phone: str, apikey: str, title: str, message: 
     url = f"https://api.callmebot.com/whatsapp.php?phone={urllib.parse.quote(clean_phone)}&text={text}&apikey={urllib.parse.quote(clean_key)}"
     for attempt in range(2):
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": "iloveipo-alerts/1.0"})
+            req = urllib.request.Request(url, headers={"User-Agent": "weloveipo-alerts/1.0"})
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 if 200 <= resp.status < 300:
                     return True

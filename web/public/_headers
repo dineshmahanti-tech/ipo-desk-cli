@@ -1,5 +1,5 @@
 /*
-  Cloudflare Pages security & caching headers for ILoveIPO (https://iloveipo.pages.dev)
+  Cloudflare Pages security & caching headers for WeLoveIPO (https://weloveipo.pages.dev)
 */
 /*
   Strict-Transport-Security: max-age=31536000; includeSubDomains; preload

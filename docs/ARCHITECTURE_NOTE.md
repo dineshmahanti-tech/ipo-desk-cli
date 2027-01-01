@@ -1,4 +1,4 @@
-# ILoveIPO Zero-Cost Redesign — Architecture Note
+# WeLoveIPO Zero-Cost Redesign — Architecture Note
 
 ## 1. End-to-End Data Flow
 ```
@@ -15,7 +15,7 @@ Cloudflare Worker Cron (08:30–17:50 IST every 10m + 18:00–22:30 IST every 30
 
 ## 2. Cache & Fallback Rules
 - **Static shell/assets (`/sw.js`):** Stale-while-revalidate for fast mobile load on `390px` viewports.
-- **Live JSON feeds (`*.json`):** Strictly **network-first (`cache: "no-store"`)**. Offline fallback serves cached snapshot tagged `X-ILoveIPO-Cache: stale` so UI honestly shows cached vs. live state.
+- **Live JSON feeds (`*.json`):** Strictly **network-first (`cache: "no-store"`)**. Offline fallback serves cached snapshot tagged `X-WeLoveIPO-Cache: stale` so UI honestly shows cached vs. live state.
 - **AI answers (`POST /ask` & batch summaries):** Failover chain **Workers AI → Gemini → Groq → deterministic grounded fallback**. Every numeric claim is verified against the immutable Fact Packet before returning.
 - **Scraper failures:** `evaluate_source_drift()` tracks consecutive failure streaks in `docs/health.json` and marks noisy sources `auto_degraded: true` while preserving last-known-good values.
 

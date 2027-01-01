@@ -63,9 +63,9 @@ def test_synthesize_consensus_handles_empty_and_mixed_pillars():
     assert "brokerage note" in msg and "YouTube review" in msg and "Reddit thread" in msg
 
 
-def test_worker_has_trigger_refresh_cooldown_and_iloveipo_cors():
+def test_worker_has_trigger_refresh_cooldown_and_weloveipo_cors():
     worker = Path("infra/cloudflare-worker-cron/worker.js").read_text(encoding="utf-8")
     assert "/trigger-refresh" in worker
     assert "REFRESH_COOLDOWN_MS" in worker
-    assert "https://iloveipo.pages.dev" in worker
+    assert "https://weloveipo.pages.dev" in worker
     assert "GITHUB_TOKEN" in worker

@@ -99,7 +99,7 @@
     dark = !dark;
     document.documentElement.classList.toggle('dark', dark);
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-    localStorage.setItem('iloveipo_theme', dark ? 'dark' : 'light');
+    localStorage.setItem('weloveipo_theme', dark ? 'dark' : 'light');
   }
 
   function toggleTrack(name: string) {
@@ -201,7 +201,7 @@
   }
 
   onMount(() => {
-    const savedTheme = localStorage.getItem('iloveipo_theme');
+    const savedTheme = localStorage.getItem('weloveipo_theme');
     dark = savedTheme !== 'light';
     document.documentElement.classList.toggle('dark', dark);
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
@@ -639,7 +639,7 @@
     <div onclick={(e) => e.stopPropagation()} class="sheet-rise glass-panel rounded-3xl max-w-lg w-full max-h-[85vh] overflow-y-auto p-5 sm:p-6 space-y-3.5 text-xs relative">
       <button type="button" onclick={() => (infoModal = null)} aria-label="Close methodology dialog" class="absolute top-4 right-4 cursor-pointer"><X class="w-4 h-4" /></button>
       <div>
-        <span class="text-[10px] font-black uppercase tracking-wider text-emerald-400">How ILoveIPO Works</span>
+        <span class="text-[10px] font-black uppercase tracking-wider text-emerald-400">How WeLoveIPO Works</span>
         <h3 class="text-lg font-extrabold tracking-tight mt-0.5">Methodology</h3>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -661,7 +661,7 @@
         </div>
       </div>
       <div class="p-3 rounded-2xl bg-slate-100 dark:bg-white/[0.04] border border-slate-200 dark:border-white/10 text-[11px] text-slate-700 dark:text-slate-300 leading-relaxed">
-        <strong>Important:</strong> GMP is unofficial and indicative only. ILoveIPO is an educational research tool — not SEBI-registered investment advice.
+        <strong>Important:</strong> GMP is unofficial and indicative only. WeLoveIPO is an educational research tool — not SEBI-registered investment advice.
       </div>
     </div>
   </div>
@@ -684,7 +684,7 @@
         </div>
         <div class="p-3 rounded-2xl bg-slate-100 dark:bg-white/[0.04] border border-slate-200 dark:border-white/10 space-y-1">
           <div class="font-bold text-slate-900 dark:text-slate-100">No PAN or Demat Credentials</div>
-          <p class="text-slate-700 dark:text-slate-300 leading-relaxed">ILoveIPO never asks for your PAN card, Demat login, bank details, or UPI PIN. Allotment links open official registrar portals directly.</p>
+          <p class="text-slate-700 dark:text-slate-300 leading-relaxed">WeLoveIPO never asks for your PAN card, Demat login, bank details, or UPI PIN. Allotment links open official registrar portals directly.</p>
         </div>
         <div class="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 space-y-1">
           <div class="font-bold text-emerald-700 dark:text-emerald-300">WhatsApp Opt-In Privacy</div>

@@ -62,7 +62,7 @@ def format_health_report() -> str:
     data = json.loads(DATA_PATH.read_text(encoding="utf-8")) if DATA_PATH.exists() else {}
     age = compute_data_age_status(meta.get("ai_last_run_iso") or data.get("last_updated_iso"))
     lines = [
-        "=== ILoveIPO Health Summary ===",
+        "=== WeLoveIPO Health Summary ===",
         f"last_run_ist   : {meta.get('last_run_ist') or data.get('last_updated_ist') or 'Unknown'}",
         f"fetch_status   : {meta.get('fetch_status') or data.get('fetch_status') or 'unknown'}",
         f"ai_status      : {meta.get('ai_status') or 'unknown'}",
@@ -138,7 +138,7 @@ def compact_history_file(max_entries: int = 250) -> int:
 
 def main() -> int:
     """CLI entrypoint for health checks, dry-run sync, alert previews, schema validation, and compaction."""
-    parser = argparse.ArgumentParser(description="ILoveIPO daily automation CLI")
+    parser = argparse.ArgumentParser(description="WeLoveIPO daily automation CLI")
     parser.add_argument("--check-health", action="store_true", help="Print concise pipeline & AI health summary")
     parser.add_argument("--dry-run-sync", action="store_true", help="Test ingestion & schemas without writing docs/*.json")
     parser.add_argument("--test-alert", action="store_true", help="Preview sample alert payload (add --send to fire live)")

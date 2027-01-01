@@ -2,7 +2,7 @@
 Reusable headless Microsoft Edge visual QA screenshot helper.
 Usage:
     python scripts/qa_screenshots.py
-    python scripts/qa_screenshots.py https://iloveipo.pages.dev/
+    python scripts/qa_screenshots.py https://weloveipo.pages.dev/
 """
 import shutil
 import subprocess
@@ -44,7 +44,7 @@ def capture(url: str, out_file: Path, width: int, height: int) -> None:
 
 
 def main() -> None:
-    url = sys.argv[1] if len(sys.argv) > 1 else "https://iloveipo.pages.dev/"
+    url = sys.argv[1] if len(sys.argv) > 1 else "https://weloveipo.pages.dev/"
     out_dir = Path("qa_screenshots")
     out_dir.mkdir(exist_ok=True)
     capture(url, out_dir / "desktop.png", 1440, 2100)

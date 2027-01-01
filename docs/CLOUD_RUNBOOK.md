@@ -29,4 +29,4 @@ WeLoveIPO runs 100% autonomously on **GitHub Actions + Cloudflare Workers + Clou
 ## 5. 3-Step Post-Deploy Smoke Check (`https://weloveipo.pages.dev`)
 1. **Freshness & Status:** Confirm header timestamp pill updates and `https://ipo-desk-cron-dispatcher.dineshmahantiworks.workers.dev/status` returns `{"ok":true,...}`.
 2. **Dark & Light Mode (`390px`):** Toggle the Sun/Moon button on mobile; verify page background, KPI numbers, filter pills, IPO cards, and bottom nav are all crisp and readable.
-3. **One Alert / Copilot Check:** Tap `Ask AI` and verify a grounded answer returns (never blank/503); verify `ntfy` (`iloveipo-alerts`) or WhatsApp webhook receipt in `docs/health.json`.
+3. **One Alert / Copilot Check:** Tap `Ask AI` and verify a grounded answer returns (never blank/503); verify `ntfy` (`weloveipo-alerts`) or WhatsApp webhook receipt in `docs/health.json`.

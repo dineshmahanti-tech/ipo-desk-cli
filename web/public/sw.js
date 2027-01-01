@@ -1,9 +1,9 @@
-/* ILoveIPO PWA Service Worker (zero-cost Cloudflare Pages)
+/* WeLoveIPO PWA Service Worker (zero-cost Cloudflare Pages)
  * - Static shell/assets: cache-first with background refresh
- * - Live *.json feeds: strictly network-first (`cache: "no-store"`), offline stale fallback tagged with `X-ILoveIPO-Cache: stale`
+ * - Live *.json feeds: strictly network-first (`cache: "no-store"`), offline stale fallback tagged with `X-WeLoveIPO-Cache: stale`
  */
-const SHELL_CACHE = 'iloveipo-shell-v1';
-const DATA_CACHE = 'iloveipo-data-v1';
+const SHELL_CACHE = 'weloveipo-shell-v1';
+const DATA_CACHE = 'weloveipo-data-v1';
 const SHELL_ASSETS = ['/', '/index.html', '/manifest.webmanifest', '/theme-init.js'];
 
 self.addEventListener('install', (event) => {
@@ -49,11 +49,11 @@ self.addEventListener('fetch', (event) => {
           if (!cached) {
             return new Response(JSON.stringify({ error: 'offline' }), {
               status: 503,
-              headers: { 'Content-Type': 'application/json', 'X-ILoveIPO-Cache': 'miss' }
+              headers: { 'Content-Type': 'application/json', 'X-WeLoveIPO-Cache': 'miss' }
             });
           }
           const headers = new Headers(cached.headers);
-          headers.set('X-ILoveIPO-Cache', 'stale');
+          headers.set('X-WeLoveIPO-Cache', 'stale');
           return new Response(await cached.text(), { status: 200, headers });
         })
     );

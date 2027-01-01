@@ -34,7 +34,7 @@ def test_repo_passes_all_guards_and_schemas():
 
 def test_desk_ops_check_health_output():
     report = format_health_report()
-    assert "ILoveIPO Health Summary" in report
+    assert "WeLoveIPO Health Summary" in report
     assert "fetch_status" in report
     assert "ai_status" in report
     assert "stale_warning" in report
@@ -46,7 +46,7 @@ def test_desk_ops_check_health_output():
         cwd=ROOT,
     )
     assert proc.returncode == 0
-    assert "ILoveIPO Health Summary" in proc.stdout
+    assert "WeLoveIPO Health Summary" in proc.stdout
 
 
 def test_desk_ops_dry_run_sync_uses_ingest_bundle():

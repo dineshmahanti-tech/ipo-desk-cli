@@ -28,7 +28,7 @@ _UA = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
     "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
 )
-_REDDIT_UA = "iloveipo-desk/2.0 (public IPO sentiment aggregator; non-commercial)"
+_REDDIT_UA = "weloveipo-desk/2.0 (public IPO sentiment aggregator; non-commercial)"
 
 _BULL_KW = ("subscribe", "apply", "strong", "bullish", "good", "must apply", "listing gain", "buy", "positive", "oversubscribed", "surge")
 _BEAR_KW = ("avoid", "skip", "bearish", "weak", "overpriced", "risk", "loss", "ofs", "flat", "negative", "cautious", "discount")

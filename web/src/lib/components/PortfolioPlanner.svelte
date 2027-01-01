@@ -5,14 +5,14 @@
 
   let { ipos }: { ipos: IpoEntry[] } = $props();
 
-  let budget = $state(Number(localStorage.getItem('iloveipo_budget') || 30000));
-  let pans = $state(Math.max(1, Math.min(5, Number(localStorage.getItem('iloveipo_pans') || 2))));
+  let budget = $state(Number(localStorage.getItem('weloveipo_budget') || 30000));
+  let pans = $state(Math.max(1, Math.min(5, Number(localStorage.getItem('weloveipo_pans') || 2))));
   let apps = $state<Array<{ id: string; name: string; lots: number; amount: number; refundDate: string; status: string }>>([]);
   let importMsg = $state('');
 
   $effect(() => {
     try {
-      const saved = JSON.parse(localStorage.getItem('iloveipo_apps') || '[]');
+      const saved = JSON.parse(localStorage.getItem('weloveipo_apps') || '[]');
       if (Array.isArray(saved)) apps = saved;
     } catch {
       apps = [];
@@ -20,8 +20,8 @@
   });
 
   function saveBudget() {
-    localStorage.setItem('iloveipo_budget', String(budget));
-    localStorage.setItem('iloveipo_pans', String(pans));
+    localStorage.setItem('weloveipo_budget', String(budget));
+    localStorage.setItem('weloveipo_pans', String(pans));
   }
 
   function addApp(ipo: IpoEntry) {
@@ -35,12 +35,12 @@
       status: 'Applied'
     };
     apps = [entry, ...apps];
-    localStorage.setItem('iloveipo_apps', JSON.stringify(apps));
+    localStorage.setItem('weloveipo_apps', JSON.stringify(apps));
   }
 
   function removeApp(id: string) {
     apps = apps.filter((a) => a.id !== id);
-    localStorage.setItem('iloveipo_apps', JSON.stringify(apps));
+    localStorage.setItem('weloveipo_apps', JSON.stringify(apps));
   }
 
   function exportJson() {
@@ -49,7 +49,7 @@
     });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'iloveipo-portfolio-backup.json';
+    a.download = 'weloveipo-portfolio-backup.json';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1500);
   }
@@ -65,7 +65,7 @@
         if (typeof parsed.pans === 'number' && parsed.pans >= 1 && parsed.pans <= 5) pans = Math.round(parsed.pans);
         if (Array.isArray(parsed.apps)) {
           apps = parsed.apps.filter((a) => a && typeof a.name === 'string');
-          localStorage.setItem('iloveipo_apps', JSON.stringify(apps));
+          localStorage.setItem('weloveipo_apps', JSON.stringify(apps));
         }
         saveBudget();
         importMsg = `Restored ${apps.length} application(s).`;

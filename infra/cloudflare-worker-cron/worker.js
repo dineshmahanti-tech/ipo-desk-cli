@@ -25,7 +25,6 @@ const LIVE_DATA_URL = "https://raw.githubusercontent.com/dineshmahanti-tech/ipo-
 
 const ALLOWED_ORIGINS = new Set([
   DEFAULT_ORIGIN,
-  "https://iloveipo.pages.dev",
   "https://dineshmahanti-tech.github.io",
   "http://localhost:5173",
   "http://127.0.0.1:5173"
@@ -185,7 +184,7 @@ async function dispatchWorkflow(env, forceRun) {
       headers: {
         "Accept": "application/vnd.github+json",
         "Authorization": `Bearer ${token}`,
-        "User-Agent": "iloveipo-cloudflare-cron/2.0",
+        "User-Agent": "weloveipo-cloudflare-cron/2.0",
         "X-GitHub-Api-Version": "2022-11-28",
         "Content-Type": "application/json"
       },

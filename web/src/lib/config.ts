@@ -7,7 +7,7 @@ export const RAW_GITHUB_BASE =
   'https://raw.githubusercontent.com/dineshmahanti-tech/ipo-desk-cli/main/docs';
 export const PAGES_FALLBACK_BASE = 'https://dineshmahanti-tech.github.io/ipo-desk-cli';
 
-export const NTFY_TOPIC = 'iloveipo-alerts';
+export const NTFY_TOPIC = 'weloveipo-alerts';
 export const NTFY_URL = `https://ntfy.sh/${NTFY_TOPIC}`;
 export const DEFAULT_WORKER_URL = 'https://ipo-desk-cron-dispatcher.dineshmahantiworks.workers.dev';
 

@@ -81,7 +81,7 @@ async function fetchJsonWithMeta<T>(
       const parsed = JSON.parse(text) as T;
       if (isValid && !isValid(parsed)) continue;
       // Read either header so both legacy `docs/sw.js` and `web/public/sw.js` signal stale offline fallbacks.
-      const swCache = resp.headers.get('X-ILoveIPO-Cache') || resp.headers.get('X-SW-Cache') || '';
+      const swCache = resp.headers.get('X-WeLoveIPO-Cache') || resp.headers.get('X-SW-Cache') || '';
       return { data: parsed, swCache };
     } catch {
       // try next candidate
@@ -179,7 +179,7 @@ export function downloadPngCard(name: string, board: string, verdict: string, sc
 
   ctx.fillStyle = '#10b981';
   ctx.font = 'bold 28px sans-serif';
-  ctx.fillText('ILOVEIPO · DECISION CARD', 96, 128);
+  ctx.fillText('WELOVEIPO · DECISION CARD', 96, 128);
   ctx.fillStyle = '#94a3b8';
   ctx.font = '24px sans-serif';
   ctx.fillText(`${board} · ${updatedIst}`, 96, 168);

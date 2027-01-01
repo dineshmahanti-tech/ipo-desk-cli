@@ -1,4 +1,4 @@
-/** RFC-5545 dynamic .ics calendar event generator for ILoveIPO (zero hardcoding). */
+/** RFC-5545 dynamic .ics calendar event generator for WeLoveIPO (zero hardcoding). */
 import type { IpoEntry } from './types';
 
 function parseIstDateStr(raw: string | undefined): Date | null {
@@ -26,7 +26,7 @@ export function buildIpoCalendarIcs(ipo: IpoEntry): string {
     events.push(
       [
         'BEGIN:VEVENT',
-        `UID:${uid}@iloveipo.pages.dev`,
+        `UID:${uid}@weloveipo.pages.dev`,
         `DTSTAMP:${nowStamp}`,
         `DTSTART:${toIcsUtc(start)}`,
         `DTEND:${toIcsUtc(end)}`,
@@ -61,7 +61,7 @@ export function buildIpoCalendarIcs(ipo: IpoEntry): string {
       start,
       30,
       `${ipo.name} — Allotment Check`,
-      `Registrar: ${ipo.registrar || 'See AllotHub'}. Check status at https://iloveipo.pages.dev`
+      `Registrar: ${ipo.registrar || 'See AllotHub'}. Check status at https://weloveipo.pages.dev`
     );
   }
 
@@ -81,7 +81,7 @@ export function buildIpoCalendarIcs(ipo: IpoEntry): string {
   return [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//ILoveIPO//Calendar//EN',
+    'PRODID:-//WeLoveIPO//Calendar//EN',
     'CALSCALE:GREGORIAN',
     ...events,
     'END:VCALENDAR'
@@ -93,7 +93,7 @@ export function downloadIpoIcs(ipo: IpoEntry): void {
   const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `iloveipo-${ipo.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.ics`;
+  a.download = `weloveipo-${ipo.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.ics`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1500);
 }

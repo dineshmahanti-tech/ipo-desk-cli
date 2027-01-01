@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ILoveIPO — Choose smarter. Invest better.</title>
+  <title>WeLoveIPO — Choose smarter. Invest better.</title>
   <meta name="description" content="Dynamic Indian Mainboard & SME IPO analysis, Apply/Wait/Skip scoring, allotment tracking, and listing-day exit desk." />
-  <meta property="og:title" content="ILoveIPO — Choose smarter. Invest better." />
+  <meta property="og:title" content="WeLoveIPO — Choose smarter. Invest better." />
   <meta property="og:description" content="Live QIB/NII/Retail subscription, GMP, EV per PAN, AllotHub, and deterministic scoring (IST)." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://dineshmahanti-tech.github.io/ipo-desk-cli/" />
@@ -90,7 +90,7 @@
           <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-slate-950 font-black text-sm shrink-0 shadow-sm">₹</div>
           <div class="min-w-0">
             <div class="flex items-center gap-2">
-              <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white truncate">I❤️IPO</h1>
+              <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white truncate">We❤️IPO</h1>
               <span id="sync-dot" class="w-2 h-2 rounded-full bg-emerald-400 live-dot shrink-0"></span>
               <button type="button" onclick="openHealthModal()" id="sync-label" class="hidden sm:inline text-[10px] font-bold tracking-wider uppercase text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer">Live</button>
             </div>
@@ -1110,7 +1110,7 @@
       const d = new Date(dt);
       const ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
       const ics = [
-        'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ILoveIPO//EN', 'BEGIN:VEVENT',
+        'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//WeLoveIPO//EN', 'BEGIN:VEVENT',
         `UID:${Date.now()}@ipodesk`, `DTSTART:${ymd}T041500Z`, `DTEND:${ymd}T050000Z`,
         `SUMMARY:${ipo.name} IPO Listing Day`,
         `DESCRIPTION:${ipo.verdict} (${ipo.score_out_of_5 || ''}) | GMP: ${ipo.gmp_text || ''} | Circuit: ${ipo.max_day1_move || ''}`,
@@ -1636,7 +1636,7 @@
       const gmp = activeIpo ? activeIpo.gmp_text : 'Pending';
       const enabled = ['new_open', 'closing_cutoff', 'qib_spike', 'allotment_live', 'pipeline_failure'].filter(k => prefs[k]);
       return {
-        title: `ILoveIPO Alert: ${name}`,
+        title: `WeLoveIPO Alert: ${name}`,
         message: `QIB: ${qib}x | GMP: ${gmp} | Quiet Hours (IST): ${prefs.quiet_hours}`,
         enabled_rules: enabled,
         channels: ['ntfy', 'telegram', 'email/webhook'],
@@ -1667,10 +1667,10 @@
         <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 space-y-2 text-[11px]">
           <div class="font-bold">📱 2-Step Free Setup (ntfy App)</div>
           <div>1. Install the free <strong>ntfy</strong> app on Android / iOS.</div>
-          <div>2. Subscribe to topic <code class="px-1.5 py-0.5 rounded bg-slate-900 text-emerald-300 font-mono">iloveipo-alerts</code>.</div>
+          <div>2. Subscribe to topic <code class="px-1.5 py-0.5 rounded bg-slate-900 text-emerald-300 font-mono">weloveipo-alerts</code>.</div>
           <div class="flex flex-wrap gap-2 pt-1">
-            <button type="button" onclick="navigator.clipboard?.writeText('iloveipo-alerts').then(() => showToast('Topic iloveipo-alerts copied!'))" class="px-2.5 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-800 font-bold cursor-pointer">Copy Topic</button>
-            <a href="https://ntfy.sh/iloveipo-alerts" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-bold">Open in ntfy ↗</a>
+            <button type="button" onclick="navigator.clipboard?.writeText('weloveipo-alerts').then(() => showToast('Topic weloveipo-alerts copied!'))" class="px-2.5 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-800 font-bold cursor-pointer">Copy Topic</button>
+            <a href="https://ntfy.sh/weloveipo-alerts" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-bold">Open in ntfy ↗</a>
           </div>
         </div>
         <div class="space-y-1.5">${toggles}</div>
@@ -2014,7 +2014,7 @@
 
       ctx.fillStyle = '#10b981';
       ctx.font = 'bold 28px sans-serif';
-      ctx.fillText('ILOVEIPO · DECISION CARD', 96, 128);
+      ctx.fillText('WELOVEIPO · DECISION CARD', 96, 128);
       ctx.fillStyle = '#94a3b8';
       ctx.font = '24px sans-serif';
       ctx.fillText(`${ipo.is_sme ? 'SME' : 'MAINBOARD'} · ${dashboardData?.last_updated_ist || ''}`, 96, 168);
