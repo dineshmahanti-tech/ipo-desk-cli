@@ -1,6 +1,11 @@
 <script lang="ts">
   import { MessageSquare, Send, Sparkles, X } from 'lucide-svelte';
   import { getRefreshWorkerUrl } from '../config';
+  import { LEARN_ITEMS } from '../../data/ipoLearnData';
+  import { t, type LangCode } from '../i18n';
+  import type { IpoEntry } from '../types';
+
+  let { ipos = [], lang = 'en' }: { ipos?: IpoEntry[]; lang?: LangCode } = $props();
 
   let open = $state(false);
   let question = $state('');
@@ -15,6 +20,45 @@
     'Compare QIB vs GMP demand today.'
   ];
 
+  function localFallbackAnswer(q: string): string {
+    const ql = q.toLowerCase();
+    const active = ipos.filter((i) => ['open', 'closing_today'].includes(i.lifecycle_stage || ''));
+    const pool = active.length > 0 ? active : ipos;
+
+    if (ql.includes('ev') || ql.includes('best') || ql.includes('top')) {
+      const sorted = [...pool].sort((a, b) => Number(b.ev_per_pan || 0) - Number(a.ev_per_pan || 0));
+      const top = sorted[0];
+      if (top) {
+        return `Top EV/PAN in the current snapshot: ${top.name} (EV ₹${Number(top.ev_per_pan || 0).toLocaleString('en-IN')}, QIB ${top.sub_qib ?? 0}x, GMP ${top.gmp_text || 'N/A'}, verdict: ${top.verdict}). Educational only — not SEBI advice.`;
+      }
+    }
+
+    if (ql.includes('risk') || ql.includes('trap') || ql.includes('ofs')) {
+      const risky = pool.filter((i) => Number(i.gmp_pct || 0) >= 15 && Number(i.sub_qib || 0) < 2);
+      if (risky.length > 0) {
+        return `Watch-list hype risk (high GMP, low QIB): ${risky.map((r) => `${r.name} (GMP ${r.gmp_pct}%, QIB ${r.sub_qib ?? 0}x)`).join(', ')}. Check DRHP promoter exit/OFS & Day-3 QIB before applying.`;
+      }
+      return 'No extreme GMP-vs-QIB divergence flagged in the current snapshot. Still check Fresh vs. OFS, P/E vs. peers, and Day-3 QIB after 2:00 PM IST.';
+    }
+
+    if (ql.includes('qib') && ql.includes('gmp') && pool.length > 0) {
+      const lines = pool.slice(0, 3).map((i) => `${i.name}: QIB ${i.sub_qib ?? 0}x vs GMP ${i.gmp_text || 'N/A'}`);
+      return `Live QIB vs. GMP snapshot — ${lines.join(' | ')}. Strong QIB backing matters more than unofficial GMP hype.`;
+    }
+
+    const learnMatch = LEARN_ITEMS.find(
+      (it) =>
+        ql.includes(it.id.replace('-', ' ')) ||
+        it.title.toLowerCase().split(' ').some((w) => w.length > 2 && ql.includes(w)) ||
+        (it.aliases || []).some((a) => ql.includes(a.toLowerCase()))
+    );
+    if (learnMatch) {
+      return `${learnMatch.title}: ${learnMatch.simpleMeaning} Example: ${learnMatch.example}`;
+    }
+
+    return 'Try asking about "best EV/PAN", "active risks", "QIB vs GMP", or any IPO term (OFS, GMP, Anchor, P/E, Allotment). Educational only — not SEBI advice.';
+  }
+
   async function ask(q?: string) {
     const text = (q ?? question).trim();
     if (!text) return;
@@ -22,27 +66,33 @@
     busy = true;
     answer = '';
     try {
+      const ctrl = new AbortController();
+      const timeout = setTimeout(() => ctrl.abort(), 7000);
       const resp = await fetch(`${getRefreshWorkerUrl()}/ask`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question: text })
+        body: JSON.stringify({ question: text }),
+        signal: ctrl.signal
       });
+      clearTimeout(timeout);
       const data = (await resp.json().catch(() => ({}))) as {
         answer?: string;
-        error?: string;
         updated_ist?: string;
         provider?: string;
       };
       if (resp.ok && data.answer) {
         answer = data.answer;
         updatedIst = data.updated_ist || '';
-        answerSource = data.provider === 'deterministic' ? 'Verified snapshot summary' : 'Verified live AI answer';
+        answerSource = data.provider === 'deterministic' ? t(lang, 'ask_local_badge') : t(lang, 'ask_live_badge');
       } else {
-        answer = data.error || 'Copilot is temporarily unavailable — check the AI Analyst Memo inside any IPO card.';
-        answerSource = '';
+        answer = localFallbackAnswer(text);
+        updatedIst = '';
+        answerSource = t(lang, 'ask_local_badge');
       }
     } catch {
-      answer = 'Network error — could not reach the live copilot right now.';
+      answer = localFallbackAnswer(text);
+      updatedIst = '';
+      answerSource = t(lang, 'ask_local_badge');
     } finally {
       busy = false;
     }
@@ -62,16 +112,16 @@
 {#if open}
   <!-- svelte-ignore a11y_click_events_have_key_events -->
   <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div onclick={() => (open = false)} class="fixed inset-0 z-50 bg-slate-950/80 flex items-end sm:items-center justify-center sm:p-4">
+  <div onclick={() => (open = false)} class="fixed inset-0 z-50 bg-black/80 flex items-end sm:items-center justify-center sm:p-4">
     <div onclick={(e) => e.stopPropagation()} class="sheet-rise glass-panel rounded-t-3xl sm:rounded-3xl max-w-md w-full p-5 space-y-3 text-xs relative">
       <button type="button" onclick={() => (open = false)} aria-label="Close copilot" class="absolute top-4 right-4 cursor-pointer">
         <X class="w-4 h-4" />
       </button>
       <div class="flex items-center gap-2">
         <MessageSquare class="w-4 h-4 text-emerald-400" />
-        <h3 class="text-base font-extrabold">Ask We❤️IPO Copilot</h3>
+        <h3 class="text-base font-extrabold">{t(lang, 'ask_title')}</h3>
       </div>
-      <p class="text-[11px] text-slate-700 dark:text-slate-300">Ask in plain English, Telugu, or Hindi. Answers stay grounded in live IPO metrics (not SEBI advice).</p>
+      <p class="text-[11px] text-slate-700 dark:text-slate-300">Answers stay grounded in live IPO metrics with instant offline fallback. Educational only — not SEBI advice.</p>
 
       <div class="flex flex-wrap gap-1.5">
         {#each PRESETS as p (p)}
@@ -91,7 +141,7 @@
       >
         <input
           bind:value={question}
-          placeholder="Ask about EV, GMP, QIB, or risks..."
+          placeholder={t(lang, 'ask_placeholder')}
           aria-label="Ask a question about live IPOs"
           class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-100 dark:bg-black/30 border border-slate-300 dark:border-white/15 outline-none focus:border-emerald-400 text-xs"
         />

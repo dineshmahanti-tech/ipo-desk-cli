@@ -3,6 +3,7 @@
   import { Activity, BookOpen, Calculator, Calendar, Copy, ExternalLink, Flame, Gamepad2, Info, X } from 'lucide-svelte';
   import { formatAgeIst, isEveningAllotmentIst, loadDeskBundle, validateSchemaVersion } from './lib/api';
   import { NTFY_TOPIC, NTFY_URL, getRefreshWorkerUrl } from './lib/config';
+  import { loadSavedLang, saveLang, t, type LangCode } from './lib/i18n';
   import type { AnalyticsPayload, DashboardPayload, HealthPayload, HistorySnapshot, IpoEntry, MetaPayload, TrackRecordEntry } from './lib/types';
   import { REGISTRARS } from './lib/types';
   import HeaderBar from './lib/components/HeaderBar.svelte';
@@ -12,6 +13,7 @@
   import VelocityChart from './lib/components/VelocityChart.svelte';
   import PortfolioPlanner from './lib/components/PortfolioPlanner.svelte';
   import AskCopilot from './lib/components/AskCopilot.svelte';
+  import CommandPalette from './lib/components/CommandPalette.svelte';
 
   type Tab = 'live' | 'upcoming' | 'allot' | 'track' | 'compare' | 'apps';
 
@@ -25,6 +27,8 @@
   };
 
   let dark = $state(true);
+  let lang = $state<LangCode>(loadSavedLang());
+  let paletteOpen = $state(false);
   let loading = $state(true);
   let errorMsg = $state('');
   let tab = $state<Tab>('live');
@@ -57,10 +61,30 @@
   let LearnPageComp = $state<typeof import('./lib/components/LearnPage.svelte').default | null>(null);
   let ToolsPageComp = $state<typeof import('./lib/components/ToolsPage.svelte').default | null>(null);
 
+  function withViewTransition(fn: () => void) {
+    const doc = document as Document & { startViewTransition?: (cb: () => void) => void };
+    if (typeof doc.startViewTransition === 'function' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      try {
+        doc.startViewTransition(fn);
+        return;
+      } catch {
+        // Fallback to direct state swap.
+      }
+    }
+    fn();
+  }
+
+  function changeLang(next: LangCode) {
+    lang = next;
+    saveLang(next);
+  }
+
   async function openPlay() {
-    showLearn = false;
-    showTools = false;
-    showPlay = true;
+    withViewTransition(() => {
+      showLearn = false;
+      showTools = false;
+      showPlay = true;
+    });
     if (typeof window !== 'undefined' && window.location.pathname !== '/play') {
       window.history.pushState({}, '', '/play');
     }
@@ -71,16 +95,18 @@
   }
 
   function closePlay() {
-    showPlay = false;
+    withViewTransition(() => { showPlay = false; });
     if (typeof window !== 'undefined' && window.location.pathname === '/play') {
       window.history.pushState({}, '', '/');
     }
   }
 
   async function openLearn(hash = '') {
-    showPlay = false;
-    showTools = false;
-    showLearn = true;
+    withViewTransition(() => {
+      showPlay = false;
+      showTools = false;
+      showLearn = true;
+    });
     const targetUrl = hash ? `/learn#${hash}` : '/learn';
     if (typeof window !== 'undefined') {
       window.history.pushState({}, '', targetUrl);
@@ -92,16 +118,18 @@
   }
 
   function closeLearn() {
-    showLearn = false;
+    withViewTransition(() => { showLearn = false; });
     if (typeof window !== 'undefined' && window.location.pathname === '/learn') {
       window.history.pushState({}, '', '/');
     }
   }
 
   async function openTools() {
-    showPlay = false;
-    showLearn = false;
-    showTools = true;
+    withViewTransition(() => {
+      showPlay = false;
+      showLearn = false;
+      showTools = true;
+    });
     if (typeof window !== 'undefined' && window.location.pathname !== '/tools') {
       window.history.pushState({}, '', '/tools');
     }
@@ -112,7 +140,7 @@
   }
 
   function closeTools() {
-    showTools = false;
+    withViewTransition(() => { showTools = false; });
     if (typeof window !== 'undefined' && window.location.pathname === '/tools') {
       window.history.pushState({}, '', '/');
     }
@@ -291,9 +319,16 @@
     };
     const onOnline = () => refresh();
     const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        paletteOpen = !paletteOpen;
+        return;
+      }
       if (e.key === 'Escape') {
         activeTip = null;
         selectedIpo = null;
+        quickCheckIpo = null;
+        paletteOpen = false;
         alertsOpen = false;
         infoModal = null;
       }
@@ -357,12 +392,15 @@
 <div class="w-full max-w-6xl mx-auto px-3 sm:px-4 py-3 sm:py-5 pb-24 lg:pb-10 min-w-0">
   <HeaderBar
     {dark}
+    {lang}
     ageLabel={ageInfo.label}
     ageLevel={ageInfo.level}
     updatedIst={data?.last_updated_ist || ''}
     degraded={Boolean(health && (health.degraded_count ?? 0) > 0)}
     onToggleTheme={toggleTheme}
     onOpenAlerts={() => (alertsOpen = true)}
+    onOpenPalette={() => (paletteOpen = true)}
+    onChangeLang={changeLang}
   />
 
   {#if refreshWarn}
@@ -419,17 +457,17 @@
   <!-- Desktop Nav -->
   <nav aria-label="Primary navigation" class="hidden lg:flex items-center gap-1.5 mb-4 text-xs font-bold">
     {#each [
-      ['live', 'Live / Closed'],
-      ['upcoming', 'Upcoming'],
-      ['allot', 'AllotHub'],
-      ['track', 'Track Record'],
-      ['compare', `Compare (${compared.length})`],
-      ['apps', 'Saved']
+      ['live', t(lang, 'nav_live')],
+      ['upcoming', t(lang, 'nav_upcoming')],
+      ['allot', t(lang, 'nav_allot')],
+      ['track', t(lang, 'nav_track')],
+      ['compare', `${t(lang, 'nav_compare')} (${compared.length})`],
+      ['apps', t(lang, 'nav_saved')]
     ] as [id, label]}
       <button
         type="button"
-        onclick={() => { closePlay(); closeLearn(); tab = id as Tab; }}
-        class="px-3.5 py-2 rounded-xl pill-ease cursor-pointer {!showPlay && !showLearn && tab === id ? 'bg-emerald-500 text-slate-950' : 'glass-panel hover:border-emerald-400/50'}"
+        onclick={() => { closePlay(); closeLearn(); closeTools(); tab = id as Tab; }}
+        class="px-3.5 py-2 rounded-xl pill-ease cursor-pointer {!showPlay && !showLearn && !showTools && tab === id ? 'bg-emerald-500 text-slate-950' : 'glass-panel hover:border-emerald-400/50'}"
       >
         {label}
       </button>
@@ -439,21 +477,21 @@
       onclick={openTools}
       class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl pill-ease cursor-pointer {showTools ? 'bg-emerald-500 text-slate-950' : 'glass-panel hover:border-emerald-400/50'}"
     >
-      <Calculator class="w-3.5 h-3.5" /> Tools
+      <Calculator class="w-3.5 h-3.5" /> {t(lang, 'nav_tools')}
     </button>
     <button
       type="button"
       onclick={() => openLearn()}
       class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl pill-ease cursor-pointer {showLearn ? 'bg-emerald-500 text-slate-950' : 'glass-panel hover:border-emerald-400/50'}"
     >
-      <BookOpen class="w-3.5 h-3.5" /> Learn
+      <BookOpen class="w-3.5 h-3.5" /> {t(lang, 'nav_learn')}
     </button>
     <button
       type="button"
       onclick={openPlay}
       class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl pill-ease cursor-pointer {showPlay ? 'bg-emerald-500 text-slate-950' : 'glass-panel hover:border-emerald-400/50'}"
     >
-      <Gamepad2 class="w-3.5 h-3.5" /> Play
+      <Gamepad2 class="w-3.5 h-3.5" /> {t(lang, 'nav_play')}
     </button>
   </nav>
 
@@ -466,7 +504,7 @@
     {/if}
   {:else if showLearn}
     {#if LearnPageComp}
-      <LearnPageComp onExit={closeLearn} onOpenPlay={openPlay} />
+      <LearnPageComp {lang} onExit={closeLearn} onOpenPlay={openPlay} />
     {:else}
       <div class="glass-panel rounded-2xl p-8 text-center text-xs text-slate-400 animate-pulse">Loading IPO Learn Hub…</div>
     {/if}
@@ -512,6 +550,7 @@
           {#each openIpos as ipo (ipo.name)}
             <IpoCard
               {ipo}
+              {lang}
               isTracked={tracked.includes(ipo.name)}
               isCompared={compared.includes(ipo.name)}
               onOpen={(x) => (selectedIpo = x)}
@@ -538,6 +577,7 @@
             {#each closedIpos as ipo (ipo.name)}
               <IpoCard
                 {ipo}
+                {lang}
                 isClosed={true}
                 isTracked={tracked.includes(ipo.name)}
                 isCompared={compared.includes(ipo.name)}
@@ -700,8 +740,20 @@
 </nav>
 
 <IpoDrawer ipo={selectedIpo} updatedIst={data?.last_updated_ist || ''} onClose={() => (selectedIpo = null)} />
-<QuickCheckModal ipo={quickCheckIpo} onClose={() => (quickCheckIpo = null)} />
-<AskCopilot />
+<QuickCheckModal ipo={quickCheckIpo} {lang} onClose={() => (quickCheckIpo = null)} />
+<AskCopilot ipos={data?.ipos || []} {lang} />
+<CommandPalette
+  open={paletteOpen}
+  {lang}
+  {dark}
+  ipos={data?.ipos || []}
+  onClose={() => (paletteOpen = false)}
+  onSelectIpo={(x) => (selectedIpo = x)}
+  onOpenPlay={openPlay}
+  onOpenLearn={openLearn}
+  onOpenTools={openTools}
+  onToggleTheme={toggleTheme}
+/>
 
 {#if alertsOpen}
   <!-- svelte-ignore a11y_click_events_have_key_events -->

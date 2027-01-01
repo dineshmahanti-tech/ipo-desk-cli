@@ -1,10 +1,10 @@
 /* WeLoveIPO PWA Service Worker (zero-cost Cloudflare Pages)
- * - Static shell/assets: cache-first with background refresh
+ * - Static shell/assets: cache-first with background refresh (supports offline /play, /learn, /tools)
  * - Live *.json feeds: strictly network-first (`cache: "no-store"`), offline stale fallback tagged with `X-WeLoveIPO-Cache: stale`
  */
-const SHELL_CACHE = 'weloveipo-shell-v1';
+const SHELL_CACHE = 'weloveipo-shell-v2';
 const DATA_CACHE = 'weloveipo-data-v1';
-const SHELL_ASSETS = ['/', '/index.html', '/manifest.webmanifest', '/theme-init.js'];
+const SHELL_ASSETS = ['/', '/index.html', '/manifest.webmanifest', '/theme-init.js', '/og-card.svg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -56,6 +56,22 @@ self.addEventListener('fetch', (event) => {
           headers.set('X-WeLoveIPO-Cache', 'stale');
           return new Response(await cached.text(), { status: 200, headers });
         })
+    );
+    return;
+  }
+
+  // SPA navigation requests: try network first, fall back to cached /index.html so /play, /learn, /tools boot offline.
+  if (url.origin === self.location.origin && req.mode === 'navigate') {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res.ok && res.type === 'basic') {
+            const copy = res.clone();
+            caches.open(SHELL_CACHE).then((c) => c.put('/index.html', copy).catch(() => {}));
+          }
+          return res;
+        })
+        .catch(async () => (await caches.match('/index.html')) || (await caches.match('/')))
     );
     return;
   }

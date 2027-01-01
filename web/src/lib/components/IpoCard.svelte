@@ -1,13 +1,17 @@
 <script lang="ts">
-  import { ArrowRight, CalendarClock, CalendarPlus, Share2, Sparkles, Star, Zap } from 'lucide-svelte';
+  import { ArrowRight, CalendarClock, CalendarPlus, ClipboardCopy, Share2, Sparkles, Star, Volume2, VolumeX, Zap } from 'lucide-svelte';
   import type { IpoEntry } from '../types';
   import { parseNum } from '../api';
+  import { speechLocale, t, type LangCode } from '../i18n';
   import { shareOrDownloadReportCard } from '../../utils/reportCardCanvas';
   import { buildXray, getAnchorLockinBadge } from '../../utils/drhpBouncer';
   import { downloadSmartIcs } from '../../utils/icsExport';
+  import { copyLlmContext } from '../../utils/llmContext';
+  import { canSpeak, speakText, stopSpeaking } from '../../utils/speech';
 
   let {
     ipo,
+    lang = 'en',
     isClosed = false,
     isTracked = false,
     isCompared = false,
@@ -18,6 +22,7 @@
     onOpenLearn
   }: {
     ipo: IpoEntry;
+    lang?: LangCode;
     isClosed?: boolean;
     isTracked?: boolean;
     isCompared?: boolean;
@@ -29,8 +34,29 @@
   } = $props();
 
   let showXray = $state(false);
+  let speaking = $state(false);
+  let llmCopied = $state(false);
   const xray = $derived(buildXray(ipo));
   const lockin = $derived(ipo.lifecycle_stage === 'listed' ? getAnchorLockinBadge(ipo.listing_date) : null);
+
+  function toggleListen(e: MouseEvent) {
+    e.stopPropagation();
+    if (speaking) {
+      stopSpeaking();
+      speaking = false;
+      return;
+    }
+    const text = `${ipo.name}. ${ipo.verdict}. Buyer signal: ${xray.buyerBadge}. Good: ${xray.good} Catch: ${xray.catchLine}`;
+    speaking = speakText(text, speechLocale(lang), () => { speaking = false; });
+  }
+
+  async function onCopyLlm(e: MouseEvent) {
+    e.stopPropagation();
+    if (await copyLlmContext(ipo)) {
+      llmCopied = true;
+      setTimeout(() => (llmCopied = false), 1800);
+    }
+  }
 
   const scoreVal = $derived(Math.max(0, Math.min(5, Number(ipo.score_num ?? parseNum(ipo.score_out_of_5)))));
   const circum = 94.25;
@@ -212,7 +238,7 @@
           class="mb-2.5 p-2.5 rounded-xl bg-slate-100 dark:bg-[#121212] border border-slate-200 dark:border-[#222222] text-[10px] space-y-1.5"
         >
           <div class="flex items-center justify-between gap-2">
-            <span class="font-black uppercase tracking-wider text-slate-600 dark:text-slate-400">30s DRHP X-Ray</span>
+            <span class="font-black uppercase tracking-wider text-slate-600 dark:text-slate-400">{t(lang, 'xray_title')}</span>
             <span class="px-1.5 py-0.5 rounded font-black border {xray.buyerTone === 'green'
               ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
               : xray.buyerTone === 'red'
@@ -221,8 +247,26 @@
               {xray.buyerBadge}
             </span>
           </div>
-          <div><strong class="text-emerald-700 dark:text-emerald-400">The Good:</strong> {xray.good}</div>
-          <div><strong class="text-rose-700 dark:text-rose-400">The Catch:</strong> {xray.catchLine}</div>
+          <div><strong class="text-emerald-700 dark:text-emerald-400">{t(lang, 'xray_good')}:</strong> {xray.good}</div>
+          <div><strong class="text-rose-700 dark:text-rose-400">{t(lang, 'xray_catch')}:</strong> {xray.catchLine}</div>
+          <div class="flex items-center gap-1.5 pt-1">
+            {#if canSpeak()}
+              <button
+                type="button"
+                onclick={toggleListen}
+                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white dark:bg-black border border-slate-300 dark:border-[#222222] font-bold cursor-pointer hover:border-emerald-400"
+              >
+                {#if speaking}<VolumeX class="w-3 h-3 text-rose-500" /> {t(lang, 'stop_audio')}{:else}<Volume2 class="w-3 h-3 text-emerald-500" /> {t(lang, 'listen')}{/if}
+              </button>
+            {/if}
+            <button
+              type="button"
+              onclick={onCopyLlm}
+              class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white dark:bg-black border border-slate-300 dark:border-[#222222] font-bold cursor-pointer hover:border-sky-400"
+            >
+              <ClipboardCopy class="w-3 h-3 text-sky-500" /> {llmCopied ? t(lang, 'copied') : t(lang, 'copy_llm')}
+            </button>
+          </div>
         </div>
       {/if}
   </div>
@@ -234,7 +278,7 @@
         onclick={(e) => { e.stopPropagation(); showXray = !showXray; }}
         class="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-[#121212] border border-slate-300 dark:border-[#222222] text-[10px] font-bold cursor-pointer hover:border-emerald-400"
       >
-        {showXray ? 'Hide X-Ray' : '30s X-Ray'}
+        {showXray ? t(lang, 'xray_hide') : t(lang, 'xray_show')}
       </button>
       {#if onQuickCheck}
         <button
@@ -242,7 +286,7 @@
           onclick={(e) => { e.stopPropagation(); onQuickCheck(ipo); }}
           class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/30 text-[10px] font-bold cursor-pointer"
         >
-          <Sparkles class="w-2.5 h-2.5" /> Quick Check
+          <Sparkles class="w-2.5 h-2.5" /> {t(lang, 'quick_check')}
         </button>
       {/if}
       <span class="hidden sm:inline-flex items-center gap-0.5 font-bold text-emerald-700 dark:text-emerald-400 text-[10px]">

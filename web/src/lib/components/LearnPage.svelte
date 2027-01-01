@@ -1,11 +1,26 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { ArrowLeft, ChevronDown, Search } from 'lucide-svelte';
+  import { ArrowLeft, ChevronDown, Search, Volume2, VolumeX } from 'lucide-svelte';
   import { LEARN_CATEGORIES, LEARN_ITEMS, type LearnCategory } from '../../data/ipoLearnData';
+  import { speechLocale, t, type LangCode } from '../i18n';
+  import { canSpeak, speakText, stopSpeaking } from '../../utils/speech';
   import LearnVisuals from './LearnVisuals.svelte';
   import PreOpenSimulator from './PreOpenSimulator.svelte';
 
-  let { onExit, onOpenPlay }: { onExit: () => void; onOpenPlay: () => void } = $props();
+  let { lang = 'en', onExit, onOpenPlay }: { lang?: LangCode; onExit: () => void; onOpenPlay: () => void } = $props();
+  let speakingId = $state<string | null>(null);
+
+  function toggleSpeak(id: string, title: string, meaning: string, example: string) {
+    if (speakingId === id) {
+      stopSpeaking();
+      speakingId = null;
+      return;
+    }
+    const ok = speakText(`${title}. ${meaning} Example: ${example}`, speechLocale(lang), () => {
+      if (speakingId === id) speakingId = null;
+    });
+    speakingId = ok ? id : null;
+  }
 
   let category = $state<LearnCategory>('All');
   let query = $state('');
@@ -161,7 +176,18 @@
         {#if openId === item.id}
           <div class="px-4 pb-4 space-y-3 border-t border-slate-200 dark:border-[#1f1f23] pt-3">
             <LearnVisuals visual={item.visual} />
-            <p class="text-xs sm:text-sm leading-relaxed">{item.simpleMeaning}</p>
+            <div class="flex items-start justify-between gap-2">
+              <p class="text-xs sm:text-sm leading-relaxed flex-1">{item.simpleMeaning}</p>
+              {#if canSpeak()}
+                <button
+                  type="button"
+                  onclick={() => toggleSpeak(item.id, item.title, item.simpleMeaning, item.example)}
+                  class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#121212] border border-slate-300 dark:border-[#222222] text-[10px] font-bold cursor-pointer hover:border-emerald-400"
+                >
+                  {#if speakingId === item.id}<VolumeX class="w-3 h-3 text-rose-500" /> {t(lang, 'stop_audio')}{:else}<Volume2 class="w-3 h-3 text-emerald-500" /> {t(lang, 'listen')}{/if}
+                </button>
+              {/if}
+            </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
               <div class="rounded-xl p-2.5 bg-emerald-500/10 border border-emerald-500/25">
