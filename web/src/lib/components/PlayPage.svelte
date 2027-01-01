@@ -13,7 +13,7 @@
   import { IpoRunnerEngine, type HudSnapshot, type RunSummary } from '../../game/ipoRunnerEngine';
   import { runnerAudio } from '../../game/ipoRunnerAudio';
 
-  let { onExit }: { onExit: () => void } = $props();
+  let { onExit, onOpenLearn }: { onExit: () => void; onOpenLearn?: (hash?: string) => void } = $props();
 
   let canvasEl: HTMLCanvasElement | undefined = $state();
   let engine: IpoRunnerEngine | null = null;
@@ -413,9 +413,18 @@
               {/each}
             </div>
             {#if selectedTermId && ALL_DEFS[selectedTermId]}
-              <p class="text-[11px] text-emerald-300 bg-[#0b0b0b] border border-[#222222] rounded-xl p-2.5">
-                <strong>{ALL_DEFS[selectedTermId].label}:</strong> {ALL_DEFS[selectedTermId].lesson}
-              </p>
+              <div class="text-[11px] text-emerald-300 bg-[#0b0b0b] border border-[#222222] rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2">
+                <span><strong>{ALL_DEFS[selectedTermId].label}:</strong> {ALL_DEFS[selectedTermId].lesson}</span>
+                {#if onOpenLearn}
+                  <button
+                    type="button"
+                    onclick={() => onOpenLearn(selectedTermId || '')}
+                    class="text-[10px] font-black text-emerald-400 underline cursor-pointer shrink-0"
+                  >
+                    Visual Guide →
+                  </button>
+                {/if}
+              </div>
             {/if}
           </div>
         {/if}

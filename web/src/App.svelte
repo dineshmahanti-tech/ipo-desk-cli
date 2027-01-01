@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { Activity, BarChart3, Bookmark, Calendar, Copy, ExternalLink, Flame, Gamepad2, Info, X } from 'lucide-svelte';
+  import { Activity, BarChart3, BookOpen, Calendar, Copy, ExternalLink, Flame, Gamepad2, Info, X } from 'lucide-svelte';
   import { formatAgeIst, isEveningAllotmentIst, loadDeskBundle, validateSchemaVersion } from './lib/api';
   import { NTFY_TOPIC, NTFY_URL, getRefreshWorkerUrl } from './lib/config';
   import type { AnalyticsPayload, DashboardPayload, HealthPayload, HistorySnapshot, IpoEntry, MetaPayload } from './lib/types';
@@ -48,9 +48,12 @@
   let alertsOpen = $state(false);
   let infoModal = $state<'methodology' | 'privacy' | null>(null);
   let showPlay = $state(typeof window !== 'undefined' && window.location.pathname === '/play');
+  let showLearn = $state(typeof window !== 'undefined' && window.location.pathname === '/learn');
   let PlayPageComp = $state<typeof import('./lib/components/PlayPage.svelte').default | null>(null);
+  let LearnPageComp = $state<typeof import('./lib/components/LearnPage.svelte').default | null>(null);
 
   async function openPlay() {
+    showLearn = false;
     showPlay = true;
     if (typeof window !== 'undefined' && window.location.pathname !== '/play') {
       window.history.pushState({}, '', '/play');
@@ -64,6 +67,26 @@
   function closePlay() {
     showPlay = false;
     if (typeof window !== 'undefined' && window.location.pathname === '/play') {
+      window.history.pushState({}, '', '/');
+    }
+  }
+
+  async function openLearn(hash = '') {
+    showPlay = false;
+    showLearn = true;
+    const targetUrl = hash ? `/learn#${hash}` : '/learn';
+    if (typeof window !== 'undefined') {
+      window.history.pushState({}, '', targetUrl);
+    }
+    if (!LearnPageComp) {
+      const mod = await import('./lib/components/LearnPage.svelte');
+      LearnPageComp = mod.default;
+    }
+  }
+
+  function closeLearn() {
+    showLearn = false;
+    if (typeof window !== 'undefined' && window.location.pathname === '/learn') {
       window.history.pushState({}, '', '/');
     }
   }
@@ -256,11 +279,19 @@
     if (showPlay && !PlayPageComp) {
       import('./lib/components/PlayPage.svelte').then((m) => (PlayPageComp = m.default));
     }
+    if (showLearn && !LearnPageComp) {
+      import('./lib/components/LearnPage.svelte').then((m) => (LearnPageComp = m.default));
+    }
     const onPopState = () => {
       const isPlay = window.location.pathname === '/play';
+      const isLearn = window.location.pathname === '/learn';
       showPlay = isPlay;
+      showLearn = isLearn;
       if (isPlay && !PlayPageComp) {
         import('./lib/components/PlayPage.svelte').then((m) => (PlayPageComp = m.default));
+      }
+      if (isLearn && !LearnPageComp) {
+        import('./lib/components/LearnPage.svelte').then((m) => (LearnPageComp = m.default));
       }
     };
     window.addEventListener('popstate', onPopState);
@@ -361,12 +392,19 @@
     ] as [id, label]}
       <button
         type="button"
-        onclick={() => { closePlay(); tab = id as Tab; }}
-        class="px-3.5 py-2 rounded-xl pill-ease cursor-pointer {!showPlay && tab === id ? 'bg-emerald-500 text-slate-950' : 'glass-panel hover:border-emerald-400/50'}"
+        onclick={() => { closePlay(); closeLearn(); tab = id as Tab; }}
+        class="px-3.5 py-2 rounded-xl pill-ease cursor-pointer {!showPlay && !showLearn && tab === id ? 'bg-emerald-500 text-slate-950' : 'glass-panel hover:border-emerald-400/50'}"
       >
         {label}
       </button>
     {/each}
+    <button
+      type="button"
+      onclick={() => openLearn()}
+      class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl pill-ease cursor-pointer {showLearn ? 'bg-emerald-500 text-slate-950' : 'glass-panel hover:border-emerald-400/50'}"
+    >
+      <BookOpen class="w-3.5 h-3.5" /> Learn
+    </button>
     <button
       type="button"
       onclick={openPlay}
@@ -379,9 +417,15 @@
   <main id="main-content">
   {#if showPlay}
     {#if PlayPageComp}
-      <PlayPageComp onExit={closePlay} />
+      <PlayPageComp onExit={closePlay} onOpenLearn={openLearn} />
     {:else}
       <div class="glass-panel rounded-2xl p-8 text-center text-xs text-slate-400 animate-pulse">Loading IPO Runner…</div>
+    {/if}
+  {:else if showLearn}
+    {#if LearnPageComp}
+      <LearnPageComp onExit={closeLearn} onOpenPlay={openPlay} />
+    {:else}
+      <div class="glass-panel rounded-2xl p-8 text-center text-xs text-slate-400 animate-pulse">Loading IPO Learn Hub…</div>
     {/if}
   {:else if loading && !data}
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -594,11 +638,11 @@
 
 <!-- Mobile Bottom Navigation -->
 <nav aria-label="Mobile navigation" class="lg:hidden fixed bottom-0 inset-x-0 z-30 glass-panel chrome-blur border-t border-slate-200 dark:border-white/[0.08] flex items-center justify-around py-2 text-[10px] font-bold">
-  <button type="button" onclick={() => { closePlay(); tab = 'live'; }} class="flex flex-col items-center gap-0.5 {!showPlay && tab === 'live' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-400'}"><Flame class="w-4 h-4" />Live</button>
-  <button type="button" onclick={() => { closePlay(); tab = 'upcoming'; }} class="flex flex-col items-center gap-0.5 {!showPlay && tab === 'upcoming' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-400'}"><Calendar class="w-4 h-4" />Soon</button>
-  <button type="button" onclick={() => { closePlay(); tab = 'allot'; }} class="flex flex-col items-center gap-0.5 {!showPlay && tab === 'allot' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-400'}"><Activity class="w-4 h-4" />Allot</button>
-  <button type="button" onclick={() => { closePlay(); tab = 'track'; }} class="flex flex-col items-center gap-0.5 {!showPlay && tab === 'track' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-400'}"><BarChart3 class="w-4 h-4" />Proof</button>
-  <button type="button" onclick={() => { closePlay(); tab = 'apps'; }} class="flex flex-col items-center gap-0.5 {!showPlay && tab === 'apps' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-400'}"><Bookmark class="w-4 h-4" />Saved</button>
+  <button type="button" onclick={() => { closePlay(); closeLearn(); tab = 'live'; }} class="flex flex-col items-center gap-0.5 {!showPlay && !showLearn && tab === 'live' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-400'}"><Flame class="w-4 h-4" />Live</button>
+  <button type="button" onclick={() => { closePlay(); closeLearn(); tab = 'upcoming'; }} class="flex flex-col items-center gap-0.5 {!showPlay && !showLearn && tab === 'upcoming' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-400'}"><Calendar class="w-4 h-4" />Soon</button>
+  <button type="button" onclick={() => { closePlay(); closeLearn(); tab = 'allot'; }} class="flex flex-col items-center gap-0.5 {!showPlay && !showLearn && tab === 'allot' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-400'}"><Activity class="w-4 h-4" />Allot</button>
+  <button type="button" onclick={() => { closePlay(); closeLearn(); tab = 'track'; }} class="flex flex-col items-center gap-0.5 {!showPlay && !showLearn && tab === 'track' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-400'}"><BarChart3 class="w-4 h-4" />Proof</button>
+  <button type="button" onclick={() => openLearn()} class="flex flex-col items-center gap-0.5 {showLearn ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-400'}"><BookOpen class="w-4 h-4" />Learn</button>
   <button type="button" onclick={openPlay} class="flex flex-col items-center gap-0.5 {showPlay ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-400'}"><Gamepad2 class="w-4 h-4" />Play</button>
 </nav>
 
