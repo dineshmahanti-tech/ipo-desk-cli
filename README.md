@@ -1,6 +1,6 @@
 # I❤️IPO (`ipo-desk-cli`)
 
-**Bid smarter. Skip the hype.**
+**Choose smarter. Invest better.**
 
 [![Live App](https://img.shields.io/badge/ILoveIPO-Live%20on%20Cloudflare%20Pages-10b981?style=flat-square&logo=cloudflarepages&logoColor=white)](https://iloveipo.pages.dev)
 [![CI Tests](https://img.shields.io/github/actions/workflow/status/dineshmahanti-tech/ipo-desk-cli/ci.yml?branch=main&label=CI%20Tests&style=flat-square&logo=githubactions&logoColor=white)](https://github.com/dineshmahanti-tech/ipo-desk-cli/actions/workflows/ci.yml)

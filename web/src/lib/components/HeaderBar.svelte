@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Bell, Moon, Sun } from 'lucide-svelte';
+  import { APP_TAGLINE } from '../config';
 
   let {
     dark,
@@ -33,30 +34,38 @@
 
 <header class="sticky top-2 z-30 glass-panel chrome-blur rounded-2xl px-3.5 py-2.5 sm:px-4 sm:py-3 mb-4">
   <div class="flex items-center justify-between gap-2.5 min-w-0">
-    <div class="flex items-center gap-2.5 min-w-0">
-      <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-slate-950 font-black text-sm shrink-0 shadow-sm">
-        ₹
-      </div>
+    <div class="flex items-center gap-2 min-w-0">
       <div class="min-w-0">
         <div class="flex items-center gap-1.5 sm:gap-2">
-          <h1 class="inline-flex items-center gap-1 text-base sm:text-lg font-extrabold tracking-tight whitespace-nowrap">
-            <span>I</span>
+          <h1 aria-label="I love IPO" class="inline-flex items-center gap-1 text-lg sm:text-xl font-extrabold tracking-tight whitespace-nowrap">
+            <span aria-hidden="true">I</span>
             <svg
-              class="w-4 h-4 sm:w-[18px] sm:h-[18px] text-rose-500 shrink-0"
+              class="w-[22px] h-[22px] sm:w-6 sm:h-6 shrink-0"
               viewBox="0 0 24 24"
-              fill="currentColor"
               aria-hidden="true"
             >
-              <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+              <path
+                class="heart-pulse-rg"
+                d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
+              />
+              <text
+                x="12"
+                y="14.4"
+                text-anchor="middle"
+                font-size="10.5"
+                font-weight="900"
+                font-family="system-ui, -apple-system, sans-serif"
+                fill="#000000"
+              >₹</text>
             </svg>
-            <span>IPO</span>
+            <span aria-hidden="true">IPO</span>
           </h1>
           <span class="w-2 h-2 rounded-full shrink-0 {dotClass}" aria-label="Live feed status"></span>
           <button type="button" onclick={onOpenHealth} class="md:hidden tabular-mono text-[10px] font-bold {pillColor} cursor-pointer truncate">
             {ageLabel}
           </button>
         </div>
-        <p class="text-[10px] text-slate-600 dark:text-slate-300 truncate">Bid smarter. Skip the hype.</p>
+        <p class="text-[10px] text-slate-600 dark:text-slate-300 truncate">{APP_TAGLINE}</p>
       </div>
     </div>
 

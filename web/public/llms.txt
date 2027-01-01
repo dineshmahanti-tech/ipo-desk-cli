@@ -1,6 +1,6 @@
 # ILoveIPO
 
-> Bid smarter. Skip the hype. — Live Indian Mainboard & SME IPO research dashboard (IST).
+> Choose smarter. Invest better. — Live Indian Mainboard & SME IPO research dashboard (IST).
 
 - App: https://iloveipo.pages.dev/
 - Full reference: https://iloveipo.pages.dev/llms-full.txt

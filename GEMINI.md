@@ -3,7 +3,7 @@
 > Mirror of `AGENTS.md` for Gemini-based agents. Keep both files in sync.
 
 ## Mission
-End-to-end Indian **Mainboard & SME IPO** analysis (`I❤️IPO` — **Bid smarter. Skip the hype.**), dynamic Apply/Wait/Skip scoring, allotment/refund tracking, and listing-day exit desk.
+End-to-end Indian **Mainboard & SME IPO** analysis (`I❤️IPO` — **Choose smarter. Invest better.**), dynamic Apply/Wait/Skip scoring, allotment/refund tracking, and listing-day exit desk.
 - **Live Svelte 5 App (Cloudflare Pages):** `https://iloveipo.pages.dev` (built from `web/` → `web/dist/`)
 - **Data Feed & Legacy Mirror (GitHub Pages):** `https://dineshmahanti-tech.github.io/ipo-desk-cli/` (`docs/`)
 

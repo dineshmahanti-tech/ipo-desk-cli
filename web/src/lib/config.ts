@@ -1,7 +1,7 @@
 /** Centralized frontend configuration for ILoveIPO (zero scattered URLs or topics). */
 
 export const APP_NAME = 'ILoveIPO';
-export const APP_TAGLINE = 'Bid smarter. Skip the hype.';
+export const APP_TAGLINE = 'Choose smarter. Invest better.';
 
 export const RAW_GITHUB_BASE =
   'https://raw.githubusercontent.com/dineshmahanti-tech/ipo-desk-cli/main/docs';

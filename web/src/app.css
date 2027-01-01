@@ -103,3 +103,18 @@ html.dark {
 .pill-ease:active {
   transform: scale(0.97);
 }
+
+@keyframes heartColorShift {
+  0%, 100% { fill: #f43f5e; }
+  50% { fill: #10b981; }
+}
+.heart-pulse-rg {
+  fill: #f43f5e;
+  animation: heartColorShift 3.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .heart-pulse-rg {
+    animation: none;
+    fill: #f43f5e;
+  }
+}
