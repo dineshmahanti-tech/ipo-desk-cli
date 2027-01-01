@@ -1,12 +1,13 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte';
-  import { ArrowLeft, ArrowRight, ArrowUp, Pause, Play, RotateCcw, Share2, Shield } from 'lucide-svelte';
+  import { ArrowLeft, ArrowRight, ArrowUp, Pause, Play, RotateCcw, Settings2, Share2, Shield } from 'lucide-svelte';
   import {
     ALL_DEFS,
-    MAX_TRUST,
+    MODE_CONFIGS,
     STARTING_CAPITAL,
     loadRunnerStats,
     saveRunnerStats,
+    type DifficultyMode,
     type RunnerStats
   } from '../../game/ipoRunnerConfig';
   import { IpoRunnerEngine, type HudSnapshot, type RunSummary } from '../../game/ipoRunnerEngine';
@@ -16,6 +17,7 @@
   let canvasEl: HTMLCanvasElement | undefined = $state();
   let engine: IpoRunnerEngine | null = null;
   let started = $state(false);
+  let selectedMode = $state<DifficultyMode>('intermediate');
   let summary = $state<RunSummary | null>(null);
   let stats = $state<RunnerStats>(loadRunnerStats());
   let selectedTermId = $state<string | null>(null);
@@ -24,10 +26,13 @@
   let touchStartY = 0;
 
   let hud = $state<HudSnapshot>({
+    mode: 'intermediate',
     capital: STARTING_CAPITAL,
     peakCapital: STARTING_CAPITAL,
-    trust: MAX_TRUST,
+    trust: 3,
+    maxTrust: 3,
     streak: 0,
+    streakMult: 1,
     phase: 'BULL',
     milestone: 1,
     distance: 0,
@@ -39,6 +44,7 @@
     activeGate: null
   });
 
+  const MODES: DifficultyMode[] = ['beginner', 'intermediate', 'pro'];
   const phaseCls = $derived(
     hud.phase === 'BEAR'
       ? 'bg-rose-500/20 text-rose-400 border-rose-500/40'
@@ -49,21 +55,37 @@
           : 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40'
   );
 
-  function startRun() {
+  function startRun(mode: DifficultyMode = selectedMode) {
+    selectedMode = mode;
     summary = null;
     selectedTermId = null;
     started = true;
-    engine?.start();
+    engine?.start(mode);
+  }
+
+  function switchMode() {
+    summary = null;
+    started = false;
+    engine?.stop();
+  }
+
+  function toggleControls() {
+    const next = { ...stats, showControls: !stats.showControls };
+    stats = next;
+    saveRunnerStats(next);
   }
 
   function handleEnd(s: RunSummary) {
     summary = s;
-    const mergedGlossary = Array.from(new Set([...stats.unlockedGlossaryIds, ...s.encounteredIds]));
+    const prevBest = stats.bestByMode[s.mode] || 0;
     const next: RunnerStats = {
-      bestCapital: Math.max(stats.bestCapital, s.peakCapital),
-      bestRank: s.peakCapital >= stats.bestCapital ? s.rank : stats.bestRank,
-      highestMilestone: Math.max(stats.highestMilestone, s.highestMilestone),
-      unlockedGlossaryIds: mergedGlossary
+      bestByMode: { ...stats.bestByMode, [s.mode]: Math.max(prevBest, s.peakCapital) },
+      bestRankByMode: {
+        ...stats.bestRankByMode,
+        [s.mode]: s.peakCapital >= prevBest ? s.rank : stats.bestRankByMode[s.mode]
+      },
+      unlockedGlossaryIds: Array.from(new Set([...stats.unlockedGlossaryIds, ...s.encounteredIds])),
+      showControls: stats.showControls
     };
     stats = next;
     saveRunnerStats(next);
@@ -71,7 +93,8 @@
 
   function shareScore() {
     if (!summary) return;
-    const text = `I reached ₹${summary.peakCapital.toLocaleString('en-IN')} (${summary.rank}) on WeLoveIPO's IPO Runner without falling for Hype traps! Try it: https://weloveipo.pages.dev/play`;
+    const modeName = MODE_CONFIGS[summary.mode].name;
+    const text = `I reached ₹${summary.peakCapital.toLocaleString('en-IN')} (${summary.rank} · ${modeName}) on WeLoveIPO's IPO Runner without falling for Hype traps! Try it: https://weloveipo.pages.dev/play`;
     navigator.clipboard?.writeText(text).then(() => {
       copied = true;
       setTimeout(() => (copied = false), 1800);
@@ -86,9 +109,9 @@
   function onTouchEnd(e: TouchEvent) {
     const dx = e.changedTouches[0].clientX - touchStartX;
     const dy = e.changedTouches[0].clientY - touchStartY;
-    if (Math.abs(dy) > 36 && dy < 0 && Math.abs(dy) > Math.abs(dx)) {
+    if (Math.abs(dy) > 32 && dy < 0 && Math.abs(dy) > Math.abs(dx)) {
       engine?.jump();
-    } else if (Math.abs(dx) > 32) {
+    } else if (Math.abs(dx) > 26) {
       if (dx < 0) engine?.moveLeft();
       else engine?.moveRight();
     }
@@ -101,10 +124,10 @@
     } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
       e.preventDefault();
       engine?.moveRight();
-    } else if (e.key === 'ArrowUp' || e.key === ' ') {
+    } else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W' || e.key === ' ') {
       e.preventDefault();
       engine?.jump();
-    } else if (e.key === 'p' || e.key === 'P') {
+    } else if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
       engine?.togglePause();
     }
   }
@@ -133,37 +156,48 @@
 
 <div class="w-full max-w-md mx-auto bg-black text-slate-100 rounded-3xl border border-[#222222] overflow-hidden shadow-2xl">
   <!-- Single-row mobile-first HUD -->
-  <div class="flex items-center justify-between gap-2 px-3 py-2.5 bg-[#0b0b0b] border-b border-[#222222] text-xs">
+  <div class="flex items-center justify-between gap-1.5 px-3 py-2.5 bg-[#0b0b0b] border-b border-[#222222] text-xs">
     <button type="button" onclick={onExit} class="px-2 py-1 rounded-lg border border-[#222222] hover:border-emerald-500 text-[11px] font-bold cursor-pointer">
       ← Desk
     </button>
     <div class="tabular-mono font-black text-emerald-400">₹{hud.capital.toLocaleString('en-IN')}</div>
     <div class="flex items-center gap-0.5" aria-label="Company trust shields">
-      {#each [0, 1, 2] as idx (idx)}
+      {#each Array.from({ length: hud.maxTrust }, (_, i) => i) as idx (idx)}
         <Shield class="w-3.5 h-3.5 {idx < hud.trust ? 'fill-emerald-400 text-emerald-400' : 'text-slate-700'}" />
       {/each}
     </div>
-    {#if hud.streak >= 2}
-      <span class="tabular-mono text-[10px] font-black text-amber-400">x{hud.streak}</span>
+    {#if hud.streakMult > 1}
+      <span class="tabular-mono text-[10px] font-black text-amber-400">x{hud.streakMult}</span>
     {/if}
     <span class="px-1.5 py-0.5 rounded text-[9px] font-black border {phaseCls}">{hud.phase}</span>
-    {#if started && !summary}
-      <button type="button" onclick={() => engine?.togglePause()} aria-label="Pause or resume" class="p-1 rounded-lg border border-[#222222] cursor-pointer">
-        {#if hud.paused}
-          <Play class="w-3.5 h-3.5" />
-        {:else}
-          <Pause class="w-3.5 h-3.5" />
-        {/if}
+    <div class="flex items-center gap-1">
+      <button type="button" onclick={toggleControls} aria-label="Toggle thumb controls" title="Toggle thumb buttons" class="p-1 rounded-lg border border-[#222222] cursor-pointer text-slate-400 hover:text-slate-100">
+        <Settings2 class="w-3.5 h-3.5" />
       </button>
-    {/if}
+      {#if started && !summary}
+        <button type="button" onclick={() => engine?.togglePause()} aria-label="Pause or resume" class="p-1 rounded-lg border border-[#222222] cursor-pointer">
+          {#if hud.paused}
+            <Play class="w-3.5 h-3.5" />
+          {:else}
+            <Pause class="w-3.5 h-3.5" />
+          {/if}
+        </button>
+      {/if}
+    </div>
   </div>
 
-  <!-- Power-up & micro-toast strip -->
-  <div role="application" aria-label="IPO Runner game canvas" class="relative w-full h-[460px] sm:h-[520px] bg-black select-none touch-none" ontouchstart={onTouchStart} ontouchend={onTouchEnd}>
+  <!-- Game canvas & overlays -->
+  <div
+    role="application"
+    aria-label="IPO Runner game canvas"
+    class="relative w-full h-[470px] sm:h-[530px] bg-black select-none touch-none"
+    ontouchstart={onTouchStart}
+    ontouchend={onTouchEnd}
+  >
     <canvas bind:this={canvasEl} class="w-full h-full block"></canvas>
 
     {#if hud.toast && started && !summary}
-      <div class="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-black/80 border border-[#222222] text-[10px] font-black tracking-wider text-emerald-300">
+      <div class="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-black/85 border border-[#222222] text-[10px] font-black tracking-wider text-emerald-300">
         {hud.toast}
       </div>
     {/if}
@@ -176,29 +210,71 @@
       </div>
     {/if}
 
-    <!-- Start overlay -->
+    <!-- 3-Mode Selector Start Screen -->
     {#if !started && !summary}
-      <div class="absolute inset-0 bg-black/85 flex flex-col items-center justify-center p-6 text-center space-y-4">
-        <div class="text-[10px] font-black uppercase tracking-widest text-emerald-400">WeLoveIPO Awareness Game</div>
-        <h2 class="text-3xl font-black tracking-tight">IPO Runner</h2>
-        <p class="text-xs text-slate-300 max-w-xs leading-relaxed">
-          Start with <strong>₹15,000</strong> (1 retail lot). Collect smart-money &amp; trust signals, dodge hype-only GMP traps, and learn how compounding works.
-        </p>
-        {#if stats.bestCapital > 0}
-          <div class="text-[11px] text-amber-300 font-bold tabular-mono">
-            Best: ₹{stats.bestCapital.toLocaleString('en-IN')} · {stats.bestRank} · {stats.unlockedGlossaryIds.length} terms unlocked
-          </div>
-        {/if}
-        <button type="button" onclick={startRun} class="px-6 py-3 rounded-2xl bg-emerald-500 text-slate-950 font-black text-sm cursor-pointer hover:bg-emerald-400 transition">
-          Start Run
+      <div class="absolute inset-0 bg-black/90 flex flex-col items-center justify-center p-4 text-center space-y-3.5 overflow-y-auto">
+        <div>
+          <div class="text-[10px] font-black uppercase tracking-widest text-emerald-400">WeLoveIPO Arcade</div>
+          <h2 class="text-2xl font-black tracking-tight mt-0.5">IPO Runner</h2>
+          <p class="text-[11px] text-slate-400 mt-1">Start with ₹15,000 (1 lot). Master QIB, DRHP, OFS &amp; Listing Day.</p>
+        </div>
+
+        <div class="grid grid-cols-1 gap-2 w-full">
+          {#each MODES as m (m)}
+            <button
+              type="button"
+              onclick={() => (selectedMode = m)}
+              class="w-full text-left rounded-2xl p-3 border transition cursor-pointer {selectedMode === m
+                ? 'bg-[#121212] border-emerald-400'
+                : 'bg-[#0b0b0b] border-[#222222] hover:border-slate-500'}"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-black tracking-wide" style="color:{MODE_CONFIGS[m].accent}">{MODE_CONFIGS[m].name} · {MODE_CONFIGS[m].subtitle}</span>
+                <span class="tabular-mono text-[10px] text-slate-400">{MODE_CONFIGS[m].trustShields} Shields · up to {MODE_CONFIGS[m].maxStreakMult}x</span>
+              </div>
+              <div class="flex items-center justify-between gap-2 mt-1 text-[10px] text-slate-400">
+                <span>
+                  {m === 'beginner'
+                    ? '2-word hints + 30s trap radar'
+                    : m === 'intermediate'
+                      ? 'Balanced Bull/Chop/Bear phases'
+                      : 'No hints + Fakeout GMP traps'}
+                </span>
+                {#if stats.bestByMode[m] > 0}
+                  <span class="tabular-mono text-amber-300 font-bold">Best ₹{stats.bestByMode[m].toLocaleString('en-IN')}</span>
+                {/if}
+              </div>
+            </button>
+          {/each}
+        </div>
+
+        <button
+          type="button"
+          onclick={() => startRun(selectedMode)}
+          class="w-full py-3 rounded-2xl bg-emerald-500 text-slate-950 font-black text-sm cursor-pointer hover:bg-emerald-400 transition"
+        >
+          PLAY {MODE_CONFIGS[selectedMode].name}
         </button>
-        <p class="text-[10px] text-slate-400">Swipe / Arrow keys · Swipe Up / Space to Skip traps</p>
+        <p class="text-[10px] text-slate-500">Swipe / Arrow keys · Swipe Up / Space to Skip traps</p>
+      </div>
+    {/if}
+
+    <!-- Pause Overlay -->
+    {#if hud.paused && started && !summary}
+      <div class="absolute inset-0 bg-black/80 flex flex-col items-center justify-center gap-3 p-6 text-center">
+        <h3 class="text-xl font-black">Paused</h3>
+        <button type="button" onclick={() => engine?.togglePause()} class="px-6 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs cursor-pointer">
+          Resume
+        </button>
+        <button type="button" onclick={switchMode} class="px-6 py-2 rounded-xl bg-[#121212] border border-[#222222] text-xs font-bold cursor-pointer">
+          Switch Mode
+        </button>
       </div>
     {/if}
 
     <!-- Milestone 2-lane decision gate -->
     {#if hud.activeGate && !summary}
-      <div class="absolute inset-0 bg-black/80 flex flex-col items-center justify-center p-5 text-center space-y-4">
+      <div class="absolute inset-0 bg-black/85 flex flex-col items-center justify-center p-5 text-center space-y-4">
         <div class="text-[10px] font-black uppercase tracking-wider text-amber-400">Milestone {hud.activeGate.id}</div>
         <h3 class="text-xl font-black">{hud.activeGate.title}</h3>
         <div class="grid grid-cols-2 gap-3 w-full">
@@ -225,22 +301,32 @@
     <!-- Reality Check end-of-run summary -->
     {#if summary}
       <div class="absolute inset-0 bg-black/95 overflow-y-auto p-5 space-y-3 text-left">
-        <div class="text-center space-y-1">
-          <div class="text-[10px] font-black uppercase tracking-widest text-rose-400">Reality Check</div>
+        <div class="text-center space-y-0.5">
+          <div class="text-[10px] font-black uppercase tracking-widest text-rose-400">
+            Reality Check · {MODE_CONFIGS[summary.mode].name}
+          </div>
           <h3 class="text-2xl font-black">{summary.rank}</h3>
+          <div class="text-[10px] text-amber-300 tabular-mono font-bold">
+            Mode Best: ₹{(stats.bestByMode[summary.mode] || summary.peakCapital).toLocaleString('en-IN')}
+          </div>
         </div>
+
         <div class="grid grid-cols-3 gap-2 text-center bg-[#0b0b0b] border border-[#222222] rounded-2xl p-3 tabular-mono text-xs">
           <div><div class="text-[9px] text-slate-400">Final</div><div class="font-black">₹{summary.finalCapital.toLocaleString('en-IN')}</div></div>
           <div><div class="text-[9px] text-slate-400">Peak</div><div class="font-black text-emerald-400">₹{summary.peakCapital.toLocaleString('en-IN')}</div></div>
           <div><div class="text-[9px] text-slate-400">Stage</div><div class="font-black text-amber-400">M{summary.highestMilestone}</div></div>
         </div>
+
         <div class="rounded-2xl bg-rose-500/10 border border-rose-500/30 p-3 text-xs space-y-1">
           <div class="font-black text-rose-300">What Ended Your Run: {summary.fatalCause}</div>
           <p class="text-[11px] text-slate-200 leading-relaxed">{summary.fatalLesson}</p>
         </div>
+
         {#if summary.encounteredIds.length > 0}
           <div class="space-y-1.5">
-            <div class="text-[10px] font-black uppercase text-slate-400">Terms Learned ({summary.encounteredIds.length})</div>
+            <div class="text-[10px] font-black uppercase text-slate-400">
+              Glossary Unlocked ({stats.unlockedGlossaryIds.length} total)
+            </div>
             <div class="flex flex-wrap gap-1.5">
               {#each summary.encounteredIds as tid (tid)}
                 {#if ALL_DEFS[tid]}
@@ -249,7 +335,7 @@
                     onclick={() => (selectedTermId = selectedTermId === tid ? null : tid)}
                     class="px-2 py-1 rounded-lg bg-[#121212] border border-[#222222] text-[10px] font-bold cursor-pointer hover:border-emerald-500"
                   >
-                    {ALL_DEFS[tid].icon} {ALL_DEFS[tid].short}
+                    {ALL_DEFS[tid].short}
                   </button>
                 {/if}
               {/each}
@@ -261,28 +347,34 @@
             {/if}
           </div>
         {/if}
-        <div class="grid grid-cols-2 gap-2 pt-2">
-          <button type="button" onclick={startRun} class="inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs cursor-pointer">
-            <RotateCcw class="w-3.5 h-3.5" /> Play Again
+
+        <div class="grid grid-cols-3 gap-2 pt-2">
+          <button type="button" onclick={() => startRun(summary?.mode)} class="inline-flex items-center justify-center gap-1 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-black text-[11px] cursor-pointer">
+            <RotateCcw class="w-3.5 h-3.5" /> Again
           </button>
-          <button type="button" onclick={shareScore} class="inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-[#121212] border border-[#222222] text-slate-100 font-bold text-xs cursor-pointer">
-            <Share2 class="w-3.5 h-3.5" /> {copied ? 'Copied!' : 'Share Score'}
+          <button type="button" onclick={switchMode} class="py-2.5 rounded-xl bg-[#121212] border border-[#222222] text-slate-100 font-bold text-[11px] cursor-pointer">
+            Modes
+          </button>
+          <button type="button" onclick={shareScore} class="inline-flex items-center justify-center gap-1 py-2.5 rounded-xl bg-[#121212] border border-[#222222] text-slate-100 font-bold text-[11px] cursor-pointer">
+            <Share2 class="w-3.5 h-3.5" /> {copied ? 'Copied!' : 'Share'}
           </button>
         </div>
       </div>
     {/if}
   </div>
 
-  <!-- One-thumb mobile controls -->
-  <div class="grid grid-cols-3 gap-2 p-2.5 bg-[#0b0b0b] border-t border-[#222222]">
-    <button type="button" onclick={() => engine?.moveLeft()} aria-label="Move left" class="py-3 rounded-xl bg-[#121212] border border-[#222222] active:border-emerald-500 flex items-center justify-center cursor-pointer">
-      <ArrowLeft class="w-5 h-5" />
-    </button>
-    <button type="button" onclick={() => engine?.jump()} aria-label="Jump or skip" class="py-3 rounded-xl bg-[#121212] border border-[#222222] active:border-sky-400 flex items-center justify-center gap-1 text-xs font-black cursor-pointer">
-      <ArrowUp class="w-4 h-4" /> SKIP
-    </button>
-    <button type="button" onclick={() => engine?.moveRight()} aria-label="Move right" class="py-3 rounded-xl bg-[#121212] border border-[#222222] active:border-emerald-500 flex items-center justify-center cursor-pointer">
-      <ArrowRight class="w-5 h-5" />
-    </button>
-  </div>
+  <!-- Optional toggleable one-thumb mobile controls -->
+  {#if stats.showControls}
+    <div class="grid grid-cols-3 gap-2 p-2.5 bg-[#0b0b0b] border-t border-[#222222]">
+      <button type="button" onclick={() => engine?.moveLeft()} aria-label="Move left" class="py-3 rounded-xl bg-[#121212] border border-[#222222] active:border-emerald-500 flex items-center justify-center cursor-pointer">
+        <ArrowLeft class="w-5 h-5" />
+      </button>
+      <button type="button" onclick={() => engine?.jump()} aria-label="Jump or skip" class="py-3 rounded-xl bg-[#121212] border border-[#222222] active:border-sky-400 flex items-center justify-center gap-1 text-xs font-black cursor-pointer">
+        <ArrowUp class="w-4 h-4" /> SKIP
+      </button>
+      <button type="button" onclick={() => engine?.moveRight()} aria-label="Move right" class="py-3 rounded-xl bg-[#121212] border border-[#222222] active:border-emerald-500 flex items-center justify-center cursor-pointer">
+        <ArrowRight class="w-5 h-5" />
+      </button>
+    </div>
+  {/if}
 </div>
