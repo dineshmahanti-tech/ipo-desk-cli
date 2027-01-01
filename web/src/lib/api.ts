@@ -5,6 +5,7 @@ import {
   SUPPORTED_SCHEMA_MAJOR,
   getCustomDataBaseUrl
 } from './config';
+import { loadLastGoodSnapshot, saveLastGoodSnapshot } from '../utils/storageGuard';
 
 export { SUPPORTED_SCHEMA_MAJOR };
 
@@ -59,7 +60,36 @@ export function validateSchemaVersion(data: DashboardPayload | null): string | n
 }
 
 const FETCH_TIMEOUT_MS = 8000;
+const RETRY_DELAYS_MS = [250, 700];
 let inFlightBundle: Promise<DeskBundle> | null = null;
+
+function isValidDashboard(v: unknown): v is DashboardPayload {
+  return Boolean(v && typeof v === 'object' && Array.isArray((v as DashboardPayload).ipos));
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function fetchUrlWithRetry(url: string): Promise<Response | null> {
+  for (let attempt = 0; attempt <= RETRY_DELAYS_MS.length; attempt++) {
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS) : null;
+    try {
+      const resp = await fetch(url, { cache: 'no-store', signal: ctrl?.signal });
+      if (resp.ok) return resp;
+      if (resp.status === 404 || resp.status === 403) return null;
+    } catch {
+      // Transient timeout / network blip — retry with short exponential backoff.
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+    if (attempt < RETRY_DELAYS_MS.length) {
+      await sleep(RETRY_DELAYS_MS[attempt]);
+    }
+  }
+  return null;
+}
 
 async function fetchJsonWithMeta<T>(
   file: string,
@@ -68,11 +98,9 @@ async function fetchJsonWithMeta<T>(
   const stamp = Date.now();
   const candidates = getDataCandidates(file, stamp);
   for (const url of candidates) {
-    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const timer = ctrl ? setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS) : null;
     try {
-      const resp = await fetch(url, { cache: 'no-store', signal: ctrl?.signal });
-      if (!resp.ok) continue;
+      const resp = await fetchUrlWithRetry(url);
+      if (!resp) continue;
       // Skip Cloudflare/SPA HTML fallbacks (text/html served with 200 OK for missing local files).
       const ctype = (resp.headers.get('content-type') || '').toLowerCase();
       if (ctype.includes('text/html')) continue;
@@ -85,8 +113,6 @@ async function fetchJsonWithMeta<T>(
       return { data: parsed, swCache };
     } catch {
       // try next candidate
-    } finally {
-      if (timer) clearTimeout(timer);
     }
   }
   return { data: null, swCache: 'offline' };
@@ -120,7 +146,17 @@ export async function loadDeskBundle(): Promise<DeskBundle> {
     const health = settled[4].status === 'fulfilled' ? settled[4].value : null;
     const trackRecord = settled[5].status === 'fulfilled' ? settled[5].value : null;
 
-    const data = dataRes.data;
+    let data = dataRes.data;
+    let swCache = dataRes.swCache;
+    if (data && isValidDashboard(data)) {
+      saveLastGoodSnapshot(data);
+    } else {
+      const fallback = loadLastGoodSnapshot<DashboardPayload>(isValidDashboard);
+      if (fallback) {
+        data = fallback;
+        swCache = 'stale';
+      }
+    }
     const schemaWarn = validateSchemaVersion(data);
     if (!data || !Array.isArray(data.ipos)) {
       throw new Error(schemaWarn || 'Data refreshing — unable to reach live feed right now.');
@@ -133,7 +169,7 @@ export async function loadDeskBundle(): Promise<DeskBundle> {
       health,
       trackRecord: Array.isArray(trackRecord) ? trackRecord : [],
       schemaWarn,
-      swCache: dataRes.swCache
+      swCache
     };
   })().finally(() => {
     inFlightBundle = null;

@@ -113,10 +113,35 @@ def _get_all_repo_files() -> List[str]:
     return files
 
 
+def check_ipo_data_integrity() -> List[str]:
+    """Validate critical docs/data.json IPO fields so broken payloads never ship."""
+    p = ROOT / "docs/data.json"
+    if not p.exists():
+        return []
+    issues: List[str] = []
+    try:
+        payload = json.loads(p.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        return [f"invalid_json in docs/data.json: {exc}"]
+    ipos = payload.get("ipos")
+    if not isinstance(ipos, list):
+        return ["data_integrity: docs/data.json missing 'ipos' list"]
+    for idx, ipo in enumerate(ipos):
+        if not isinstance(ipo, dict):
+            issues.append(f"data_integrity: ipos[{idx}] is not an object")
+            continue
+        if not str(ipo.get("name", "")).strip():
+            issues.append(f"data_integrity: ipos[{idx}] missing name")
+        if "verdict" not in ipo:
+            issues.append(f"data_integrity: ipos[{idx}] ({ipo.get('name', '?')}) missing verdict")
+    return issues
+
+
 def run_guards(staged_only: bool = False) -> List[str]:
     """Scan staged or tracked repository files for secrets, bad JSON, sentinels, and retired Gemini IDs."""
     issues: List[str] = []
     targets = _get_staged_files() if staged_only else _get_all_repo_files()
+    issues.extend(check_ipo_data_integrity())
 
     for rel in targets:
         if rel == ".env" or rel.endswith("/.env") or rel.endswith(".env.local") or (rel.startswith(".env.") and rel != ".env.example"):

@@ -4,6 +4,7 @@
   import { formatAgeIst, isEveningAllotmentIst, loadDeskBundle, validateSchemaVersion } from './lib/api';
   import { NTFY_TOPIC, NTFY_URL, getRefreshWorkerUrl } from './lib/config';
   import { loadSavedLang, saveLang, t, type LangCode } from './lib/i18n';
+  import { readStringArray, safeGetStorage, safeSetStorage, sanitizeAllStorage } from './utils/storageGuard';
   import type { AnalyticsPayload, DashboardPayload, HealthPayload, HistorySnapshot, IpoEntry, MetaPayload, TrackRecordEntry } from './lib/types';
   import { REGISTRARS } from './lib/types';
   import HeaderBar from './lib/components/HeaderBar.svelte';
@@ -29,6 +30,7 @@
   let dark = $state(true);
   let lang = $state<LangCode>(loadSavedLang());
   let paletteOpen = $state(false);
+  let fatalError = $state<string | null>(null);
   let loading = $state(true);
   let errorMsg = $state('');
   let tab = $state<Tab>('live');
@@ -197,12 +199,12 @@
     dark = !dark;
     document.documentElement.classList.toggle('dark', dark);
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-    localStorage.setItem('weloveipo_theme', dark ? 'dark' : 'light');
+    safeSetStorage('weloveipo_theme', dark ? 'dark' : 'light');
   }
 
   function toggleTrack(name: string) {
     tracked = tracked.includes(name) ? tracked.filter((n) => n !== name) : [...tracked, name];
-    localStorage.setItem('tracked_ipos', JSON.stringify(tracked));
+    safeSetStorage('tracked_ipos', JSON.stringify(tracked));
   }
 
   function toggleCompare(name: string) {
@@ -211,7 +213,7 @@
     } else if (compared.length < 3) {
       compared = [...compared, name];
     }
-    localStorage.setItem('compare_ipos', JSON.stringify(compared));
+    safeSetStorage('compare_ipos', JSON.stringify(compared));
   }
 
   function gainBarWidth(actualGain: string | undefined): number {
@@ -300,12 +302,24 @@
   }
 
   onMount(() => {
-    const savedTheme = localStorage.getItem('weloveipo_theme');
+    sanitizeAllStorage();
+    const savedTheme = safeGetStorage('weloveipo_theme');
     dark = savedTheme !== 'light';
     document.documentElement.classList.toggle('dark', dark);
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-    try { tracked = JSON.parse(localStorage.getItem('tracked_ipos') || '[]'); } catch { tracked = []; }
-    try { compared = JSON.parse(localStorage.getItem('compare_ipos') || '[]'); } catch { compared = []; }
+    tracked = readStringArray('tracked_ipos', 40);
+    compared = readStringArray('compare_ipos', 3);
+
+    const onRuntimeErr = (ev: ErrorEvent) => {
+      if (ev.message && !ev.message.includes('ResizeObserver')) {
+        fatalError = 'An unexpected interface error occurred. Your saved data is safe.';
+      }
+    };
+    const onUnhandledRej = () => {
+      refreshWarn = 'A background request failed — showing last verified data.';
+    };
+    window.addEventListener('error', onRuntimeErr);
+    window.addEventListener('unhandledrejection', onUnhandledRej);
 
     refresh();
     const timer = setInterval(refresh, 300000);
@@ -378,9 +392,37 @@
       document.removeEventListener('click', onDocClick);
       window.removeEventListener('online', onOnline);
       window.removeEventListener('keydown', onKey);
+      window.removeEventListener('error', onRuntimeErr);
+      window.removeEventListener('unhandledrejection', onUnhandledRej);
     };
   });
 </script>
+
+{#if fatalError}
+  <div class="min-h-screen bg-black text-slate-100 flex items-center justify-center p-4">
+    <div class="max-w-sm w-full rounded-3xl bg-[#0b0b0b] border border-[#222222] p-6 text-center space-y-3">
+      <div class="text-xs font-black uppercase tracking-wider text-rose-400">Self-Healing Recovery</div>
+      <h1 class="text-lg font-extrabold">WeLoveIPO hit a snag</h1>
+      <p class="text-xs text-slate-400 leading-relaxed">{fatalError}</p>
+      <div class="flex items-center justify-center gap-2 pt-2">
+        <button
+          type="button"
+          onclick={() => { fatalError = null; refresh(); }}
+          class="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-black cursor-pointer"
+        >
+          Retry
+        </button>
+        <button
+          type="button"
+          onclick={() => { sanitizeAllStorage(); window.location.reload(); }}
+          class="px-4 py-2 rounded-xl bg-white/10 text-slate-200 text-xs font-bold cursor-pointer"
+        >
+          Repair &amp; Reload
+        </button>
+      </div>
+    </div>
+  </div>
+{/if}
 
 <a
   href="#main-content"
