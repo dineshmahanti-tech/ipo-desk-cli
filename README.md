@@ -76,6 +76,7 @@ python -m pytest -v
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — Folder layout, lazy chunks, data flow, and OLED theming
 - [docs/CLOUD_RUNBOOK.md](docs/CLOUD_RUNBOOK.md) — Cloudflare Pages/Workers setup, secrets, and status page
 - [docs/ARCHITECTURE_NOTE.md](docs/ARCHITECTURE_NOTE.md) — Zero-cost budget checks & cache/fallback rules
+- [CHANGELOG.md](CHANGELOG.md) — Release history
 
 ---
 
