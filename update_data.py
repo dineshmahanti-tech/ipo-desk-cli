@@ -817,6 +817,20 @@ def main() -> int:
             }
             for k, v in (telemetry.get("sources_health") or {}).items()
         ]
+        wa_h = meta.get("whatsapp_health")
+        if isinstance(wa_h, dict):
+            wa_status = str(wa_h.get("status") or "skipped_no_channel")
+            health_entries.append(
+                {
+                    "source": "whatsapp_alerts",
+                    "status": wa_status,
+                    "count": int(wa_h.get("sent_count") or 0),
+                    "last_ok_at": now_ist if wa_status == "ok" else "",
+                    "fallback_used": wa_status == "partial",
+                    "stale_source": wa_status == "failed",
+                    "suppressed_duplicates": int(wa_h.get("suppressed_duplicates") or 0),
+                }
+            )
         write_health_log(health_entries, now_ist=now_dt)
         briefing = generate_briefing(validated.model_dump(), now_ist=now_dt)
         atomic_write_json(BRIEFING_PATH, briefing)

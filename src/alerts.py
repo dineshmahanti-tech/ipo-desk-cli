@@ -331,24 +331,36 @@ def send_telegram_alert(bot_token: str, chat_id: str, title: str, message: str, 
         return False
 
 
-def send_whatsapp_relay_alert(relay_url: str, title: str, message: str, timeout: int = 8) -> bool:
-    """Send a WhatsApp notification via an optional Twilio/Cloudflare Worker relay webhook."""
+def send_whatsapp_relay_alert(
+    relay_url: str,
+    title: str,
+    message: str,
+    timeout: int = 8,
+    bearer_token: str = "",
+) -> bool:
+    """Send a WhatsApp notification via an optional Twilio/Cloudflare Worker relay webhook with 1 retry."""
     url = (relay_url or "").strip()
     if not url:
         return False
-    payload = {"channel": "whatsapp", "title": title, "message": message}
-    req = urllib.request.Request(
-        url,
-        data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json", "User-Agent": "iloveipo-alerts/1.0"},
-        method="POST",
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            return 200 <= resp.status < 300
-    except Exception as exc:
-        logger.warning("WhatsApp relay alert failed for %s: %s", title, exc)
-        return False
+    payload = {"channel": "whatsapp", "title": title, "message": f"*{title}*\n{message}"}
+    headers = {"Content-Type": "application/json", "User-Agent": "iloveipo-alerts/1.0"}
+    token = (bearer_token or os.getenv("TRIGGER_SECRET", "")).strip()
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    for attempt in range(2):
+        try:
+            req = urllib.request.Request(
+                url,
+                data=json.dumps(payload).encode("utf-8"),
+                headers=headers,
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                if 200 <= resp.status < 300:
+                    return True
+        except Exception as exc:
+            logger.warning("WhatsApp relay alert attempt %d failed for %s: %s", attempt + 1, title, exc)
+    return False
 
 
 def send_whatsapp_callmebot_alert(phone: str, apikey: str, title: str, message: str, timeout: int = 8) -> bool:
@@ -409,8 +421,10 @@ def dispatch_alerts(
     cb_phone = (os.getenv("WHATSAPP_PHONE", "") or os.getenv("CALLMEBOT_PHONE", "")).strip()
     cb_key = (os.getenv("WHATSAPP_APIKEY", "") or os.getenv("CALLMEBOT_APIKEY", "")).strip()
     wa_relay = os.getenv("WHATSAPP_RELAY_URL", "").strip()
+    wa_configured = bool((cb_phone and cb_key) or wa_relay)
+    now_str = (now_ist or datetime.now(IST)).astimezone(IST).strftime("%d %b %Y, %I:%M %p IST")
 
-    has_channel = bool(ntfy_topic or (tg_token and tg_chat) or discord_url or slack_url or (cb_phone and cb_key) or wa_relay)
+    has_channel = bool(ntfy_topic or (tg_token and tg_chat) or discord_url or slack_url or wa_configured)
     cfg = _load_alert_rules()
     quiet_range = os.getenv("ALERT_QUIET_HOURS_IST", "").strip() or str(cfg.get("default_quiet_hours_ist") or "")
     current_state = compute_alert_state_snapshot(ipos, meta=meta)
@@ -419,10 +433,28 @@ def dispatch_alerts(
     if not has_channel:
         meta["last_alerted_state"] = current_state
         meta["last_alerted_state_hash"] = _snapshot_hash(current_state)
+        meta["whatsapp_health"] = {
+            "status": "skipped_no_channel",
+            "configured": False,
+            "sent_count": 0,
+            "failed_count": 0,
+            "suppressed_duplicates": 0,
+            "last_checked_ist": now_str,
+            "error": "",
+        }
         return []
 
     if is_quiet_hours_ist(now_ist=now_ist, quiet_range=quiet_range):
         logger.info("Alerts suppressed during IST quiet hours (%s).", quiet_range)
+        meta["whatsapp_health"] = {
+            "status": "skipped_quiet_hours",
+            "configured": wa_configured,
+            "sent_count": 0,
+            "failed_count": 0,
+            "suppressed_duplicates": 0,
+            "last_checked_ist": now_str,
+            "error": "",
+        }
         return []
 
     sent = list(meta.get("sent_alerts") or [])
@@ -434,10 +466,23 @@ def dispatch_alerts(
         last_state=prev_state,
         rules=cfg,
     )
+    # Count how many candidate events would have fired without dedup keys
+    all_candidates = detect_alert_events(
+        ipos,
+        [],
+        now_ist=now_ist,
+        meta=meta,
+        last_state=prev_state,
+        rules=cfg,
+    )
+    suppressed_dups = max(0, len(all_candidates) - len(events))
     dispatched_keys: List[str] = []
+    wa_sent = 0
+    wa_failed = 0
 
     for ev in events:
-        tasks = []
+        tasks: List[Any] = []
+        wa_indices: List[int] = []
         if ntfy_topic:
             tasks.append(lambda e=ev: send_ntfy_alert(ntfy_topic, e["title"], e["message"]))
         if tg_token and tg_chat:
@@ -447,17 +492,44 @@ def dispatch_alerts(
         if slack_url:
             tasks.append(lambda e=ev: send_webhook_alert(slack_url, e["title"], e["message"], kind="slack"))
         if cb_phone and cb_key:
+            wa_indices.append(len(tasks))
             tasks.append(lambda e=ev: send_whatsapp_callmebot_alert(cb_phone, cb_key, e["title"], e["message"]))
         if wa_relay:
+            wa_indices.append(len(tasks))
             tasks.append(lambda e=ev: send_whatsapp_relay_alert(wa_relay, e["title"], e["message"]))
         if not tasks:
             continue
         with ThreadPoolExecutor(max_workers=len(tasks)) as pool:
             results = list(pool.map(lambda fn: fn(), tasks))
+        for idx in wa_indices:
+            if results[idx]:
+                wa_sent += 1
+            else:
+                wa_failed += 1
         if any(results):
             sent.append(ev["key"])
             dispatched_keys.append(ev["key"])
 
+    if not wa_configured:
+        wa_status = "skipped_no_channel"
+    elif not events:
+        wa_status = "ok"
+    elif wa_failed == 0 and wa_sent > 0:
+        wa_status = "ok"
+    elif wa_sent > 0 and wa_failed > 0:
+        wa_status = "partial"
+    else:
+        wa_status = "failed"
+
+    meta["whatsapp_health"] = {
+        "status": wa_status,
+        "configured": wa_configured,
+        "sent_count": wa_sent,
+        "failed_count": wa_failed,
+        "suppressed_duplicates": suppressed_dups,
+        "last_checked_ist": now_str,
+        "error": f"{wa_failed} WhatsApp send(s) failed" if wa_failed > 0 else "",
+    }
     meta["sent_alerts"] = sent[-200:]
     meta["last_alerted_state"] = current_state
     meta["last_alerted_state_hash"] = _snapshot_hash(current_state)

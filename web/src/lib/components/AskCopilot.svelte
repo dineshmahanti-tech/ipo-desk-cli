@@ -7,6 +7,7 @@
   let busy = $state(false);
   let answer = $state('');
   let updatedIst = $state('');
+  let answerSource = $state('');
 
   const PRESETS = [
     'Which IPO has the best EV/PAN right now?',
@@ -26,12 +27,19 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ question: text })
       });
-      const data = (await resp.json().catch(() => ({}))) as { answer?: string; error?: string; updated_ist?: string };
+      const data = (await resp.json().catch(() => ({}))) as {
+        answer?: string;
+        error?: string;
+        updated_ist?: string;
+        provider?: string;
+      };
       if (resp.ok && data.answer) {
         answer = data.answer;
         updatedIst = data.updated_ist || '';
+        answerSource = data.provider === 'deterministic' ? 'Verified snapshot summary' : 'Verified live AI answer';
       } else {
         answer = data.error || 'Copilot is temporarily unavailable — check the AI Analyst Memo inside any IPO card.';
+        answerSource = '';
       }
     } catch {
       answer = 'Network error — could not reach the live copilot right now.';
@@ -102,8 +110,10 @@
       {:else if answer}
         <div class="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 space-y-1 leading-relaxed text-slate-900 dark:text-slate-100">
           <p>{answer}</p>
-          {#if updatedIst}
-            <div class="text-[10px] text-slate-600 dark:text-slate-400">Snapshot: {updatedIst}</div>
+          {#if updatedIst || answerSource}
+            <div class="text-[10px] text-slate-600 dark:text-slate-400">
+              {#if answerSource}{answerSource}{/if}{#if updatedIst && answerSource} · {/if}{#if updatedIst}Snapshot: {updatedIst}{/if}
+            </div>
           {/if}
         </div>
       {/if}

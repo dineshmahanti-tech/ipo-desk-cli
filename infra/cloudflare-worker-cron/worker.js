@@ -240,10 +240,93 @@ async function handleTelegramWebhook(request, env) {
   return new Response("ok");
 }
 
-async function handleAskCopilot(request, env) {
-  if (!env.AI) {
-    return jsonResponse({ error: "Workers AI binding `AI` not configured" }, 503, request);
+function buildAskFactPackets(ipos) {
+  return (Array.isArray(ipos) ? ipos : []).slice(0, 6).map((i) => ({
+    name: String(i?.name || ""),
+    lifecycle_stage: String(i?.lifecycle_stage || "open"),
+    board: i?.is_sme ? "SME" : "Mainboard",
+    verdict: String(i?.verdict || ""),
+    score: String(i?.score_out_of_5 || ""),
+    lot_cost_num: Number(i?.lot_cost_num || 0),
+    gmp_pct: Number(i?.gmp_pct || 0),
+    gmp_text: String(i?.gmp_text || "N/A"),
+    qib: Number(i?.sub_qib || 0),
+    nii: Number(i?.sub_nii || 0),
+    retail: Number(i?.sub_retail || 0),
+    total_sub: String(i?.sub_total || "0x"),
+    fresh_pct: Number(i?.fresh_pct || 0),
+    ofs_pct: Number(i?.ofs_pct || 0),
+    ev_per_pan: Number(i?.ev_per_pan || 0),
+    allotment_date: String(i?.allotment_date || "TBD"),
+    listing_date: String(i?.listing_date || "TBD"),
+    consensus: String(i?.community_buzz?.consensus?.verdict || "Mixed")
+  }));
+}
+
+function verifyNumbersAgainstFacts(text, factPackets, tolerance = 0.25) {
+  const factNums = new Set([0, 5, 20, 100]);
+  const plainNums = new Set([0, 1, 2, 3, 4, 5, 10, 15, 20, 25, 30, 40, 50, 60, 90, 100]);
+  for (const fp of factPackets) {
+    for (const k of ["lot_cost_num", "gmp_pct", "qib", "nii", "retail", "fresh_pct", "ofs_pct", "ev_per_pan"]) {
+      const v = Number(fp[k]);
+      if (Number.isFinite(v)) {
+        factNums.add(v);
+        plainNums.add(v);
+      }
+    }
+    const subNum = parseFloat(String(fp.total_sub || "").replace(/[^0-9.-]/g, ""));
+    if (Number.isFinite(subNum)) {
+      factNums.add(subNum);
+      plainNums.add(subNum);
+    }
+    for (const dk of ["allotment_date", "listing_date"]) {
+      const hits = String(fp[dk] || "").match(/\d+(?:\.\d+)?/g) || [];
+      for (const h of hits) plainNums.add(Number(h));
+    }
   }
+  const cleaned = String(text || "").replace(/\b20[2-3]\d\b/g, "").replace(/\b\d{1,2}:\d{2}\b/g, "");
+  const bad = [];
+  const re = /(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*(%|x)?/gi;
+  let m;
+  while ((m = re.exec(cleaned)) !== null) {
+    const val = parseFloat(m[1].replace(/,/g, ""));
+    const unit = (m[2] || "").toLowerCase();
+    const pool = unit === "%" || unit === "x" ? factNums : plainNums;
+    let ok = false;
+    for (const ref of pool) {
+      if (Math.abs(val - ref) <= tolerance) {
+        ok = true;
+        break;
+      }
+    }
+    if (!ok) bad.push(m[0].trim());
+  }
+  return bad;
+}
+
+function buildDeterministicAskAnswer(question, factPackets) {
+  if (!factPackets.length) {
+    return "No active IPOs are available in the live snapshot right now. Check back during IST market hours. (Not SEBI advice.)";
+  }
+  const q = String(question || "").toLowerCase();
+  if (q.includes("ev") || q.includes("best") || q.includes("top")) {
+    const sorted = [...factPackets].sort((a, b) => b.ev_per_pan - a.ev_per_pan);
+    const top = sorted[0];
+    return `${top.name} (${top.board}) leads with EV ₹${top.ev_per_pan.toLocaleString("en-IN")}/PAN, QIB ${top.qib}x, GMP ${top.gmp_text}, and verdict ${top.verdict}. Check risks before bidding. (Not SEBI advice.)`;
+  }
+  if (q.includes("risk") || q.includes("skip") || q.includes("bear")) {
+    return factPackets
+      .slice(0, 3)
+      .map((f) => `${f.name}: QIB ${f.qib}x, GMP ${f.gmp_pct}%, OFS ${f.ofs_pct}% (${f.verdict})`)
+      .join(" | ") + ". Watch low QIB and high OFS traps. (Not SEBI advice.)";
+  }
+  return factPackets
+    .slice(0, 3)
+    .map((f) => `${f.name} [${f.board}]: ${f.verdict}, QIB ${f.qib}x, GMP ${f.gmp_text}, EV ₹${f.ev_per_pan.toLocaleString("en-IN")}`)
+    .join(" · ") + ". (Not SEBI advice.)";
+}
+
+async function handleAskCopilot(request, env) {
   const body = await request.json().catch(() => ({}));
   const question = String(body?.question || "").trim().slice(0, 300);
   if (!question) {
@@ -253,17 +336,105 @@ async function handleAskCopilot(request, env) {
   const data = await fetchWithTimeout(dataUrl, { cf: { cacheTtl: 0 } }, 6000)
     .then((r) => (r.ok ? r.json() : null))
     .catch(() => null);
-  const compact = (data?.ipos || []).slice(0, 6).map((i) => ({
-    name: i.name, board: i.is_sme ? "SME" : "Mainboard", verdict: i.verdict,
-    score: i.score_out_of_5, lot: i.lot_cost, gmp: i.gmp_text, qib: i.sub_qib, ev: i.ev_per_pan
-  }));
-  const out = await env.AI.run("@cf/meta/llama-3.1-8b-instruct", {
-    messages: [
-      { role: "system", content: "Concise Indian IPO copilot. Use ONLY provided JSON facts. Not SEBI advice." },
-      { role: "user", content: `IPOs: ${JSON.stringify(compact)}\n\nQuestion: ${question}` }
-    ]
-  });
-  return jsonResponse({ answer: out?.response || "No response", updated_ist: data?.last_updated_ist || "" }, 200, request);
+  const factPackets = buildAskFactPackets(data?.ipos || []);
+  const updatedIst = String(data?.last_updated_ist || "");
+  const sysPrompt = "Concise Indian IPO copilot (<=3 sentences). Use ONLY exact numbers from the provided Fact Packet JSON. Never invent metrics. Not SEBI advice.";
+  const userPrompt = `FactPacket: ${JSON.stringify(factPackets)}\n\nQuestion: ${question}`;
+
+  const providers = [];
+  if (env.AI) {
+    providers.push({
+      name: "workers-ai",
+      run: async () => {
+        const out = await env.AI.run("@cf/meta/llama-3.1-8b-instruct", {
+          messages: [
+            { role: "system", content: sysPrompt },
+            { role: "user", content: userPrompt }
+          ]
+        });
+        return String(out?.response || "").trim();
+      }
+    });
+  }
+  if (env.GEMINI_API_KEY) {
+    const model = env.GEMINI_MODEL || "gemini-3.1-flash-lite";
+    providers.push({
+      name: `gemini:${model}`,
+      run: async () => {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${env.GEMINI_API_KEY}`;
+        const r = await fetchWithTimeout(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: [{ text: `${sysPrompt}\n\n${userPrompt}` }] }]
+          })
+        }, 10000);
+        if (!r.ok) throw new Error(`gemini_${r.status}`);
+        const j = await r.json();
+        return String(j?.candidates?.[0]?.content?.parts?.[0]?.text || "").trim();
+      }
+    });
+  }
+  if (env.GROQ_API_KEY) {
+    providers.push({
+      name: "groq:llama-3.3-70b-versatile",
+      run: async () => {
+        const r = await fetchWithTimeout("https://api.groq.com/openai/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${env.GROQ_API_KEY}`
+          },
+          body: JSON.stringify({
+            model: "llama-3.3-70b-versatile",
+            messages: [
+              { role: "system", content: sysPrompt },
+              { role: "user", content: userPrompt }
+            ],
+            max_tokens: 220
+          })
+        }, 10000);
+        if (!r.ok) throw new Error(`groq_${r.status}`);
+        const j = await r.json();
+        return String(j?.choices?.[0]?.message?.content || "").trim();
+      }
+    });
+  }
+
+  let fallbackReason = providers.length ? "all_providers_failed" : "no_provider_configured";
+  let lastBadTokens = [];
+  for (const p of providers) {
+    try {
+      const candidate = await p.run();
+      if (!candidate) continue;
+      const bad = verifyNumbersAgainstFacts(candidate, factPackets);
+      if (bad.length === 0) {
+        return jsonResponse(
+          { answer: candidate, updated_ist: updatedIst, provider: p.name, verified: true, unverified_tokens: [] },
+          200,
+          request
+        );
+      }
+      lastBadTokens = bad.slice(0, 6);
+      fallbackReason = "numeric_verification_failed";
+    } catch {
+      // Fail over to next provider
+    }
+  }
+
+  const deterministic = buildDeterministicAskAnswer(question, factPackets);
+  return jsonResponse(
+    {
+      answer: deterministic,
+      updated_ist: updatedIst,
+      provider: "deterministic",
+      verified: true,
+      fallback_reason: fallbackReason,
+      unverified_tokens: lastBadTokens
+    },
+    200,
+    request
+  );
 }
 
 async function handleWhyDebate(request, env) {

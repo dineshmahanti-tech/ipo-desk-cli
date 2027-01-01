@@ -6,7 +6,7 @@ must pass `verify_numbers_against_fact_packet()` before entering docs/data.json.
 from __future__ import annotations
 
 import re
-from typing import Any, Dict, List, Set
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 # Harmless structural tokens commonly appearing in prose/circuit rules/dates (never hallucinated metrics).
 _SAFE_INTEGERS: Set[float] = {
@@ -114,3 +114,94 @@ def verify_numbers_against_fact_packet(
                 continue
             bad.append(m.group(0).strip())
     return bad
+
+
+def build_deterministic_ask_answer(question: str, fact_packets: List[Dict[str, Any]]) -> str:
+    """Return a clean, stage-aware deterministic answer grounded solely in immutable Fact Packets."""
+    if not fact_packets:
+        return "No active IPOs are available in the live snapshot right now. Check back during IST market hours. (Not SEBI advice.)"
+    q = str(question or "").lower()
+    if any(tok in q for tok in ("ev", "best", "top")):
+        top = max(fact_packets, key=lambda fp: float(fp.get("ev_per_pan") or 0.0))
+        board = "SME" if top.get("is_sme") else "Mainboard"
+        return (
+            f"{top['name']} ({board}) leads with EV ₹{float(top.get('ev_per_pan') or 0):,.0f}/PAN, "
+            f"QIB {top.get('qib', 0)}x, GMP {top.get('gmp_pct', 0)}%, and stage {top.get('lifecycle_stage', 'open')}. "
+            "(Not SEBI advice.)"
+        )
+    if any(tok in q for tok in ("risk", "skip", "bear")):
+        parts = [
+            f"{fp['name']}: QIB {fp.get('qib', 0)}x, GMP {fp.get('gmp_pct', 0)}%, OFS {fp.get('ofs_pct', 0)}%"
+            for fp in fact_packets[:3]
+        ]
+        return " | ".join(parts) + ". Watch low QIB and high OFS traps. (Not SEBI advice.)"
+    parts = [
+        f"{fp['name']}: QIB {fp.get('qib', 0)}x, GMP {fp.get('gmp_pct', 0)}%, EV ₹{float(fp.get('ev_per_pan') or 0):,.0f}"
+        for fp in fact_packets[:3]
+    ]
+    return " · ".join(parts) + ". (Not SEBI advice.)"
+
+
+def answer_ask_question(
+    question: str,
+    ipos: List[Dict[str, Any]],
+    provider_fns: Optional[List[Tuple[str, Any]]] = None,
+    updated_ist: str = "",
+) -> Dict[str, Any]:
+    """Run grounded Ask AI across multi-provider failover with numeric verification & deterministic fallback.
+
+    Each entry in `provider_fns` is `(provider_name, callable(question, fact_packets) -> str)`.
+    """
+    fact_packets = [build_fact_packet(i) for i in (ipos or [])[:6]]
+    fallback_reason = "all_providers_failed" if provider_fns else "no_provider_configured"
+    bad_tokens: List[str] = []
+
+    for pname, fn in (provider_fns or []):
+        try:
+            candidate = str(fn(question, fact_packets) or "").strip()
+            if not candidate:
+                continue
+            unverified: List[str] = []
+            # Verify candidate numbers against the union of all Fact Packets
+            combined_vals = set()
+            for fp in fact_packets:
+                for k in ("qib", "nii", "retail", "total_sub", "gmp_pct", "gmp_amount", "fresh_pct", "ofs_pct", "lot_cost_num", "ev_per_pan"):
+                    val = fp.get(k)
+                    if isinstance(val, (int, float)):
+                        combined_vals.add(float(val))
+            merged_packet: Dict[str, Any] = {
+                "allotment_date": " ".join(str(fp.get("allotment_date") or "") for fp in fact_packets),
+                "listing_date": " ".join(str(fp.get("listing_date") or "") for fp in fact_packets),
+            }
+            if fact_packets:
+                # Check strictly against any Fact Packet value
+                raw_bad = verify_numbers_against_fact_packet([candidate], merged_packet)
+                for tok in raw_bad:
+                    num_m = re.search(r"(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)", tok)
+                    if not num_m:
+                        continue
+                    v = float(num_m.group(1).replace(",", ""))
+                    if any(abs(v - ref) <= 0.25 for ref in combined_vals):
+                        continue
+                    unverified.append(tok)
+            if not unverified:
+                return {
+                    "answer": candidate,
+                    "updated_ist": updated_ist,
+                    "provider": pname,
+                    "verified": True,
+                    "unverified_tokens": [],
+                }
+            bad_tokens = unverified[:6]
+            fallback_reason = "numeric_verification_failed"
+        except Exception:
+            continue
+
+    return {
+        "answer": build_deterministic_ask_answer(question, fact_packets),
+        "updated_ist": updated_ist,
+        "provider": "deterministic",
+        "verified": True,
+        "fallback_reason": fallback_reason,
+        "unverified_tokens": bad_tokens,
+    }
