@@ -19,12 +19,12 @@
 
 html.dark {
   color-scheme: dark;
-  --bg-page: #07090d;
-  --bg-card: rgba(14, 18, 26, 0.94);
-  --bg-surface: rgba(255, 255, 255, 0.04);
+  --bg-page: #000000;
+  --bg-card: #0b0b0b;
+  --bg-surface: #121212;
   --text-primary: #f1f5f9;
   --text-muted: #94a3b8;
-  --border-subtle: rgba(255, 255, 255, 0.075);
+  --border-subtle: #222222;
 }
 
 @layer base {
@@ -40,10 +40,7 @@ html.dark {
     -webkit-tap-highlight-color: transparent;
   }
   html.dark body {
-    background:
-      radial-gradient(960px 460px at 50% -130px, rgba(16, 185, 129, 0.14), transparent 70%),
-      radial-gradient(700px 320px at 88% 8%, rgba(99, 102, 241, 0.08), transparent 65%),
-      var(--bg-page);
+    background: var(--bg-page);
   }
   html:not(.dark) body {
     background:
@@ -63,7 +60,7 @@ html.dark {
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
   color: var(--text-primary);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 8px 24px -18px rgba(0, 0, 0, 0.8);
+  box-shadow: none;
 }
 
 /* Lightweight blur reserved strictly for sticky header / bottom bar (max 2 layers). */
