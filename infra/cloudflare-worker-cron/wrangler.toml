@@ -12,12 +12,12 @@ GH_REF = "main"
 binding = "AI"
 
 [triggers]
-# Cloudflare Cron uses 1=SUN..7=SAT (NOT 0=SUN like POSIX), so always use named days `MON-FRI`!
-# Every 10 minutes during IST market hours (Mon-Fri 08:30-17:50 IST = 03:00-12:20 UTC)
-# plus allotment evening checks (18:12-22:12 IST = 12:42-16:42 UTC).
+# Runs EVERY DAY (Mon-Sun, including Saturday & Sunday).
+# Every 10 minutes during IST market/day hours (08:30-18:20 IST = 03:00-12:50 UTC)
+# plus evening allotment checks (18:42-22:12 IST = 13:12-16:42 UTC).
 crons = [
-  "*/10 3-12 * * MON-FRI",
-  "12,42 13-16 * * MON-FRI"
+  "*/10 3-12 * * *",
+  "12,42 13-16 * * *"
 ]
 
 # Optional KV namespace for website WhatsApp opt-in subscribers (create once with:

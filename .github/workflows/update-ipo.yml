@@ -9,8 +9,8 @@ on:
         type: boolean
         default: true
   schedule:
-    # Single low-frequency hourly backup safety net (08:37-16:37 IST Mon-Fri); primary 10-min cadence runs via Cloudflare Worker cron
-    - cron: "7 3-11 * * 1-5"
+    # Single low-frequency hourly backup safety net (08:37-16:37 IST, every day Mon-Sun)
+    - cron: "7 3-11 * * *"
 
 permissions:
   contents: write

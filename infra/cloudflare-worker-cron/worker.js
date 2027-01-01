@@ -143,8 +143,6 @@ export default {
 function getAdaptivePollMinutes(date = new Date()) {
   const istMs = date.getTime() + 5.5 * 3600 * 1000;
   const ist = new Date(istMs);
-  const day = ist.getUTCDay();
-  if (day === 0 || day === 6) return null;
   const mins = ist.getUTCHours() * 60 + ist.getUTCMinutes();
   if ((mins >= 9 * 60 + 30 && mins <= 10 * 60 + 15) || (mins >= 14 * 60 + 30 && mins <= 17 * 60 + 5)) {
     return 10;
