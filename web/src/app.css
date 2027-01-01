@@ -105,16 +105,19 @@ html.dark {
 }
 
 @keyframes heartColorShift {
-  0%, 100% { fill: #f43f5e; }
-  50% { fill: #10b981; }
+  0%, 42%, 100% { color: #f43f5e; fill: #f43f5e; }
+  50%, 92% { color: #10b981; fill: #10b981; }
 }
 .heart-pulse-rg {
+  color: #f43f5e;
   fill: #f43f5e;
-  animation: heartColorShift 3.6s ease-in-out infinite;
+  transition: color 0.4s ease, fill 0.4s ease;
+  animation: heartColorShift 3.2s ease-in-out infinite;
 }
 @media (prefers-reduced-motion: reduce) {
   .heart-pulse-rg {
     animation: none;
+    color: #f43f5e;
     fill: #f43f5e;
   }
 }

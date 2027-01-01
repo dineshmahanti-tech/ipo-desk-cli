@@ -54,23 +54,14 @@
           <h1 aria-label="I love IPO" class="inline-flex items-center gap-1 text-lg sm:text-xl font-extrabold tracking-tight whitespace-nowrap">
             <span aria-hidden="true">I</span>
             <svg
-              class="w-[22px] h-[22px] sm:w-6 sm:h-6 shrink-0"
+              class="heart-pulse-rg w-[20px] h-[20px] sm:w-[22px] sm:h-[22px] shrink-0"
               viewBox="0 0 24 24"
+              fill="currentColor"
               aria-hidden="true"
             >
               <path
-                class="heart-pulse-rg"
                 d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
               />
-              <text
-                x="12"
-                y="14.4"
-                text-anchor="middle"
-                font-size="10.5"
-                font-weight="900"
-                font-family="system-ui, -apple-system, sans-serif"
-                fill="#000000"
-              >₹</text>
             </svg>
             <span aria-hidden="true">IPO</span>
           </h1>
