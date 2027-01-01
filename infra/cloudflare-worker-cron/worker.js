@@ -67,13 +67,19 @@ function timingSafeEqual(a, b) {
   return diff === 0;
 }
 
+// Fixed annual Indian market holidays (MM-DD, IST) — throttled to 45-min cadence alongside Sundays & overnight.
+const FIXED_IN_HOLIDAYS = new Set(["01-26", "05-01", "08-15", "10-02", "12-25"]);
+
 export default {
   async scheduled(event, env, ctx) {
-    // Enforce exact 45-min cadence during overnight IST window (22:30-08:29 IST)
+    // Enforce exact 45-min cadence on overnight (22:30-08:29 IST), Sundays, and fixed national holidays.
     const ist = new Date(Date.now() + 5.5 * 3600 * 1000);
     const istMins = ist.getUTCHours() * 60 + ist.getUTCMinutes();
+    const isSunday = ist.getUTCDay() === 0;
+    const mmdd = `${String(ist.getUTCMonth() + 1).padStart(2, "0")}-${String(ist.getUTCDate()).padStart(2, "0")}`;
+    const isHoliday = FIXED_IN_HOLIDAYS.has(mmdd);
     const isOvernight = istMins >= 22 * 60 + 30 || istMins < 8 * 60 + 30;
-    if (isOvernight && istMins % 45 !== 0) {
+    if ((isOvernight || isSunday || isHoliday) && istMins % 45 !== 0) {
       return;
     }
     ctx.waitUntil(dispatchWorkflow(env, false));
