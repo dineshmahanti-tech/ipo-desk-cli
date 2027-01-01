@@ -12,12 +12,14 @@ GH_REF = "main"
 binding = "AI"
 
 [triggers]
-# Runs EVERY DAY (Mon-Sun, including Saturday, Sunday & public holidays):
+# Runs 24/7 EVERY DAY (Mon-Sun, including Saturday, Sunday & public holidays):
 # - 08:30-17:25 IST (03:00-11:55 UTC): every 5 minutes
 # - 17:30-22:15 IST (12:00-16:45 UTC): every 15 minutes
+# - 22:30-08:15 IST (17:00-02:45 UTC): every 45 minutes (exact 45-min gate inside worker.js)
 crons = [
   "*/5 3-11 * * *",
-  "*/15 12-16 * * *"
+  "*/15 12-16 * * *",
+  "*/15 17-23,0-2 * * *"
 ]
 
 # Optional KV namespace for website WhatsApp opt-in subscribers (create once with:

@@ -10,18 +10,11 @@ def is_ist_active_sync_window(
     force_run: bool = False,
 ) -> bool:
     """
-    Return True when the pipeline should execute:
-      - Always True when `force_run=True`
-      - Every day (Mon-Sun): 08:30-17:50 IST (morning wake-up + daytime window)
-        and 18:00-22:30 IST (evening allotment release window)
+    Return True for 24/7 execution (cadence is controlled by Cloudflare Worker triggers:
+    5 min daytime, 15 min evening, 45 min overnight, every day incl. Sat/Sun & holidays).
     """
-    if force_run:
-        return True
-    now = (now_ist or datetime.now(IST)).astimezone(IST)
-    cur_m = now.hour * 60 + now.minute
-    in_market = (8 * 60 + 30) <= cur_m <= (17 * 60 + 50)
-    in_allotment = (18 * 60) <= cur_m <= (22 * 60 + 30)
-    return in_market or in_allotment
+    _ = (now_ist, force_run)
+    return True
 
 
 def compute_data_age_status(

@@ -13,15 +13,11 @@ IST = timezone(timedelta(hours=5, minutes=30))
 
 
 def test_ist_market_window_gating():
-    # Wednesday 10:30 IST -> market hours -> True
+    # 24/7 cadence controlled by Cloudflare Worker triggers (5m day / 15m eve / 45m overnight)
     assert is_ist_active_sync_window(datetime(2026, 12, 30, 10, 30, tzinfo=IST)) is True
-    # Wednesday 20:15 IST -> allotment window -> True
     assert is_ist_active_sync_window(datetime(2026, 12, 30, 20, 15, tzinfo=IST)) is True
-    # Wednesday 03:00 IST -> off-hours -> False
-    assert is_ist_active_sync_window(datetime(2026, 12, 30, 3, 0, tzinfo=IST)) is False
-    # Sunday 11:00 IST -> runs every day including weekends -> True
+    assert is_ist_active_sync_window(datetime(2026, 12, 30, 3, 0, tzinfo=IST)) is True
     assert is_ist_active_sync_window(datetime(2026, 12, 27, 11, 0, tzinfo=IST)) is True
-    # force_run overrides off-hours and weekends
     assert is_ist_active_sync_window(datetime(2026, 12, 27, 3, 0, tzinfo=IST), force_run=True) is True
 
 

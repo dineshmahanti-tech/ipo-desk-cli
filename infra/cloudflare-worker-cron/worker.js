@@ -69,6 +69,13 @@ function timingSafeEqual(a, b) {
 
 export default {
   async scheduled(event, env, ctx) {
+    // Enforce exact 45-min cadence during overnight IST window (22:30-08:29 IST)
+    const ist = new Date(Date.now() + 5.5 * 3600 * 1000);
+    const istMins = ist.getUTCHours() * 60 + ist.getUTCMinutes();
+    const isOvernight = istMins >= 22 * 60 + 30 || istMins < 8 * 60 + 30;
+    if (isOvernight && istMins % 45 !== 0) {
+      return;
+    }
     ctx.waitUntil(dispatchWorkflow(env, false));
   },
 
