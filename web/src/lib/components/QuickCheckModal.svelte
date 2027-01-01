@@ -3,6 +3,7 @@
   import type { IpoEntry } from '../types';
   import { evaluateQuickCheck, type QuickCapital, type QuickGoal, type QuickRisk } from '../../utils/decisionEngine';
   import { detectFomoHype } from '../../utils/drhpBouncer';
+  import { BINGO_SQUARES, autoFlagBingo, checkBingoWin } from '../../utils/ipoAnalytics';
 
   let { ipo, onClose }: { ipo: IpoEntry | null; onClose: () => void } = $props();
 
@@ -11,9 +12,15 @@
   let capital = $state<QuickCapital>('single');
   let coolSec = $state(0);
   let coolDismissed = $state(false);
+  let showBingo = $state(false);
+  let bingo = $state<boolean[]>(Array(9).fill(false));
 
   const fomo = $derived(ipo ? detectFomoHype(ipo) : { hyped: false, reason: '' });
+  const bingoWin = $derived(checkBingoWin(bingo));
   $effect(() => {
+    if (ipo) {
+      bingo = autoFlagBingo(ipo);
+    }
     if (ipo && fomo.hyped && !coolDismissed) {
       coolSec = 10;
       const iv = setInterval(() => {
@@ -98,6 +105,38 @@
           </ul>
         </div>
       {/if}
+
+      <div class="space-y-2">
+        <button
+          type="button"
+          onclick={() => (showBingo = !showBingo)}
+          class="w-full py-2 rounded-xl bg-slate-100 dark:bg-[#121212] border border-slate-200 dark:border-[#222222] text-[11px] font-bold cursor-pointer hover:border-rose-400"
+        >
+          {showBingo ? 'Hide Red-Flag Bingo' : 'Red-Flag Bingo (3×3 Pre-Apply Card)'}
+        </button>
+        {#if showBingo}
+          <div class="rounded-2xl p-2.5 border {bingoWin ? 'border-rose-500 bg-rose-500/10' : 'border-slate-200 dark:border-[#222222]'} space-y-2">
+            <div class="grid grid-cols-3 gap-1.5 text-[9.5px] font-bold">
+              {#each BINGO_SQUARES as sq, idx (sq)}
+                <button
+                  type="button"
+                  onclick={() => (bingo = bingo.map((v, i) => (i === idx ? !v : v)))}
+                  class="p-1.5 rounded-lg border leading-tight cursor-pointer {bingo[idx]
+                    ? 'bg-rose-500/20 text-rose-700 dark:text-rose-300 border-rose-500/50'
+                    : 'bg-white dark:bg-black text-slate-600 dark:text-slate-400 border-slate-200 dark:border-[#222222]'}"
+                >
+                  {sq}
+                </button>
+              {/each}
+            </div>
+            {#if bingoWin}
+              <div class="text-[10.5px] font-black text-rose-600 dark:text-rose-400 text-center">
+                BINGO — High-Risk Hype Trap. Read the DRHP twice.
+              </div>
+            {/if}
+          </div>
+        {/if}
+      </div>
 
       <p class="text-[10px] text-center text-slate-600 dark:text-slate-400">Educational framework only — not SEBI investment advice.</p>
     </div>

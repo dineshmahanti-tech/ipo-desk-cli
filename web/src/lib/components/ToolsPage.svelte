@@ -6,6 +6,7 @@
   import { calcAllotmentOdds } from '../../utils/decisionEngine';
   import { loadDiary, saveDiary, summarizeDiary, type DiaryEntry, type DiaryStatus } from '../../utils/ipoDiaryStore';
   import { shareOrDownloadWrapped } from '../../utils/wrappedCanvas';
+  import { calcLuckStreak, calcOpportunityCost, groupBySector } from '../../utils/ipoAnalytics';
 
   let {
     ipos = [],
@@ -21,6 +22,8 @@
 
   let subTab = $state<'odds' | 'reality' | 'wait' | 'diary'>('odds');
   let rewindIdx = $state(0);
+  let benchAnnualPct = $state(12);
+  let selectedSector = $state<string | null>(null);
 
   // 1. Allotment Odds Calculator
   let pans = $state(2);
@@ -41,6 +44,7 @@
   const hypeTraps = $derived(normalizedRecords.filter((r) => (r.gmp >= 10 && r.actual <= r.gmp * 0.5) || r.actual <= 0));
   const quietWinners = $derived(normalizedRecords.filter((r) => r.actual >= 8 && r.actual >= r.gmp * 0.7));
   const pendingAllot = $derived(ipos.filter((i) => i.lifecycle_stage === 'allotment_pending' || i.lifecycle_stage === 'allotment_out'));
+  const sectorTiles = $derived(groupBySector(ipos, normalizedRecords));
 
   // 3. My IPO Diary
   const STATUSES: DiaryStatus[] = ['Applied', 'Allotted', 'Not Allotted', 'Exited', 'Holding'];
@@ -53,6 +57,7 @@
   let diaryMsg = $state('');
 
   const summary = $derived(summarizeDiary(entries));
+  const luck = $derived(calcLuckStreak(entries, Math.max(2, retailSub)));
 
   function addDiaryEntry() {
     const clean = newName.trim();
@@ -246,6 +251,46 @@
           <span><span class="inline-block w-2.5 h-2.5 rounded bg-emerald-500 mr-1"></span>Actual Listing %</span>
         </div>
 
+        <div class="rounded-xl p-3 bg-slate-100 dark:bg-[#121212] border border-slate-200 dark:border-[#222222] space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold">
+            <span>IPO vs. Benchmark ({benchAnnualPct}% p.a. est.)</span>
+            <label class="inline-flex items-center gap-1.5 text-[10px]">
+              <span>Bench %</span>
+              <input type="number" min="0" max="40" step="1" bind:value={benchAnnualPct} class="w-14 px-2 py-0.5 rounded bg-white dark:bg-black border border-slate-300 dark:border-[#222222] tabular-mono" />
+            </label>
+          </div>
+          <div class="flex flex-wrap gap-2 text-[10px]">
+            {#each normalizedRecords as rec (rec.name)}
+              <div class="rounded-lg bg-white dark:bg-black border border-slate-200 dark:border-[#222222] px-2.5 py-1.5 tabular-mono">
+                <strong>{rec.name}:</strong> IPO {calcOpportunityCost(rewindIdx === 0 ? rec.actual : rec.current, 15000, benchAnnualPct, rewindIdx === 0 ? 10 : 60).ipoRs >= 0 ? '+' : ''}₹{calcOpportunityCost(rewindIdx === 0 ? rec.actual : rec.current, 15000, benchAnnualPct, rewindIdx === 0 ? 10 : 60).ipoRs} vs Bench {calcOpportunityCost(rewindIdx === 0 ? rec.actual : rec.current, 15000, benchAnnualPct, rewindIdx === 0 ? 10 : 60).benchRs >= 0 ? '+' : ''}₹{calcOpportunityCost(rewindIdx === 0 ? rec.actual : rec.current, 15000, benchAnnualPct, rewindIdx === 0 ? 10 : 60).benchRs}
+              </div>
+            {/each}
+          </div>
+        </div>
+
+        {#if sectorTiles.length > 0}
+          <div class="space-y-2">
+            <div class="font-bold text-[11px] text-slate-600 dark:text-slate-400">Sector Heat Mini-Map (tap to filter)</div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {#each sectorTiles as tile (tile.sector)}
+                <button
+                  type="button"
+                  onclick={() => (selectedSector = selectedSector === tile.sector ? null : tile.sector)}
+                  class="text-left rounded-xl p-2.5 border cursor-pointer {tile.avgGainPct >= 10
+                    ? 'bg-emerald-500/10 border-emerald-500/40'
+                    : tile.avgGainPct >= 0
+                      ? 'bg-amber-500/10 border-amber-500/40'
+                      : 'bg-rose-500/10 border-rose-500/40'} {selectedSector === tile.sector ? 'ring-2 ring-emerald-400' : ''}"
+                >
+                  <div class="font-black truncate">{tile.sector}</div>
+                  <div class="text-[10px] tabular-mono text-slate-600 dark:text-slate-400">{tile.count} IPO · {tile.hitRatePct}% +ve</div>
+                  <div class="tabular-mono font-black">{tile.avgGainPct >= 0 ? '+' : ''}{tile.avgGainPct}% avg</div>
+                </button>
+              {/each}
+            </div>
+          </div>
+        {/if}
+
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div class="rounded-xl p-3 bg-rose-500/10 border border-rose-500/25 space-y-1.5">
             <div class="font-black text-rose-700 dark:text-rose-300">Hype Traps / Underperformers</div>
@@ -334,6 +379,14 @@
           <div class="text-base font-black {summary.netPnl >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}">
             {summary.netPnl >= 0 ? '+' : ''}₹{summary.netPnl.toLocaleString('en-IN')}
           </div>
+        </div>
+      </div>
+
+      <div class="rounded-xl p-3 bg-amber-500/10 border border-amber-500/25 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+        <div>
+          <strong class="text-amber-800 dark:text-amber-300">{luck.badge}</strong>
+          <span class="text-slate-700 dark:text-slate-300 ml-1.5">· Current miss streak: {luck.currentStreak} · Longest: {luck.longestStreak}</span>
+          <div class="text-[10px] text-slate-600 dark:text-slate-400 mt-0.5">{luck.probNote}</div>
         </div>
       </div>
 

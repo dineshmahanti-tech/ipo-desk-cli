@@ -3,6 +3,7 @@
   import { ArrowLeft, ChevronDown, Search } from 'lucide-svelte';
   import { LEARN_CATEGORIES, LEARN_ITEMS, type LearnCategory } from '../../data/ipoLearnData';
   import LearnVisuals from './LearnVisuals.svelte';
+  import PreOpenSimulator from './PreOpenSimulator.svelte';
 
   let { onExit, onOpenPlay }: { onExit: () => void; onOpenPlay: () => void } = $props();
 
@@ -111,6 +112,8 @@
     </div>
     <p class="text-[10px] text-slate-600 dark:text-slate-400">For learning and awareness only — not SEBI investment advice.</p>
   </section>
+
+  <PreOpenSimulator />
 
   <!-- Search + Category Filter Pills -->
   <div class="space-y-2.5">

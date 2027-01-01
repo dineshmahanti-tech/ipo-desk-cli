@@ -1,9 +1,10 @@
 <script lang="ts">
-  import { ArrowRight, CalendarClock, Share2, Sparkles, Star, Zap } from 'lucide-svelte';
+  import { ArrowRight, CalendarClock, CalendarPlus, Share2, Sparkles, Star, Zap } from 'lucide-svelte';
   import type { IpoEntry } from '../types';
   import { parseNum } from '../api';
   import { shareOrDownloadReportCard } from '../../utils/reportCardCanvas';
   import { buildXray, getAnchorLockinBadge } from '../../utils/drhpBouncer';
+  import { downloadSmartIcs } from '../../utils/icsExport';
 
   let {
     ipo,
@@ -250,6 +251,15 @@
       </span>
     </div>
     <div class="flex items-center gap-1.5">
+      <button
+        type="button"
+        onclick={(e) => { e.stopPropagation(); downloadSmartIcs(ipo); }}
+        aria-label={`Add ${ipo.name} reminder to calendar`}
+        title="Add Reminder (.ics)"
+        class="p-1.5 rounded-lg border bg-white/60 dark:bg-white/[0.04] border-slate-300 dark:border-white/10 hover:border-amber-400 transition cursor-pointer"
+      >
+        <CalendarPlus class="w-3 h-3" />
+      </button>
       <button
         type="button"
         onclick={shareSnapshot}
