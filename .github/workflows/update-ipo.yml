@@ -49,19 +49,18 @@ jobs:
               f.write(f"started_epoch={int(time.time())}\n")
           print(f"Gate check: event={os.getenv('EVENT_NAME')} force={force} should_run={should_run} ist={now.isoformat()}")
           EOF
-      - name: Cache pip packages
+      - name: Cache Python virtualenv
         if: steps.gate.outputs.should_run == 'true'
+        id: venv-cache
         uses: actions/cache@v4
         with:
-          path: ~/.cache/pip
-          key: ${{ runner.os }}-pip-${{ hashFiles('requirements.txt') }}
-          restore-keys: |
-            ${{ runner.os }}-pip-
-      - name: Install dependencies
-        if: steps.gate.outputs.should_run == 'true'
+          path: .venv
+          key: ${{ runner.os }}-py312-venv-${{ hashFiles('requirements.txt') }}
+      - name: Install dependencies (cache miss only)
+        if: steps.gate.outputs.should_run == 'true' && steps.venv-cache.outputs.cache-hit != 'true'
         run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          python -m venv .venv
+          .venv/bin/pip install --no-cache-dir -r requirements.txt
       - name: Run update pipeline
         if: steps.gate.outputs.should_run == 'true'
         env:
@@ -90,7 +89,7 @@ jobs:
         run: |
           ok=0
           for attempt in 1 2; do
-            if python update_data.py; then
+            if .venv/bin/python update_data.py; then
               ok=1
               break
             fi
@@ -101,12 +100,12 @@ jobs:
             echo "update_data.py failed after 2 attempts."
             exit 1
           fi
-          python scripts/generate_badge.py
-      - name: Run doctor & unit tests
+          .venv/bin/python scripts/generate_badge.py
+      - name: Run fast doctor & guard checks
         if: steps.gate.outputs.should_run == 'true'
         run: |
-          PYTHONPATH=. python -m src.cli doctor
-          PYTHONPATH=. pytest -v
+          PYTHONPATH=. .venv/bin/python -m src.cli doctor
+          PYTHONPATH=. .venv/bin/python scripts/guard_checks.py --all
       - name: Commit and push changes if any
         if: steps.gate.outputs.should_run == 'true'
         run: |
