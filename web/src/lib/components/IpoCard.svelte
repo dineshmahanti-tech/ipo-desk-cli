@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { ArrowRight, Star, Zap } from 'lucide-svelte';
+  import { ArrowRight, Share2, Star, Zap } from 'lucide-svelte';
   import type { IpoEntry } from '../types';
-  import { parseNum } from '../api';
+  import { downloadPngCard, parseNum } from '../api';
 
   let {
     ipo,
@@ -42,6 +42,44 @@
   const lotMissing = $derived(
     (ipo.lot_cost_num ?? parseNum(ipo.lot_cost)) <= 0 || String(ipo.lot_cost || '').toUpperCase() === 'TBD'
   );
+  const slotFit = $derived.by(() => {
+    const cost = Number(ipo.lot_cost_num ?? parseNum(ipo.lot_cost));
+    if (cost <= 0) return null;
+    if (ipo.is_sme || cost > 30000) return { label: 'SME Heavy', cls: 'bg-purple-500/15 text-purple-800 dark:text-purple-300 border-purple-500/30' };
+    return { label: '1-Lot Fit', cls: 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-500/30' };
+  });
+  const divergencePill = $derived.by(() => {
+    const gmp = Number(ipo.gmp_pct || 0);
+    const qib = Number(ipo.sub_qib || 0);
+    if (gmp >= 15 && qib < 2) {
+      return { label: 'Hype Risk', cls: 'bg-rose-500/15 text-rose-800 dark:text-rose-300 border-rose-500/30' };
+    }
+    if (qib >= 10 && gmp >= 5) {
+      return { label: 'Smart Money', cls: 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-500/30' };
+    }
+    return null;
+  });
+
+  function shareSnapshot(e: MouseEvent) {
+    e.stopPropagation();
+    const accent = ipo.badge_color === 'green' ? '#10b981' : ipo.badge_color === 'red' ? '#f43f5e' : '#f59e0b';
+    downloadPngCard(
+      ipo.name,
+      ipo.is_sme ? 'SME' : 'MAINBOARD',
+      ipo.verdict,
+      ipo.score_out_of_5 || '',
+      accent,
+      [
+        ['LOT COST', ipo.lot_cost || 'N/A'],
+        ['GMP', ipo.gmp_text || 'N/A'],
+        ['TOTAL SUB', ipo.sub_total || 'N/A'],
+        ['QIB', `${ipo.sub_qib ?? 0}x`],
+        ['ODDS', ipo.retail_odds_label || 'N/A'],
+        ['EV / PAN', `₹${Number(ipo.ev_per_pan || 0).toLocaleString('en-IN')}`]
+      ],
+      ipo.close_date || ipo.allotment_date || ''
+    );
+  }
 </script>
 
 <!-- svelte-ignore a11y_click_events_have_key_events -->
@@ -80,6 +118,12 @@
       {/if}
       {#if isClosed}
         <span class="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-slate-200/80 dark:bg-slate-500/15 text-slate-700 dark:text-slate-300 border border-slate-300/80 dark:border-slate-500/25">Closed</span>
+      {/if}
+      {#if slotFit}
+        <span class="text-[10px] font-bold px-2 py-0.5 rounded border {slotFit.cls}">{slotFit.label}</span>
+      {/if}
+      {#if divergencePill}
+        <span class="text-[10px] font-black uppercase px-2 py-0.5 rounded border {divergencePill.cls}">{divergencePill.label}</span>
       {/if}
     </div>
 
@@ -138,14 +182,25 @@
       {lotMissing ? 'Lot/Price Unavailable' : 'Deep Dive'}
       <ArrowRight class="w-3.5 h-3.5" />
     </span>
-    <button
-      type="button"
-      onclick={(e) => { e.stopPropagation(); onToggleCompare(ipo.name); }}
-      class="px-2.5 py-1 rounded-lg text-[10px] font-bold border transition cursor-pointer {isCompared
-        ? 'bg-sky-500 text-white border-sky-500'
-        : 'bg-white/60 dark:bg-white/[0.04] border-slate-300 dark:border-white/10 hover:border-sky-400'}"
-    >
-      {isCompared ? '✓ Added' : '+ Compare'}
-    </button>
+    <div class="flex items-center gap-1.5">
+      <button
+        type="button"
+        onclick={shareSnapshot}
+        aria-label={`Share ${ipo.name} verdict snapshot`}
+        title="Share Verdict PNG"
+        class="p-1.5 rounded-lg border bg-white/60 dark:bg-white/[0.04] border-slate-300 dark:border-white/10 hover:border-emerald-400 transition cursor-pointer"
+      >
+        <Share2 class="w-3 h-3" />
+      </button>
+      <button
+        type="button"
+        onclick={(e) => { e.stopPropagation(); onToggleCompare(ipo.name); }}
+        class="px-2.5 py-1 rounded-lg text-[10px] font-bold border transition cursor-pointer {isCompared
+          ? 'bg-sky-500 text-white border-sky-500'
+          : 'bg-white/60 dark:bg-white/[0.04] border-slate-300 dark:border-white/10 hover:border-sky-400'}"
+      >
+        {isCompared ? '✓ Added' : '+ Compare'}
+      </button>
+    </div>
   </div>
 </div>

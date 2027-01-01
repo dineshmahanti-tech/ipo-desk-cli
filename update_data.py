@@ -805,7 +805,7 @@ def main() -> int:
         save_backup(META_PATH)
         atomic_write_text(DATA_PATH, validated.model_dump_json(indent=2))
         atomic_write_json(META_PATH, meta)
-        from src.self_heal import write_health_log
+        from src.self_heal import evaluate_source_drift, write_health_log
         health_entries = [
             {
                 "source": str(k),
@@ -831,6 +831,7 @@ def main() -> int:
                     "suppressed_duplicates": int(wa_h.get("suppressed_duplicates") or 0),
                 }
             )
+        health_entries = evaluate_source_drift(health_entries, streak_map=meta.get("feed_zero_streak"))
         write_health_log(health_entries, now_ist=now_dt)
         briefing = generate_briefing(validated.model_dump(), now_ist=now_dt)
         atomic_write_json(BRIEFING_PATH, briefing)

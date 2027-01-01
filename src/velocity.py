@@ -70,3 +70,60 @@ def compute_velocity_metrics(
         "qib_velocity_per_hr": velocity,
         "is_late_surge": is_late_surge,
     }
+
+
+def compute_divergence_and_surge_signals(
+    ipo: Dict[str, Any],
+    qib_velocity_per_hr: float = 0.0,
+    now_ist: Optional[datetime] = None,
+) -> Dict[str, Any]:
+    """Deterministically classify GMP-vs-QIB divergence and Day-3 late-surge probability.
+
+    Returns dict with:
+      - `gmp_qib_divergence`: 'hype_risk' | 'smart_money' | 'aligned' | 'unknown'
+      - `divergence_warning`: plain-English note (empty if aligned)
+      - `late_surge_probability_pct`: bounded integer [0, 95]
+    """
+    qib = float(ipo.get("sub_qib") or 0.0)
+    gmp_pct = float(ipo.get("gmp_pct") or 0.0)
+    vel = float(qib_velocity_per_hr or 0.0)
+    ofs_pct = int(ipo.get("ofs_pct") or 0)
+    now = (now_ist or datetime.now(IST)).astimezone(IST)
+
+    if qib <= 0.0 and gmp_pct == 0.0:
+        divergence = "unknown"
+        warning = ""
+    elif gmp_pct >= 15.0 and qib < 2.0:
+        divergence = "hype_risk"
+        warning = f"High GMP ({gmp_pct:+.1f}%) vs low QIB ({qib:.2f}x) — hype risk."
+    elif gmp_pct >= 15.0 and ofs_pct >= 60:
+        divergence = "hype_risk"
+        warning = f"Elevated OFS ({ofs_pct}%) despite +{gmp_pct:.1f}% GMP — insider exit risk."
+    elif qib >= 10.0 and gmp_pct >= 5.0:
+        divergence = "smart_money"
+        warning = f"Institutional QIB ({qib:.2f}x) aligns with positive GMP ({gmp_pct:+.1f}%)."
+    else:
+        divergence = "aligned"
+        warning = ""
+
+    # Deterministic late-surge probability (0-95) based on QIB base, velocity, and IST afternoon progress
+    cur_m = now.hour * 60 + now.minute
+    afternoon_factor = 1.0 if cur_m >= (13 * 60 + 30) else 0.7
+    base = 10.0
+    if qib >= 10.0:
+        base += 45.0
+    elif qib >= 3.0:
+        base += 25.0
+    elif qib >= 1.0:
+        base += 10.0
+    if vel > 0:
+        base += min(30.0, vel * 6.0)
+    if gmp_pct >= 15.0:
+        base += 10.0
+    prob = int(round(max(0.0, min(95.0, base * afternoon_factor))))
+
+    return {
+        "gmp_qib_divergence": divergence,
+        "divergence_warning": warning,
+        "late_surge_probability_pct": prob,
+    }

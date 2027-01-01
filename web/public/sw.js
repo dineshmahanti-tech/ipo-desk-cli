@@ -1,0 +1,78 @@
+/* ILoveIPO PWA Service Worker (zero-cost Cloudflare Pages)
+ * - Static shell/assets: cache-first with background refresh
+ * - Live *.json feeds: strictly network-first (`cache: "no-store"`), offline stale fallback tagged with `X-ILoveIPO-Cache: stale`
+ */
+const SHELL_CACHE = 'iloveipo-shell-v1';
+const DATA_CACHE = 'iloveipo-data-v1';
+const SHELL_ASSETS = ['/', '/index.html', '/manifest.webmanifest', '/theme-init.js'];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(SHELL_CACHE).then((cache) => cache.addAll(SHELL_ASSETS).catch(() => {}))
+  );
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(
+        keys
+          .filter((k) => k !== SHELL_CACHE && k !== DATA_CACHE)
+          .map((k) => caches.delete(k))
+      )
+    )
+  );
+  self.clients.claim();
+});
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+
+  // Live JSON feeds: strictly network-first with `cache: "no-store"`
+  if (url.pathname.endsWith('.json')) {
+    event.respondWith(
+      fetch(req, { cache: 'no-store' })
+        .then((res) => {
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(DATA_CACHE).then((c) => c.put(req, copy).catch(() => {}));
+          }
+          return res;
+        })
+        .catch(async () => {
+          const cached = await caches.match(req);
+          if (!cached) {
+            return new Response(JSON.stringify({ error: 'offline' }), {
+              status: 503,
+              headers: { 'Content-Type': 'application/json', 'X-ILoveIPO-Cache': 'miss' }
+            });
+          }
+          const headers = new Headers(cached.headers);
+          headers.set('X-ILoveIPO-Cache', 'stale');
+          return new Response(await cached.text(), { status: 200, headers });
+        })
+    );
+    return;
+  }
+
+  // Same-origin static assets: stale-while-revalidate
+  if (url.origin === self.location.origin) {
+    event.respondWith(
+      caches.match(req).then((cached) => {
+        const net = fetch(req)
+          .then((res) => {
+            if (res.ok && res.type === 'basic') {
+              const copy = res.clone();
+              caches.open(SHELL_CACHE).then((c) => c.put(req, copy).catch(() => {}));
+            }
+            return res;
+          })
+          .catch(() => cached);
+        return cached || net;
+      })
+    );
+  }
+});
