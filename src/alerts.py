@@ -2,6 +2,7 @@ import hashlib
 import json
 import logging
 import os
+import threading
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
@@ -11,6 +12,8 @@ from typing import Any, Dict, List, Optional
 logger = logging.getLogger(__name__)
 IST = timezone(timedelta(hours=5, minutes=30))
 RULES_PATH = Path(__file__).resolve().parent.parent / "rules.yaml"
+# Serialize check-and-record of dedup keys so concurrent alert dispatches cannot double-send.
+_ALERT_DEDUP_LOCK = threading.Lock()
 
 
 def _load_alert_rules() -> Dict[str, Any]:
@@ -457,28 +460,35 @@ def dispatch_alerts(
         }
         return []
 
-    sent = list(meta.get("sent_alerts") or [])
-    events = detect_alert_events(
-        ipos,
-        sent,
-        now_ist=now_ist,
-        meta=meta,
-        last_state=prev_state,
-        rules=cfg,
-    )
-    # Count how many candidate events would have fired without dedup keys
-    all_candidates = detect_alert_events(
-        ipos,
-        [],
-        now_ist=now_ist,
-        meta=meta,
-        last_state=prev_state,
-        rules=cfg,
-    )
-    suppressed_dups = max(0, len(all_candidates) - len(events))
+    with _ALERT_DEDUP_LOCK:
+        sent = list(meta.get("sent_alerts") or [])
+        events = detect_alert_events(
+            ipos,
+            sent,
+            now_ist=now_ist,
+            meta=meta,
+            last_state=prev_state,
+            rules=cfg,
+        )
+        # Count how many candidate events would have fired without dedup keys
+        all_candidates = detect_alert_events(
+            ipos,
+            [],
+            now_ist=now_ist,
+            meta=meta,
+            last_state=prev_state,
+            rules=cfg,
+        )
+        suppressed_dups = max(0, len(all_candidates) - len(events))
+        # Reserve keys before fan-out so overlapping callers immediately see them as claimed.
+        reserved_keys = [ev["key"] for ev in events]
+        if reserved_keys:
+            meta["sent_alerts"] = (sent + reserved_keys)[-200:]
+
     dispatched_keys: List[str] = []
     wa_sent = 0
     wa_failed = 0
+    confirmed_keys: List[str] = []
 
     for ev in events:
         tasks: List[Any] = []
@@ -507,7 +517,7 @@ def dispatch_alerts(
             else:
                 wa_failed += 1
         if any(results):
-            sent.append(ev["key"])
+            confirmed_keys.append(ev["key"])
             dispatched_keys.append(ev["key"])
 
     if not wa_configured:
@@ -521,16 +531,20 @@ def dispatch_alerts(
     else:
         wa_status = "failed"
 
-    meta["whatsapp_health"] = {
-        "status": wa_status,
-        "configured": wa_configured,
-        "sent_count": wa_sent,
-        "failed_count": wa_failed,
-        "suppressed_duplicates": suppressed_dups,
-        "last_checked_ist": now_str,
-        "error": f"{wa_failed} WhatsApp send(s) failed" if wa_failed > 0 else "",
-    }
-    meta["sent_alerts"] = sent[-200:]
-    meta["last_alerted_state"] = current_state
-    meta["last_alerted_state_hash"] = _snapshot_hash(current_state)
+    with _ALERT_DEDUP_LOCK:
+        # Release only keys where every channel failed so the next run can retry.
+        failed_keys = set(reserved_keys) - set(confirmed_keys)
+        current_sent = [k for k in (meta.get("sent_alerts") or []) if k not in failed_keys]
+        meta["sent_alerts"] = current_sent[-200:]
+        meta["whatsapp_health"] = {
+            "status": wa_status,
+            "configured": wa_configured,
+            "sent_count": wa_sent,
+            "failed_count": wa_failed,
+            "suppressed_duplicates": suppressed_dups,
+            "last_checked_ist": now_str,
+            "error": f"{wa_failed} WhatsApp send(s) failed" if wa_failed > 0 else "",
+        }
+        meta["last_alerted_state"] = current_state
+        meta["last_alerted_state_hash"] = _snapshot_hash(current_state)
     return dispatched_keys

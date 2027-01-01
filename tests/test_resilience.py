@@ -99,7 +99,8 @@ def test_fetch_url_text_429_backoff_and_final_403_only():
         text2, err2 = common.fetch_url_text("https://rate-test.example/data", retries=1)
     assert text2 == "after-429"
     assert err2 is None
-    mock_sleep.assert_called_with(1.2)
+    assert mock_sleep.call_count == 1
+    assert mock_sleep.call_args[0][0] >= 1.2
 
 
 def test_worker_security_timeout_and_cors_contracts():

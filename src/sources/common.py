@@ -1,4 +1,5 @@
 import logging
+import random
 import threading
 import time
 import urllib.parse
@@ -39,6 +40,21 @@ DEFAULT_HEADERS = {
 _HOST_COOLDOWN: Dict[str, float] = {}
 _COOLDOWN_LOCK = threading.Lock()
 DEFAULT_COOLDOWN_SECONDS = 6 * 3600
+
+# Per-host concurrency cap prevents parallel scrapers from hammering one domain into 429/403 bans.
+_HOST_SEMAPHORES: Dict[str, threading.Semaphore] = {}
+_SEM_LOCK = threading.Lock()
+MAX_CONCURRENT_PER_HOST = 2
+
+
+def _host_semaphore(url: str) -> threading.Semaphore:
+    host = _host_of(url) or "_default"
+    with _SEM_LOCK:
+        sem = _HOST_SEMAPHORES.get(host)
+        if sem is None:
+            sem = threading.Semaphore(MAX_CONCURRENT_PER_HOST)
+            _HOST_SEMAPHORES[host] = sem
+        return sem
 
 
 def _host_of(url: str) -> str:
@@ -98,30 +114,33 @@ def fetch_url_text(url: str, timeout: int = 8, retries: int = 1) -> Tuple[Option
     last_err: Optional[str] = None
     last_403 = False
     last_404 = False
+    sem = _host_semaphore(url)
     for attempt in range(retries + 1):
         last_403 = False
         last_404 = False
         try:
             req = urllib.request.Request(url, headers=DEFAULT_HEADERS)
-            with urllib.request.urlopen(req, timeout=timeout) as resp:
-                if resp.status == 200:
-                    return resp.read().decode("utf-8", errors="ignore"), None
-                last_err = f"HTTP {resp.status}"
-                if resp.status == 429 and attempt < retries:
-                    time.sleep(1.2)
-                    continue
+            with sem:
+                with urllib.request.urlopen(req, timeout=timeout) as resp:
+                    if resp.status == 200:
+                        return resp.read().decode("utf-8", errors="ignore"), None
+                    last_err = f"HTTP {resp.status}"
+                    if (resp.status == 429 or 500 <= resp.status < 600) and attempt < retries:
+                        time.sleep(1.2 * (attempt + 1) + random.uniform(0.05, 0.35))
+                        continue
         except Exception as exc:
             last_err = str(exc)
             if "403" in last_err:
                 last_403 = True
+                break
             elif "404" in last_err:
                 last_404 = True
                 break
-            elif "429" in last_err and attempt < retries:
-                time.sleep(1.2)
+            elif ("429" in last_err or "500" in last_err or "502" in last_err or "503" in last_err or "504" in last_err) and attempt < retries:
+                time.sleep(1.2 * (attempt + 1) + random.uniform(0.05, 0.35))
                 continue
             if attempt < retries:
-                time.sleep(0.4)
+                time.sleep(0.3 + random.uniform(0.05, 0.25))
     if last_403:
         cffi_text, cffi_err = _try_curl_cffi(url, timeout=timeout)
         if cffi_text:

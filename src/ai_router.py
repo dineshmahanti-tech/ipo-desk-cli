@@ -5,7 +5,10 @@ import json
 import logging
 import os
 import re
+import threading
+import time
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from src.ai_analyst import (
@@ -20,6 +23,53 @@ from src.ai_analyst import (
 )
 
 logger = logging.getLogger(__name__)
+
+# Short-lived provider cooldown so repeated 429s fail over immediately instead of stalling every IPO.
+_PROVIDER_COOLDOWN: Dict[str, float] = {}
+_PROVIDER_LOCK = threading.Lock()
+DEFAULT_PROVIDER_COOLDOWN_S = 120.0
+
+
+def is_provider_cooled_down(provider: str, now_ts: Optional[float] = None) -> bool:
+    cur = time.time() if now_ts is None else now_ts
+    with _PROVIDER_LOCK:
+        return cur < _PROVIDER_COOLDOWN.get(provider, 0.0)
+
+
+def trip_provider(provider: str, cooldown_seconds: float = DEFAULT_PROVIDER_COOLDOWN_S, now_ts: Optional[float] = None) -> None:
+    cur = time.time() if now_ts is None else now_ts
+    with _PROVIDER_LOCK:
+        _PROVIDER_COOLDOWN[provider] = cur + cooldown_seconds
+
+
+def reset_provider_cooldowns() -> None:
+    with _PROVIDER_LOCK:
+        _PROVIDER_COOLDOWN.clear()
+
+
+def enrich_batch_parallel(
+    items: List[Any],
+    worker_fn: Callable[[Any], Any],
+    max_workers: int = 2,
+) -> List[Any]:
+    """Run fault-isolated bounded parallel enrichment; one failing IPO never cancels siblings."""
+    if not items:
+        return []
+    workers = max(1, min(max_workers, len(items)))
+    results: List[Any] = [None] * len(items)
+
+    def _safe_run(pair: Tuple[int, Any]) -> Tuple[int, Any]:
+        idx, item = pair
+        try:
+            return idx, worker_fn(item)
+        except Exception as exc:
+            logger.debug("Parallel enrichment item %d failed: %s", idx, exc)
+            return idx, None
+
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        for idx, res in pool.map(_safe_run, enumerate(items)):
+            results[idx] = res
+    return results
 
 _PII_PATTERNS = (
     re.compile(r"\b[A-Z]{5}[0-9]{4}[A-Z]\b"),  # Indian PAN format
@@ -143,6 +193,9 @@ def route_llm_json(
     errors: List[str] = []
 
     for idx, (provider, model, fn) in enumerate(chain):
+        if is_provider_cooled_down(provider):
+            errors.append(f"{provider}:{model} [cooldown_skip]")
+            continue
         try:
             data = _call_with_retry(fn, max_retries=retries, base_delay=base_delay)
             return {
@@ -154,6 +207,8 @@ def route_llm_json(
             }
         except Exception as exc:
             code = _extract_http_code(exc)
+            if code == 429:
+                trip_provider(provider)
             tag = f"HTTP {code}" if code else type(exc).__name__
             clean = _sanitize_error(exc)
             logger.debug("Router provider %s:%s failed (%s): %s", provider, model, tag, clean)

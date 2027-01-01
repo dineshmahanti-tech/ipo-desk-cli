@@ -58,6 +58,9 @@ export function validateSchemaVersion(data: DashboardPayload | null): string | n
   return null;
 }
 
+const FETCH_TIMEOUT_MS = 8000;
+let inFlightBundle: Promise<DeskBundle> | null = null;
+
 async function fetchJsonWithMeta<T>(
   file: string,
   isValid?: (val: unknown) => boolean
@@ -65,8 +68,10 @@ async function fetchJsonWithMeta<T>(
   const stamp = Date.now();
   const candidates = getDataCandidates(file, stamp);
   for (const url of candidates) {
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS) : null;
     try {
-      const resp = await fetch(url, { cache: 'no-store' });
+      const resp = await fetch(url, { cache: 'no-store', signal: ctrl?.signal });
       if (!resp.ok) continue;
       // Skip Cloudflare/SPA HTML fallbacks (text/html served with 200 OK for missing local files).
       const ctype = (resp.headers.get('content-type') || '').toLowerCase();
@@ -80,6 +85,8 @@ async function fetchJsonWithMeta<T>(
       return { data: parsed, swCache };
     } catch {
       // try next candidate
+    } finally {
+      if (timer) clearTimeout(timer);
     }
   }
   return { data: null, swCache: 'offline' };
@@ -91,33 +98,47 @@ async function fetchJson<T>(file: string, isValid?: (val: unknown) => boolean): 
 }
 
 export async function loadDeskBundle(): Promise<DeskBundle> {
-  const [dataRes, meta, history, analytics, health, trackRecord] = await Promise.all([
-    fetchJsonWithMeta<DashboardPayload>(
-      'data.json',
-      (v) => Boolean(v && typeof v === 'object' && Array.isArray((v as DashboardPayload).ipos))
-    ),
-    fetchJson<MetaPayload>('meta.json', (v) => Boolean(v && typeof v === 'object' && !Array.isArray(v))),
-    fetchJson<HistorySnapshot[]>('history.json', (v) => Array.isArray(v)),
-    fetchJson<AnalyticsPayload>('analytics.json', (v) => Boolean(v && typeof v === 'object' && !Array.isArray(v))),
-    fetchJson<HealthPayload>('health.json', (v) => Boolean(v && typeof v === 'object' && !Array.isArray(v))),
-    fetchJson<TrackRecordEntry[]>('track_record.json', (v) => Array.isArray(v))
-  ]);
+  // Coalesce overlapping refreshes (visibilitychange + timer + online) into one shared fetch.
+  if (inFlightBundle) return inFlightBundle;
+  inFlightBundle = (async () => {
+    const settled = await Promise.allSettled([
+      fetchJsonWithMeta<DashboardPayload>(
+        'data.json',
+        (v) => Boolean(v && typeof v === 'object' && Array.isArray((v as DashboardPayload).ipos))
+      ),
+      fetchJson<MetaPayload>('meta.json', (v) => Boolean(v && typeof v === 'object' && !Array.isArray(v))),
+      fetchJson<HistorySnapshot[]>('history.json', (v) => Array.isArray(v)),
+      fetchJson<AnalyticsPayload>('analytics.json', (v) => Boolean(v && typeof v === 'object' && !Array.isArray(v))),
+      fetchJson<HealthPayload>('health.json', (v) => Boolean(v && typeof v === 'object' && !Array.isArray(v))),
+      fetchJson<TrackRecordEntry[]>('track_record.json', (v) => Array.isArray(v))
+    ]);
 
-  const data = dataRes.data;
-  const schemaWarn = validateSchemaVersion(data);
-  if (!data || !Array.isArray(data.ipos)) {
-    throw new Error(schemaWarn || 'Data refreshing — unable to reach live feed right now.');
-  }
-  return {
-    data,
-    meta,
-    history: Array.isArray(history) ? history : [],
-    analytics,
-    health,
-    trackRecord: Array.isArray(trackRecord) ? trackRecord : [],
-    schemaWarn,
-    swCache: dataRes.swCache
-  };
+    const dataRes = settled[0].status === 'fulfilled' ? settled[0].value : { data: null, swCache: 'offline' };
+    const meta = settled[1].status === 'fulfilled' ? settled[1].value : null;
+    const history = settled[2].status === 'fulfilled' ? settled[2].value : null;
+    const analytics = settled[3].status === 'fulfilled' ? settled[3].value : null;
+    const health = settled[4].status === 'fulfilled' ? settled[4].value : null;
+    const trackRecord = settled[5].status === 'fulfilled' ? settled[5].value : null;
+
+    const data = dataRes.data;
+    const schemaWarn = validateSchemaVersion(data);
+    if (!data || !Array.isArray(data.ipos)) {
+      throw new Error(schemaWarn || 'Data refreshing — unable to reach live feed right now.');
+    }
+    return {
+      data,
+      meta,
+      history: Array.isArray(history) ? history : [],
+      analytics,
+      health,
+      trackRecord: Array.isArray(trackRecord) ? trackRecord : [],
+      schemaWarn,
+      swCache: dataRes.swCache
+    };
+  })().finally(() => {
+    inFlightBundle = null;
+  });
+  return inFlightBundle;
 }
 
 export function parseNum(v: unknown): number {
