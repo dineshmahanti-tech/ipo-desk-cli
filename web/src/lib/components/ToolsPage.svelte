@@ -1,0 +1,334 @@
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { ArrowLeft, Download, Plus, Trash2, Upload } from 'lucide-svelte';
+  import type { IpoEntry, TrackRecordEntry } from '../types';
+  import { calcAllotmentOdds } from '../../utils/decisionEngine';
+  import { loadDiary, saveDiary, summarizeDiary, type DiaryEntry, type DiaryStatus } from '../../utils/ipoDiaryStore';
+
+  let {
+    ipos = [],
+    trackRecord = [],
+    onExit
+  }: {
+    ipos: IpoEntry[];
+    trackRecord: TrackRecordEntry[];
+    onExit: () => void;
+  } = $props();
+
+  let subTab = $state<'odds' | 'reality' | 'diary'>('odds');
+
+  // 1. Allotment Odds Calculator
+  let pans = $state(2);
+  let retailSub = $state(12);
+  let lotSize = $state(15000);
+  const calc = $derived(calcAllotmentOdds(pans, retailSub, lotSize));
+
+  // 2. GMP vs Listing Reality Check
+  const normalizedRecords = $derived(
+    trackRecord.map((r) => {
+      const rec = r as TrackRecordEntry & { gmp_day3_pct?: number; actual_listing_pct?: number; verdict?: string };
+      const gmp = Number(rec.gmp_day3_pct ?? 0);
+      const actual = Number(rec.actual_listing_pct ?? rec.actual_gain_pct ?? 0);
+      return { name: rec.name, gmp, actual, verdict: String(rec.verdict || rec.previous_verdict || '') };
+    })
+  );
+  const hypeTraps = $derived(normalizedRecords.filter((r) => r.gmp >= 10 && r.actual <= r.gmp * 0.5 || r.actual <= 0));
+  const quietWinners = $derived(normalizedRecords.filter((r) => r.actual >= 8 && r.actual >= r.gmp * 0.7));
+
+  // 3. My IPO Diary
+  const STATUSES: DiaryStatus[] = ['Applied', 'Allotted', 'Not Allotted', 'Exited', 'Holding'];
+  let entries = $state<DiaryEntry[]>(loadDiary());
+  let newName = $state('');
+  let newPans = $state(1);
+  let newAmount = $state(15000);
+  let newStatus = $state<DiaryStatus>('Applied');
+  let newPnl = $state(0);
+  let diaryMsg = $state('');
+
+  const summary = $derived(summarizeDiary(entries));
+
+  function addDiaryEntry() {
+    const clean = newName.trim();
+    if (!clean) return;
+    const item: DiaryEntry = {
+      id: `${Date.now()}`,
+      name: clean,
+      pans: Math.max(1, Math.min(10, Math.round(newPans || 1))),
+      amountBlocked: Math.max(0, Math.round(newAmount || 0)),
+      status: newStatus,
+      realizedPnl: Math.round(newPnl || 0),
+      loggedAt: new Date().toLocaleDateString('en-IN')
+    };
+    entries = [item, ...entries];
+    saveDiary(entries);
+    newName = '';
+    newPnl = 0;
+  }
+
+  function updateStatus(id: string, status: DiaryStatus) {
+    entries = entries.map((e) => (e.id === id ? { ...e, status } : e));
+    saveDiary(entries);
+  }
+
+  function removeEntry(id: string) {
+    entries = entries.filter((e) => e.id !== id);
+    saveDiary(entries);
+  }
+
+  function clearDiary() {
+    entries = [];
+    saveDiary(entries);
+    diaryMsg = 'Cleared diary.';
+  }
+
+  function exportDiary() {
+    const blob = new Blob([JSON.stringify({ exported_at: new Date().toISOString(), entries }, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'weloveipo-diary-backup.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  }
+
+  function importDiary(ev: Event) {
+    const input = ev.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    file.text().then((txt) => {
+      try {
+        const parsed = JSON.parse(txt) as { entries?: DiaryEntry[] };
+        if (Array.isArray(parsed.entries)) {
+          entries = parsed.entries.filter((x) => x && typeof x.name === 'string');
+          saveDiary(entries);
+          diaryMsg = `Restored ${entries.length} entry(s).`;
+        }
+      } catch {
+        diaryMsg = 'Invalid backup file.';
+      }
+      input.value = '';
+    });
+  }
+
+  onMount(() => {
+    const prevTitle = document.title;
+    document.title = 'IPO Tools — Odds Calculator, Reality Check & Diary | WeLoveIPO';
+    return () => {
+      document.title = prevTitle;
+    };
+  });
+</script>
+
+<div class="w-full max-w-4xl mx-auto px-1 sm:px-2 pb-24 lg:pb-10 space-y-4">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <div>
+      <button type="button" onclick={onExit} class="inline-flex items-center gap-1 text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-emerald-500 cursor-pointer mb-1">
+        <ArrowLeft class="w-3.5 h-3.5" /> Back to Live Desk
+      </button>
+      <h2 class="text-2xl sm:text-3xl font-black tracking-tight">Retail IPO Tools</h2>
+      <p class="text-xs text-slate-600 dark:text-slate-400">Zero-login, 100% browser-side calculators, reality checks &amp; private diary.</p>
+    </div>
+  </div>
+
+  <!-- Tool Sub-Tabs -->
+  <div class="flex flex-wrap gap-1.5 text-xs font-bold">
+    {#each [['odds', 'Odds Calculator'], ['reality', 'GMP Reality Check'], ['diary', 'My IPO Diary']] as [id, lbl] (id)}
+      <button
+        type="button"
+        onclick={() => (subTab = id as typeof subTab)}
+        class="px-3.5 py-2 rounded-xl border transition cursor-pointer {subTab === id
+          ? 'bg-emerald-500 text-slate-950 border-emerald-500'
+          : 'glass-panel hover:border-emerald-400/50'}"
+      >
+        {lbl}
+      </button>
+    {/each}
+  </div>
+
+  {#if subTab === 'odds'}
+    <section class="glass-panel rounded-2xl p-4 sm:p-6 space-y-4 text-xs">
+      <div>
+        <h3 class="text-base font-extrabold">Family PAN Allotment Odds &amp; Capital-Block</h3>
+        <p class="text-slate-600 dark:text-slate-400 mt-0.5">Formula: 1 − (1 − 1 / sub)<sup>PANs</sup></p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <label class="space-y-1.5">
+          <div class="flex justify-between font-bold">
+            <span>Family PANs</span>
+            <span class="tabular-mono text-emerald-700 dark:text-emerald-400">{pans} PAN{pans > 1 ? 's' : ''}</span>
+          </div>
+          <input type="range" min="1" max="6" step="1" bind:value={pans} class="w-full accent-emerald-500 cursor-pointer" />
+        </label>
+
+        <label class="space-y-1.5">
+          <div class="flex justify-between font-bold">
+            <span>Retail Sub (x)</span>
+            <span class="tabular-mono text-sky-700 dark:text-sky-400">{retailSub}x</span>
+          </div>
+          <input type="range" min="1" max="150" step="1" bind:value={retailSub} class="w-full accent-sky-500 cursor-pointer" />
+        </label>
+
+        <label class="space-y-1.5">
+          <span class="font-bold block">Lot Cost (₹)</span>
+          <input
+            type="number"
+            min="1000"
+            step="500"
+            bind:value={lotSize}
+            class="w-full px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#121212] border border-slate-300 dark:border-[#222222] tabular-mono font-bold"
+          />
+        </label>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2 text-center tabular-mono">
+        <div class="rounded-2xl p-3 bg-slate-100 dark:bg-[#121212] border border-slate-200 dark:border-[#222222]">
+          <div class="text-[9px] uppercase text-slate-600 dark:text-slate-400">≥ 1 Lot Odds</div>
+          <div class="text-lg font-black text-emerald-700 dark:text-emerald-400">{calc.probabilityPct}%</div>
+        </div>
+        <div class="rounded-2xl p-3 bg-slate-100 dark:bg-[#121212] border border-slate-200 dark:border-[#222222]">
+          <div class="text-[9px] uppercase text-slate-600 dark:text-slate-400">Approx Chance</div>
+          <div class="text-lg font-black">{calc.oneInN}</div>
+        </div>
+        <div class="rounded-2xl p-3 bg-slate-100 dark:bg-[#121212] border border-slate-200 dark:border-[#222222]">
+          <div class="text-[9px] uppercase text-slate-600 dark:text-slate-400">Cash Blocked</div>
+          <div class="text-lg font-black text-amber-700 dark:text-amber-400">₹{calc.totalBlocked.toLocaleString('en-IN')}</div>
+        </div>
+      </div>
+
+      <div class="rounded-xl p-3 bg-emerald-500/10 border border-emerald-500/25 text-emerald-800 dark:text-emerald-300 font-medium">
+        {calc.realityHint}
+      </div>
+    </section>
+  {:else if subTab === 'reality'}
+    <section class="glass-panel rounded-2xl p-4 sm:p-6 space-y-4 text-xs">
+      <h3 class="text-base font-extrabold">Reality Check: Day-3 GMP vs. Actual Listing</h3>
+
+      {#if normalizedRecords.length > 0}
+        <div class="w-full overflow-x-auto">
+          <svg viewBox={`0 0 ${Math.max(320, normalizedRecords.length * 88)} 160`} class="w-full h-40">
+            {#each normalizedRecords as rec, i (rec.name)}
+              <g transform={`translate(${24 + i * 84}, 0)`}>
+                <rect x="0" y={120 - Math.min(100, Math.max(4, Math.abs(rec.gmp) * 1.5))} width="22" height={Math.min(100, Math.max(4, Math.abs(rec.gmp) * 1.5))} rx="4" fill="#f59e0b" opacity="0.85" />
+                <rect x="26" y={120 - Math.min(100, Math.max(4, Math.abs(rec.actual) * 1.5))} width="22" height={Math.min(100, Math.max(4, Math.abs(rec.actual) * 1.5))} rx="4" fill={rec.actual >= 0 ? '#10b981' : '#f43f5e'} />
+                <text x="24" y="138" font-size="9" text-anchor="middle" fill="#94a3b8" font-weight="700">{rec.name.slice(0, 9)}</text>
+                <text x="24" y="151" font-size="8" text-anchor="middle" fill="#cbd5e1">{rec.gmp}% → {rec.actual}%</text>
+              </g>
+            {/each}
+          </svg>
+        </div>
+        <div class="flex gap-4 text-[10px] font-bold text-slate-600 dark:text-slate-400">
+          <span><span class="inline-block w-2.5 h-2.5 rounded bg-amber-500 mr-1"></span>Day-3 GMP %</span>
+          <span><span class="inline-block w-2.5 h-2.5 rounded bg-emerald-500 mr-1"></span>Actual Listing %</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="rounded-xl p-3 bg-rose-500/10 border border-rose-500/25 space-y-1.5">
+            <div class="font-black text-rose-700 dark:text-rose-300">Hype Traps / Underperformers</div>
+            {#if hypeTraps.length === 0}
+              <p class="text-slate-600 dark:text-slate-400">No hype traps recorded in the current live batch yet.</p>
+            {:else}
+              {#each hypeTraps as r (r.name)}
+                <div class="flex justify-between tabular-mono">
+                  <span class="truncate">{r.name}</span>
+                  <strong>{r.gmp}% → {r.actual}%</strong>
+                </div>
+              {/each}
+            {/if}
+          </div>
+          <div class="rounded-xl p-3 bg-emerald-500/10 border border-emerald-500/25 space-y-1.5">
+            <div class="font-black text-emerald-800 dark:text-emerald-300">Quiet &amp; Solid Winners</div>
+            {#if quietWinners.length === 0}
+              <p class="text-slate-600 dark:text-slate-400">Updates automatically as new IPOs list.</p>
+            {:else}
+              {#each quietWinners as r (r.name)}
+                <div class="flex justify-between tabular-mono">
+                  <span class="truncate">{r.name}</span>
+                  <strong>{r.gmp}% → {r.actual}%</strong>
+                </div>
+              {/each}
+            {/if}
+          </div>
+        </div>
+      {:else}
+        <p class="text-slate-600 dark:text-slate-400">Track record loads automatically from the live feed.</p>
+      {/if}
+    </section>
+  {:else}
+    <section class="glass-panel rounded-2xl p-4 sm:p-6 space-y-4 text-xs">
+      <div class="grid grid-cols-3 gap-2 text-center tabular-mono">
+        <div class="rounded-xl p-2.5 bg-slate-100 dark:bg-[#121212] border border-slate-200 dark:border-[#222222]">
+          <div class="text-[9px] uppercase text-slate-600 dark:text-slate-400">Applied</div>
+          <div class="text-base font-black">{summary.applied}</div>
+        </div>
+        <div class="rounded-xl p-2.5 bg-slate-100 dark:bg-[#121212] border border-slate-200 dark:border-[#222222]">
+          <div class="text-[9px] uppercase text-slate-600 dark:text-slate-400">Allotted</div>
+          <div class="text-base font-black text-emerald-700 dark:text-emerald-400">{summary.allotted} ({summary.hitRatePct}%)</div>
+        </div>
+        <div class="rounded-xl p-2.5 bg-slate-100 dark:bg-[#121212] border border-slate-200 dark:border-[#222222]">
+          <div class="text-[9px] uppercase text-slate-600 dark:text-slate-400">Net P&amp;L</div>
+          <div class="text-base font-black {summary.netPnl >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}">
+            {summary.netPnl >= 0 ? '+' : ''}₹{summary.netPnl.toLocaleString('en-IN')}
+          </div>
+        </div>
+      </div>
+
+      <form onsubmit={(e) => { e.preventDefault(); addDiaryEntry(); }} class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+        <input
+          bind:value={newName}
+          list="live-ipo-names"
+          placeholder="IPO name..."
+          class="col-span-2 sm:col-span-2 px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#121212] border border-slate-300 dark:border-[#222222]"
+        />
+        <datalist id="live-ipo-names">
+          {#each ipos as i (i.name)}<option value={i.name}></option>{/each}
+        </datalist>
+        <input type="number" min="1" max="10" bind:value={newPans} aria-label="PANs applied" placeholder="PANs" class="px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-[#121212] border border-slate-300 dark:border-[#222222]" />
+        <input type="number" min="0" step="500" bind:value={newAmount} aria-label="Amount blocked" placeholder="₹ Blocked" class="px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-[#121212] border border-slate-300 dark:border-[#222222]" />
+        <button type="submit" class="inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl bg-emerald-500 text-slate-950 font-black cursor-pointer">
+          <Plus class="w-3.5 h-3.5" /> Add
+        </button>
+      </form>
+
+      <div class="flex flex-wrap items-center gap-2 text-[10px]">
+        <button type="button" onclick={exportDiary} class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#121212] border border-slate-300 dark:border-[#222222] font-bold cursor-pointer">
+          <Download class="w-3 h-3" /> Export JSON
+        </button>
+        <label class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#121212] border border-slate-300 dark:border-[#222222] font-bold cursor-pointer">
+          <Upload class="w-3 h-3" /> Import JSON
+          <input type="file" accept="application/json,.json" onchange={importDiary} class="hidden" />
+        </label>
+        {#if entries.length > 0}
+          <button type="button" onclick={clearDiary} class="px-2.5 py-1.5 rounded-lg text-rose-600 dark:text-rose-400 font-bold cursor-pointer">Clear Data</button>
+        {/if}
+        {#if diaryMsg}<span class="text-emerald-600 dark:text-emerald-400 font-semibold">{diaryMsg}</span>{/if}
+      </div>
+
+      <div class="space-y-2">
+        {#each entries as e (e.id)}
+          <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-slate-100 dark:bg-[#121212] border border-slate-200 dark:border-[#222222]">
+            <div class="min-w-0">
+              <strong>{e.name}</strong>
+              <div class="text-[10px] text-slate-600 dark:text-slate-400 tabular-mono">{e.pans} PAN · ₹{e.amountBlocked.toLocaleString('en-IN')} · {e.loggedAt}</div>
+            </div>
+            <div class="flex items-center gap-2">
+              <select
+                value={e.status}
+                onchange={(ev) => updateStatus(e.id, (ev.currentTarget as HTMLSelectElement).value as DiaryStatus)}
+                aria-label={`Status for ${e.name}`}
+                class="px-2 py-1 rounded-lg bg-white dark:bg-black border border-slate-300 dark:border-[#222222] text-[10px] font-bold"
+              >
+                {#each STATUSES as s (s)}<option value={s}>{s}</option>{/each}
+              </select>
+              <button type="button" onclick={() => removeEntry(e.id)} aria-label="Remove entry" class="text-rose-500 cursor-pointer">
+                <Trash2 class="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        {/each}
+        {#if entries.length === 0}
+          <p class="text-center text-slate-600 dark:text-slate-400 py-4">Stored strictly in your browser — log your first IPO above.</p>
+        {/if}
+      </div>
+    </section>
+  {/if}
+</div>

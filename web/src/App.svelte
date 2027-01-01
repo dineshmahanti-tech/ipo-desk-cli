@@ -1,13 +1,14 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { Activity, BarChart3, BookOpen, Calendar, Copy, ExternalLink, Flame, Gamepad2, Info, X } from 'lucide-svelte';
+  import { Activity, BookOpen, Calculator, Calendar, Copy, ExternalLink, Flame, Gamepad2, Info, X } from 'lucide-svelte';
   import { formatAgeIst, isEveningAllotmentIst, loadDeskBundle, validateSchemaVersion } from './lib/api';
   import { NTFY_TOPIC, NTFY_URL, getRefreshWorkerUrl } from './lib/config';
-  import type { AnalyticsPayload, DashboardPayload, HealthPayload, HistorySnapshot, IpoEntry, MetaPayload } from './lib/types';
+  import type { AnalyticsPayload, DashboardPayload, HealthPayload, HistorySnapshot, IpoEntry, MetaPayload, TrackRecordEntry } from './lib/types';
   import { REGISTRARS } from './lib/types';
   import HeaderBar from './lib/components/HeaderBar.svelte';
   import IpoCard from './lib/components/IpoCard.svelte';
   import IpoDrawer from './lib/components/IpoDrawer.svelte';
+  import QuickCheckModal from './lib/components/QuickCheckModal.svelte';
   import VelocityChart from './lib/components/VelocityChart.svelte';
   import PortfolioPlanner from './lib/components/PortfolioPlanner.svelte';
   import AskCopilot from './lib/components/AskCopilot.svelte';
@@ -35,6 +36,7 @@
   let history = $state<HistorySnapshot[]>([]);
   let analytics = $state<AnalyticsPayload | null>(null);
   let health = $state<HealthPayload | null>(null);
+  let trackRecord = $state<TrackRecordEntry[]>([]);
   let refreshWarn = $state('');
   let nowMs = $state(Date.now());
   let activeTip = $state<string | null>(null);
@@ -45,15 +47,19 @@
   let waStatus = $state<{ ok: boolean; text: string } | null>(null);
 
   let selectedIpo = $state<IpoEntry | null>(null);
+  let quickCheckIpo = $state<IpoEntry | null>(null);
   let alertsOpen = $state(false);
   let infoModal = $state<'methodology' | 'privacy' | null>(null);
   let showPlay = $state(typeof window !== 'undefined' && window.location.pathname === '/play');
   let showLearn = $state(typeof window !== 'undefined' && window.location.pathname === '/learn');
+  let showTools = $state(typeof window !== 'undefined' && window.location.pathname === '/tools');
   let PlayPageComp = $state<typeof import('./lib/components/PlayPage.svelte').default | null>(null);
   let LearnPageComp = $state<typeof import('./lib/components/LearnPage.svelte').default | null>(null);
+  let ToolsPageComp = $state<typeof import('./lib/components/ToolsPage.svelte').default | null>(null);
 
   async function openPlay() {
     showLearn = false;
+    showTools = false;
     showPlay = true;
     if (typeof window !== 'undefined' && window.location.pathname !== '/play') {
       window.history.pushState({}, '', '/play');
@@ -73,6 +79,7 @@
 
   async function openLearn(hash = '') {
     showPlay = false;
+    showTools = false;
     showLearn = true;
     const targetUrl = hash ? `/learn#${hash}` : '/learn';
     if (typeof window !== 'undefined') {
@@ -87,6 +94,26 @@
   function closeLearn() {
     showLearn = false;
     if (typeof window !== 'undefined' && window.location.pathname === '/learn') {
+      window.history.pushState({}, '', '/');
+    }
+  }
+
+  async function openTools() {
+    showPlay = false;
+    showLearn = false;
+    showTools = true;
+    if (typeof window !== 'undefined' && window.location.pathname !== '/tools') {
+      window.history.pushState({}, '', '/tools');
+    }
+    if (!ToolsPageComp) {
+      const mod = await import('./lib/components/ToolsPage.svelte');
+      ToolsPageComp = mod.default;
+    }
+  }
+
+  function closeTools() {
+    showTools = false;
+    if (typeof window !== 'undefined' && window.location.pathname === '/tools') {
       window.history.pushState({}, '', '/');
     }
   }
@@ -227,6 +254,7 @@
         history = b.history;
         analytics = b.analytics;
         health = b.health;
+        trackRecord = b.trackRecord || [];
         if (selectedIpo) {
           const fresh = b.data.ipos.find((x) => x.name === selectedIpo?.name);
           if (fresh) selectedIpo = fresh;
@@ -282,16 +310,24 @@
     if (showLearn && !LearnPageComp) {
       import('./lib/components/LearnPage.svelte').then((m) => (LearnPageComp = m.default));
     }
+    if (showTools && !ToolsPageComp) {
+      import('./lib/components/ToolsPage.svelte').then((m) => (ToolsPageComp = m.default));
+    }
     const onPopState = () => {
       const isPlay = window.location.pathname === '/play';
       const isLearn = window.location.pathname === '/learn';
+      const isTools = window.location.pathname === '/tools';
       showPlay = isPlay;
       showLearn = isLearn;
+      showTools = isTools;
       if (isPlay && !PlayPageComp) {
         import('./lib/components/PlayPage.svelte').then((m) => (PlayPageComp = m.default));
       }
       if (isLearn && !LearnPageComp) {
         import('./lib/components/LearnPage.svelte').then((m) => (LearnPageComp = m.default));
+      }
+      if (isTools && !ToolsPageComp) {
+        import('./lib/components/ToolsPage.svelte').then((m) => (ToolsPageComp = m.default));
       }
     };
     window.addEventListener('popstate', onPopState);
@@ -400,6 +436,13 @@
     {/each}
     <button
       type="button"
+      onclick={openTools}
+      class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl pill-ease cursor-pointer {showTools ? 'bg-emerald-500 text-slate-950' : 'glass-panel hover:border-emerald-400/50'}"
+    >
+      <Calculator class="w-3.5 h-3.5" /> Tools
+    </button>
+    <button
+      type="button"
       onclick={() => openLearn()}
       class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl pill-ease cursor-pointer {showLearn ? 'bg-emerald-500 text-slate-950' : 'glass-panel hover:border-emerald-400/50'}"
     >
@@ -426,6 +469,12 @@
       <LearnPageComp onExit={closeLearn} onOpenPlay={openPlay} />
     {:else}
       <div class="glass-panel rounded-2xl p-8 text-center text-xs text-slate-400 animate-pulse">Loading IPO Learn Hub…</div>
+    {/if}
+  {:else if showTools}
+    {#if ToolsPageComp}
+      <ToolsPageComp ipos={data?.ipos || []} {trackRecord} onExit={closeTools} />
+    {:else}
+      <div class="glass-panel rounded-2xl p-8 text-center text-xs text-slate-400 animate-pulse">Loading IPO Tools…</div>
     {/if}
   {:else if loading && !data}
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -468,6 +517,7 @@
               onOpen={(x) => (selectedIpo = x)}
               onToggleTrack={toggleTrack}
               onToggleCompare={toggleCompare}
+              onQuickCheck={(x) => (quickCheckIpo = x)}
             />
           {/each}
         </div>
@@ -493,6 +543,7 @@
                 onOpen={(x) => (selectedIpo = x)}
                 onToggleTrack={toggleTrack}
                 onToggleCompare={toggleCompare}
+                onQuickCheck={(x) => (quickCheckIpo = x)}
               />
             {/each}
           </div>
@@ -638,15 +689,16 @@
 
 <!-- Mobile Bottom Navigation -->
 <nav aria-label="Mobile navigation" class="lg:hidden fixed bottom-0 inset-x-0 z-30 glass-panel chrome-blur border-t border-slate-200 dark:border-white/[0.08] flex items-center justify-around py-2 text-[10px] font-bold">
-  <button type="button" onclick={() => { closePlay(); closeLearn(); tab = 'live'; }} class="flex flex-col items-center gap-0.5 {!showPlay && !showLearn && tab === 'live' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-400'}"><Flame class="w-4 h-4" />Live</button>
-  <button type="button" onclick={() => { closePlay(); closeLearn(); tab = 'upcoming'; }} class="flex flex-col items-center gap-0.5 {!showPlay && !showLearn && tab === 'upcoming' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-400'}"><Calendar class="w-4 h-4" />Soon</button>
-  <button type="button" onclick={() => { closePlay(); closeLearn(); tab = 'allot'; }} class="flex flex-col items-center gap-0.5 {!showPlay && !showLearn && tab === 'allot' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-400'}"><Activity class="w-4 h-4" />Allot</button>
-  <button type="button" onclick={() => { closePlay(); closeLearn(); tab = 'track'; }} class="flex flex-col items-center gap-0.5 {!showPlay && !showLearn && tab === 'track' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-400'}"><BarChart3 class="w-4 h-4" />Proof</button>
+  <button type="button" onclick={() => { closePlay(); closeLearn(); closeTools(); tab = 'live'; }} class="flex flex-col items-center gap-0.5 {!showPlay && !showLearn && !showTools && tab === 'live' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-400'}"><Flame class="w-4 h-4" />Live</button>
+  <button type="button" onclick={() => { closePlay(); closeLearn(); closeTools(); tab = 'upcoming'; }} class="flex flex-col items-center gap-0.5 {!showPlay && !showLearn && !showTools && tab === 'upcoming' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-400'}"><Calendar class="w-4 h-4" />Soon</button>
+  <button type="button" onclick={() => { closePlay(); closeLearn(); closeTools(); tab = 'allot'; }} class="flex flex-col items-center gap-0.5 {!showPlay && !showLearn && !showTools && tab === 'allot' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-400'}"><Activity class="w-4 h-4" />Allot</button>
+  <button type="button" onclick={openTools} class="flex flex-col items-center gap-0.5 {showTools ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-400'}"><Calculator class="w-4 h-4" />Tools</button>
   <button type="button" onclick={() => openLearn()} class="flex flex-col items-center gap-0.5 {showLearn ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-400'}"><BookOpen class="w-4 h-4" />Learn</button>
   <button type="button" onclick={openPlay} class="flex flex-col items-center gap-0.5 {showPlay ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-400'}"><Gamepad2 class="w-4 h-4" />Play</button>
 </nav>
 
 <IpoDrawer ipo={selectedIpo} updatedIst={data?.last_updated_ist || ''} onClose={() => (selectedIpo = null)} />
+<QuickCheckModal ipo={quickCheckIpo} onClose={() => (quickCheckIpo = null)} />
 <AskCopilot />
 
 {#if alertsOpen}

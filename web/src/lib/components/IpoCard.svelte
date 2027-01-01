@@ -1,7 +1,8 @@
 <script lang="ts">
-  import { ArrowRight, Share2, Star, Zap } from 'lucide-svelte';
+  import { ArrowRight, Share2, Sparkles, Star, Zap } from 'lucide-svelte';
   import type { IpoEntry } from '../types';
-  import { downloadPngCard, parseNum } from '../api';
+  import { parseNum } from '../api';
+  import { shareOrDownloadReportCard } from '../../utils/reportCardCanvas';
 
   let {
     ipo,
@@ -10,7 +11,8 @@
     isCompared = false,
     onOpen,
     onToggleTrack,
-    onToggleCompare
+    onToggleCompare,
+    onQuickCheck
   }: {
     ipo: IpoEntry;
     isClosed?: boolean;
@@ -19,6 +21,7 @@
     onOpen: (ipo: IpoEntry) => void;
     onToggleTrack: (name: string) => void;
     onToggleCompare: (name: string) => void;
+    onQuickCheck?: (ipo: IpoEntry) => void;
   } = $props();
 
   const scoreVal = $derived(Math.max(0, Math.min(5, Number(ipo.score_num ?? parseNum(ipo.score_out_of_5)))));
@@ -60,25 +63,16 @@
     return null;
   });
 
+  const raceQibPct = $derived.by(() => {
+    const q = Math.max(0, Number(ipo.sub_qib || 0));
+    const r = Math.max(0, Number(ipo.sub_retail || 0));
+    const tot = q + r;
+    return tot > 0 ? Math.max(8, Math.min(92, Math.round((q / tot) * 100))) : 50;
+  });
+
   function shareSnapshot(e: MouseEvent) {
     e.stopPropagation();
-    const accent = ipo.badge_color === 'green' ? '#10b981' : ipo.badge_color === 'red' ? '#f43f5e' : '#f59e0b';
-    downloadPngCard(
-      ipo.name,
-      ipo.is_sme ? 'SME' : 'MAINBOARD',
-      ipo.verdict,
-      ipo.score_out_of_5 || '',
-      accent,
-      [
-        ['LOT COST', ipo.lot_cost || 'N/A'],
-        ['GMP', ipo.gmp_text || 'N/A'],
-        ['TOTAL SUB', ipo.sub_total || 'N/A'],
-        ['QIB', `${ipo.sub_qib ?? 0}x`],
-        ['ODDS', ipo.retail_odds_label || 'N/A'],
-        ['EV / PAN', `₹${Number(ipo.ev_per_pan || 0).toLocaleString('en-IN')}`]
-      ],
-      ipo.close_date || ipo.allotment_date || ''
-    );
+    void shareOrDownloadReportCard(ipo);
   }
 </script>
 
@@ -170,18 +164,46 @@
       </div>
     </div>
 
-    <div class="flex items-center justify-between gap-2 text-[11px] text-slate-600 dark:text-slate-300 tabular-mono mb-2.5">
+    <div class="flex items-center justify-between gap-2 text-[11px] text-slate-600 dark:text-slate-300 tabular-mono mb-2">
       <span class="truncate">{isClosed ? `Allot: ${ipo.allotment_date || 'TBD'}` : ipo.close_date || 'TBD'}</span>
       <span class="truncate">{ipo.retail_odds_label || 'Odds N/A'}</span>
       <span class="font-bold {(ipo.ev_per_pan ?? 0) > 0 ? 'text-emerald-600 dark:text-emerald-400' : ''}">EV ₹{Number(ipo.ev_per_pan || 0).toLocaleString('en-IN')}</span>
     </div>
+
+    {#if !isClosed}
+      <div class="mb-2.5 space-y-1">
+        <div class="flex justify-between text-[9px] font-bold tabular-mono text-slate-600 dark:text-slate-400">
+          <span class="text-emerald-700 dark:text-emerald-400">QIB {ipo.sub_qib ?? 0}x</span>
+          <span>Smart-Money Race</span>
+          <span class="text-amber-700 dark:text-amber-400">Retail {ipo.sub_retail ?? 0}x</span>
+        </div>
+        <div class="h-1.5 rounded-full overflow-hidden flex bg-slate-200 dark:bg-white/10">
+          <div class="bg-emerald-500 h-full transition-all duration-300" style="width:{raceQibPct}%"></div>
+          <div class="bg-amber-400 h-full flex-1"></div>
+        </div>
+        {#if ipo.lifecycle_stage === 'closing_today'}
+          <div class="text-[9px] text-amber-700 dark:text-amber-300 font-semibold">Day 3: Smart money typically enters after 2:00 PM IST.</div>
+        {/if}
+      </div>
+    {/if}
   </div>
 
   <div class="pt-2.5 border-t border-slate-200/70 dark:border-white/[0.06] flex items-center justify-between gap-2 text-xs">
-    <span class="inline-flex items-center gap-1 font-bold text-emerald-700 dark:text-emerald-400 text-[11px]">
-      {lotMissing ? 'Lot/Price Unavailable' : 'Deep Dive'}
-      <ArrowRight class="w-3.5 h-3.5" />
-    </span>
+    <div class="flex items-center gap-2">
+      <span class="inline-flex items-center gap-1 font-bold text-emerald-700 dark:text-emerald-400 text-[11px]">
+        {lotMissing ? 'Lot/Price N/A' : 'Deep Dive'}
+        <ArrowRight class="w-3.5 h-3.5" />
+      </span>
+      {#if onQuickCheck}
+        <button
+          type="button"
+          onclick={(e) => { e.stopPropagation(); onQuickCheck(ipo); }}
+          class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/30 text-[10px] font-bold cursor-pointer"
+        >
+          <Sparkles class="w-2.5 h-2.5" /> Quick Check
+        </button>
+      {/if}
+    </div>
     <div class="flex items-center gap-1.5">
       <button
         type="button"
