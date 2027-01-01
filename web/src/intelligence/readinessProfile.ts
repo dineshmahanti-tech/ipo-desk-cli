@@ -3,6 +3,7 @@
  * to personalize educational suggestions without any tracking or server calls.
  */
 import { LEARN_ITEMS } from '../data/ipoLearnData';
+import { STORAGE_KEY as RUNNER_STORAGE_KEY } from '../game/ipoRunnerConfig';
 import { getStorageHealth, safeGetStorage, safeSetStorage } from '../utils/storageGuard';
 import type { DiaryEntry } from '../utils/ipoDiaryStore';
 
@@ -65,7 +66,10 @@ export function computeReadinessSummary(diaryEntries: DiaryEntry[]): ReadinessSu
   const learnedSet = new Set(profile.learnedIds);
 
   // Pull glossary terms unlocked in /play IPO Runner if present.
-  const runnerRaw = safeGetStorage('weloveipo_runner_v1') || safeGetStorage('ipo_runner_save');
+  const runnerRaw =
+    safeGetStorage(RUNNER_STORAGE_KEY) ||
+    safeGetStorage('weloveipo_runner_v1') ||
+    safeGetStorage('ipo_runner_save');
   if (runnerRaw) {
     try {
       const r = JSON.parse(runnerRaw) as { unlockedGlossaryIds?: string[] };

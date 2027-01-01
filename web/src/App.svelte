@@ -795,6 +795,7 @@
   onOpenLearn={openLearn}
   onOpenTools={openTools}
   onToggleTheme={toggleTheme}
+  onChangeLang={changeLang}
 />
 
 {#if alertsOpen}

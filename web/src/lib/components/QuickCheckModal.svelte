@@ -6,6 +6,7 @@
   import { detectFomoHype } from '../../utils/drhpBouncer';
   import { BINGO_SQUARES, autoFlagBingo, checkBingoWin } from '../../utils/ipoAnalytics';
   import { detectIpoBias } from '../../intelligence/humanMind';
+  import { recordQuickCheckOpened } from '../../intelligence/readinessProfile';
 
   let { ipo, lang = 'en', onClose }: { ipo: IpoEntry | null; lang?: LangCode; onClose: () => void } = $props();
 
@@ -16,11 +17,19 @@
   let coolDismissed = $state(false);
   let showBingo = $state(false);
   let bingo = $state<boolean[]>(Array(9).fill(false));
+  let lastRecordedIpo = $state<IpoEntry | null>(null);
 
   const fomo = $derived(ipo ? detectFomoHype(ipo) : { hyped: false, reason: '' });
   const biasNudge = $derived(ipo ? detectIpoBias(ipo, risk) : null);
   const bingoWin = $derived(checkBingoWin(bingo));
   $effect(() => {
+    if (!ipo) {
+      lastRecordedIpo = null;
+    } else if (lastRecordedIpo !== ipo) {
+      lastRecordedIpo = ipo;
+      recordQuickCheckOpened();
+    }
+
     if (ipo) {
       bingo = autoFlagBingo(ipo);
     }

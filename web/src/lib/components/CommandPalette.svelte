@@ -2,7 +2,7 @@
   import { BookOpen, Calculator, Gamepad2, Moon, Search, Sparkles, Sun, X } from 'lucide-svelte';
   import type { IpoEntry } from '../types';
   import { LEARN_ITEMS } from '../../data/ipoLearnData';
-  import { t, type LangCode } from '../i18n';
+  import { LANG_OPTIONS, t, type LangCode } from '../i18n';
 
   let {
     open,
@@ -14,7 +14,8 @@
     onOpenPlay,
     onOpenLearn,
     onOpenTools,
-    onToggleTheme
+    onToggleTheme,
+    onChangeLang
   }: {
     open: boolean;
     lang?: LangCode;
@@ -26,6 +27,7 @@
     onOpenLearn: (hash?: string) => void;
     onOpenTools: () => void;
     onToggleTheme: () => void;
+    onChangeLang: (lang: LangCode) => void;
   } = $props();
 
   let query = $state('');
@@ -46,7 +48,14 @@
       { id: 'route-play', group: 'Quick Jump', label: 'IPO Runner (/play)', sub: '3-lane endless runner awareness game', run: () => { onClose(); onOpenPlay(); } },
       { id: 'route-learn', group: 'Quick Jump', label: 'IPO Learn Hub (/learn)', sub: 'Visual guides & Pre-Open simulator', run: () => { onClose(); onOpenLearn(); } },
       { id: 'route-tools', group: 'Quick Jump', label: 'Retail Tools & Diary (/tools)', sub: 'Odds calculator, Reality Check, Wrapped', run: () => { onClose(); onOpenTools(); } },
-      { id: 'action-theme', group: 'Quick Jump', label: dark ? 'Switch to Light Mode' : 'Switch to OLED Dark Mode', sub: 'Toggle appearance immediately', run: () => { onToggleTheme(); onClose(); } }
+      { id: 'action-theme', group: 'Quick Jump', label: dark ? 'Switch to Light Mode' : 'Switch to OLED Dark Mode', sub: 'Toggle appearance immediately', run: () => { onToggleTheme(); onClose(); } },
+      ...LANG_OPTIONS.map((opt) => ({
+        id: `action-lang-${opt.code}`,
+        group: 'Language',
+        label: opt.label,
+        sub: lang === opt.code ? 'Currently active' : `Switch to ${opt.label}`,
+        run: () => { onChangeLang(opt.code); onClose(); }
+      }))
     ];
 
     for (const ipo of ipos.slice(0, 20)) {
