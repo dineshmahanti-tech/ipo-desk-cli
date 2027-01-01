@@ -6,10 +6,11 @@ ipo-desk-cli/
 ├── web/                          # Svelte 5 + TypeScript + Tailwind v4 SPA (Cloudflare Pages)
 │   ├── public/                   # _headers, sw.js, theme-init.js, manifest.webmanifest, SEO assets
 │   └── src/
+│       ├── intelligence/         # Deterministic ipoBrain, humanMind, localAskEngine, llmBridge, readinessProfile
 │       ├── game/                 # Pure Canvas 2D IPO Runner (config, icons, audio, engine)
 │       ├── data/                 # Visual learning hub content (ipoLearnData.ts)
-│       ├── utils/                # Decision engine, analytics, DRHP X-Ray, Canvas PNGs, .ics, Diary
-│       └── lib/components/       # UI components & lazy-loaded /play, /learn, /tools pages
+│       ├── utils/                # storageGuard, decisionEngine, analytics, DRHP X-Ray, Canvas PNGs, .ics, speech, llmContext, Diary
+│       └── lib/components/       # UI components, CommandPalette, & lazy-loaded /play, /learn, /tools pages
 ├── src/                          # Python ingestion, scoring, AI router, verifier, alerts, rollback
 ├── infra/cloudflare-worker-cron/ # Cloudflare Worker cron dispatcher, /ask, /why, WhatsApp KV routes
 ├── status-site/                  # Standalone zero-bloat noindex status page (mirrored at docs/status.html)

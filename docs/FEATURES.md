@@ -31,4 +31,13 @@ A master reference mapping every implemented feature to its route, source files,
 | My IPO Diary, Streak/Luck Meter, Export/Import JSON | `/tools` | `web/src/utils/ipoDiaryStore.ts`, `ipoAnalytics.ts`, `ToolsPage.svelte` | `weloveipo_diary_v1` |
 | IPO Wrapped PNG Card Generator | `/tools` | `web/src/utils/wrappedCanvas.ts` | reads `weloveipo_diary_v1` |
 | OLED Dark / Light Theme Persistence | Global | `web/src/app.css`, `web/public/theme-init.js` | `weloveipo_theme` |
+| Multi-Language i18n (`EN` / `తెలుగు` / `हिन्दी`) | Global | `web/src/lib/i18n.ts`, `HeaderBar.svelte` | `weloveipo_lang` |
+| Command Palette (`Cmd/Ctrl + K`) | Global | `web/src/lib/components/CommandPalette.svelte` | — |
+| 1-Tap Audio Readout (`speechSynthesis`) | `/`, `/learn` | `web/src/utils/speech.ts`, `IpoCard.svelte`, `LearnPage.svelte` | — |
+| Self-Healing Core & Storage Guard | Global | `web/src/utils/storageGuard.ts`, `web/src/lib/api.ts`, `scripts/guard_checks.py` | `weloveipo_last_good_data` |
+| Deterministic Own Intelligence Brain | `/` | `web/src/intelligence/ipoBrain.ts`, `IpoCard.svelte` | — |
+| Human Mind Bias Engine & Personal Bias Mirror | `/`, `/tools` | `web/src/intelligence/humanMind.ts`, `QuickCheckModal.svelte`, `ToolsPage.svelte` | reads `weloveipo_diary_v1` |
+| Local Zero-Hallucination RAG Q&A Engine | `/` | `web/src/intelligence/localAskEngine.ts`, `AskCopilot.svelte` | — |
+| Edge LLM Bridge & Deep Research Prompt Exporter | `/` | `web/src/intelligence/llmBridge.ts`, `web/src/utils/llmContext.ts` | — |
+| Investor Readiness Profile & Self-Check Diagnostics | `/learn`, `/tools` | `web/src/intelligence/readinessProfile.ts`, `LearnPage.svelte`, `ToolsPage.svelte` | `weloveipo_readiness_v1` |
 | Standalone Internal Status Page | separate | `status-site/index.html`, `docs/status.html` | — |
