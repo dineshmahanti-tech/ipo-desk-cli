@@ -30,3 +30,10 @@ WeLoveIPO runs 100% autonomously on **GitHub Actions + Cloudflare Workers + Clou
 1. **Freshness & Status:** Confirm header timestamp pill updates and `https://ipo-desk-cron-dispatcher.dineshmahantiworks.workers.dev/status` returns `{"ok":true,...}`.
 2. **Dark & Light Mode (`390px`):** Toggle the Sun/Moon button on mobile; verify page background, KPI numbers, filter pills, IPO cards, and bottom nav are all crisp and readable.
 3. **One Alert / Copilot Check:** Tap `Ask AI` and verify a grounded answer returns (never blank/503); verify `ntfy` (`weloveipo-alerts`) or WhatsApp webhook receipt in `docs/health.json`.
+
+## 6. Mandatory CI Gate Check
+Before starting new feature work or right after pushing to `main`, run:
+```bash
+python scripts/check_ci.py
+```
+If the gate reports `RED`, stop pushing feature commits, inspect the failing workflow logs, fix cleanly, re-verify locally (`npm run build` in `web/` + `python scripts/guard_checks.py --all`), and push until `main` is green.

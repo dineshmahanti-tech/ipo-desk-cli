@@ -1,0 +1,132 @@
+"""Zero-dependency CI-gate checker for the latest non-bot commit on `main`.
+
+Usage:
+    python scripts/check_ci.py            # check latest non-[skip ci] commit on main
+    python scripts/check_ci.py --sha SHA  # check a specific commit SHA
+
+Prefers `gh` CLI when installed and authenticated, and falls back to the public
+GitHub REST API so it works reliably on Windows and CI environments alike.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import shutil
+import subprocess
+import sys
+import urllib.request
+from typing import Dict, List, Optional, Tuple
+
+REPO = "dineshmahanti-tech/ipo-desk-cli"
+API_BASE = f"https://api.github.com/repos/{REPO}"
+FAIL_STATES = {"failure", "timed_out", "action_required", "startup_failure"}
+
+
+def _fetch_json_gh(endpoint: str) -> Optional[Dict]:
+    if not shutil.which("gh"):
+        return None
+    try:
+        out = subprocess.check_output(
+            ["gh", "api", f"repos/{REPO}/{endpoint}"],
+            stderr=subprocess.DEVNULL,
+            text=True,
+            timeout=15,
+        )
+        return json.loads(out)
+    except Exception:
+        return None
+
+
+def _fetch_json_http(endpoint: str) -> Optional[Dict]:
+    url = f"{API_BASE}/{endpoint}"
+    req = urllib.request.Request(url, headers={"User-Agent": "weloveipo-ci-gate"})
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except Exception:
+        return None
+
+
+def fetch_json(endpoint: str) -> Tuple[Optional[Dict], str]:
+    data = _fetch_json_gh(endpoint)
+    if data is not None:
+        return data, "gh"
+    data = _fetch_json_http(endpoint)
+    if data is not None:
+        return data, "api"
+    return None, "none"
+
+
+def find_latest_code_commit() -> Tuple[Optional[str], str, str]:
+    commits, mode = fetch_json("commits?sha=main&per_page=10")
+    if not isinstance(commits, list):
+        return None, "", mode
+    for c in commits:
+        msg = str(c.get("commit", {}).get("message", "")).splitlines()[0]
+        if "[skip ci]" in msg.lower():
+            continue
+        return str(c.get("sha", "")), msg, mode
+    return None, "", mode
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Check GitHub Actions status for main.")
+    parser.add_argument("--sha", default="", help="Specific commit SHA to inspect.")
+    args = parser.parse_args()
+
+    sha = args.sha.strip()
+    msg = ""
+    source = "api"
+    if not sha:
+        found_sha, found_msg, source = find_latest_code_commit()
+        if not found_sha:
+            print("CI CHECK UNAVAILABLE: unable to reach GitHub API (install/auth `gh` or check network).")
+            return 2
+        sha, msg = found_sha, found_msg
+
+    runs_data, src2 = fetch_json(f"actions/runs?head_sha={sha}&per_page=20")
+    if runs_data is None:
+        print(f"CI CHECK UNAVAILABLE for {sha[:7]} (source={source}/{src2}).")
+        return 2
+
+    runs: List[Dict] = runs_data.get("workflow_runs", []) if isinstance(runs_data, dict) else []
+    print(f"Commit : {sha[:7]} {msg}".strip())
+    print(f"Source : {src2} ({REPO})")
+
+    if not runs:
+        print("Status : PENDING (no workflow runs registered yet)")
+        return 0
+
+    failed = 0
+    pending = 0
+    passed = 0
+    for r in runs:
+        status = str(r.get("status", ""))
+        conclusion = str(r.get("conclusion") or "").lower()
+        name = str(r.get("name", "workflow"))
+        if status != "completed":
+            pending += 1
+            tag = "PEND"
+        elif conclusion == "success":
+            passed += 1
+            tag = "PASS"
+        elif conclusion in FAIL_STATES:
+            failed += 1
+            tag = "FAIL"
+        else:
+            tag = f"SKIP({conclusion})"
+        print(f"  [{tag:14s}] {name} ({status}{f'/{conclusion}' if conclusion else ''})")
+
+    print(f"Summary: {passed} passed, {failed} failed, {pending} pending")
+    if failed > 0:
+        print("GATE   : RED — STOP pushing new feature commits until fixed!")
+        return 1
+    if pending > 0:
+        print("GATE   : PENDING — wait for remaining checks before next push.")
+        return 0
+    print("GATE   : GREEN — all completed checks passed.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

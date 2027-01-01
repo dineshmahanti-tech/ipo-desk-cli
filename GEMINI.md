@@ -24,11 +24,22 @@ End-to-end Indian **Mainboard & SME IPO** analysis (`We❤️IPO` — **Choose s
 - **Automation / Hooks:** PowerShell (`.ps1`), GitHub Actions YAML, Python scripts.
 
 ## Standard Verification Commands
+- `python scripts/check_ci.py` — check GitHub Actions status of the latest non-bot commit on `main`
 - `python -m pytest -v` — full offline test suite
 - `python scripts/guard_checks.py --all` — secret, JSON syntax, sentinel-date, and deprecated-model scan
 - `python scripts/desk_ops.py --validate-schemas` — strict contract checks on `docs/*.json`
 - `python -m src.cli doctor` — invariant & data-integrity check
 - `cd web && npm run build` — Svelte 5 production build check (zero errors/warnings)
+
+## STRICT CI & PUSH GATE (MANDATORY FOR EVERY COMMIT/PUSH)
+1. **Before starting new work or pushing:** Check the status of the latest non-bot commit on `main` using `python scripts/check_ci.py` (or `gh run list --branch main --limit 3` / `gh run view`).
+2. **If ANY check is red/failing (`failure`, `timed_out`, `action_required`, `startup_failure`):**
+   - STOP pushing new feature commits immediately.
+   - Read the failing job logs, identify the root cause, debug, and fix it cleanly.
+   - Re-run local checks (`npm run build` in `web/`, `python scripts/guard_checks.py --all`, and relevant `pytest` tests).
+   - Push the fix and **wait/verify** that the new commit passes ALL checks before starting or pushing anything else.
+3. **After every push:** Verify the remote CI checks for that exact commit finish **100% green** (ignore `[skip ci]` bot commits only if no code changed; never ignore failures on your own commits).
+4. **Never skip checks** with `--no-verify` or `[skip ci]` to hide a failure.
 
 ## Reusable Skills (`.agent/skills/`)
 - `ipo-desk-qa` — overarching dynamic maintenance & invariant guardrails
