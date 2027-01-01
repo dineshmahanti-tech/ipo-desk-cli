@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte';
-  import type * as EChartsTypes from 'echarts';
+  import type { ECharts } from 'echarts/core';
+  import type { LineSeriesOption } from 'echarts/charts';
   import type { HistorySnapshot, IpoEntry } from '../types';
 
   let {
@@ -18,8 +19,8 @@
   let showPast = $state(false);
   let boardFilter = $state<'all' | 'mainboard' | 'sme'>('all');
   let chartEl: HTMLDivElement | undefined = $state();
-  let echartsMod: typeof EChartsTypes | null = null;
-  let chart: EChartsTypes.ECharts | null = null;
+  let echartsMod: typeof import('echarts/core') | null = null;
+  let chart: ECharts | null = null;
   let loadingChart = $state(true);
   let chartError = $state('');
 
@@ -32,7 +33,20 @@
 
   async function ensureEcharts() {
     if (!echartsMod) {
-      echartsMod = await import('echarts');
+      const [core, charts, components, renderers] = await Promise.all([
+        import('echarts/core'),
+        import('echarts/charts'),
+        import('echarts/components'),
+        import('echarts/renderers')
+      ]);
+      core.use([
+        charts.LineChart,
+        components.GridComponent,
+        components.TooltipComponent,
+        components.LegendComponent,
+        renderers.CanvasRenderer
+      ]);
+      echartsMod = core;
     }
     loadingChart = false;
     return echartsMod;
@@ -40,7 +54,7 @@
 
   async function render() {
     if (!chartEl) return;
-    let echarts: typeof EChartsTypes;
+    let echarts: typeof import('echarts/core');
     try {
       echarts = await ensureEcharts();
       chartError = '';
@@ -74,7 +88,7 @@
       }
     }
 
-    const series: EChartsTypes.SeriesOption[] = Array.from(names).map((name, idx) => {
+    const series: LineSeriesOption[] = Array.from(names).map((name, idx) => {
       const col = COLORS[idx % COLORS.length];
       return {
         name,

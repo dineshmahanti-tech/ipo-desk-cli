@@ -26,12 +26,12 @@ function num(v: unknown): number {
 }
 
 function parseFreshOfs(ipo: IpoEntry): { freshPct: number | null; ofsPct: number | null } {
-  const rawFresh = num((ipo as Record<string, unknown>).fresh_pct);
-  const rawOfs = num((ipo as Record<string, unknown>).ofs_pct);
+  const rawFresh = num(ipo.fresh_pct);
+  const rawOfs = num(ipo.ofs_pct);
   if (rawFresh > 0 || rawOfs > 0) {
     return { freshPct: Math.min(100, Math.max(0, rawFresh)), ofsPct: Math.min(100, Math.max(0, rawOfs)) };
   }
-  const text = `${String(ipo.issue_size || '')} ${String((ipo as Record<string, unknown>).fresh_issue || '')} ${String((ipo as Record<string, unknown>).ofs || '')}`.toLowerCase();
+  const text = `${String(ipo.issue_size || '')} ${String(ipo.fresh_issue || '')} ${String(ipo.ofs || '')}`.toLowerCase();
   const ofsMatch = text.match(/ofs[^0-9]{0,8}(\d{1,3})\s*%/);
   const freshMatch = text.match(/fresh[^0-9]{0,8}(\d{1,3})\s*%/);
   const ofsPct = ofsMatch ? Number(ofsMatch[1]) : null;
@@ -46,7 +46,7 @@ export function analyzeIpoBrain(ipo: IpoEntry): BrainAssessment {
   const gmpPct = num(ipo.gmp_pct);
   const ev = num(ipo.ev_per_pan);
   const { freshPct, ofsPct } = parseFreshOfs(ipo);
-  const pe = num((ipo as Record<string, unknown>).pe_ratio ?? (ipo as Record<string, unknown>).pe);
+  const pe = num(ipo.pe_ratio ?? ipo.pe);
 
   let score = 50;
   let dataPoints = 0;

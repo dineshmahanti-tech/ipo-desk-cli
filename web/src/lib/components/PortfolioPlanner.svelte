@@ -2,45 +2,77 @@
   import { AlertTriangle, Download, Plus, Trash2, Upload, Users } from 'lucide-svelte';
   import { parseNum } from '../api';
   import type { IpoEntry } from '../types';
+  import { safeGetStorage, safeSetStorage } from '../../utils/storageGuard';
 
   let { ipos }: { ipos: IpoEntry[] } = $props();
 
-  let budget = $state(Number(localStorage.getItem('weloveipo_budget') || 30000));
-  let pans = $state(Math.max(1, Math.min(5, Number(localStorage.getItem('weloveipo_pans') || 2))));
-  let apps = $state<Array<{ id: string; name: string; lots: number; amount: number; refundDate: string; status: string }>>([]);
+  interface PortfolioApp {
+    id: string;
+    name: string;
+    lots: number;
+    amount: number;
+    refundDate: string;
+    status: string;
+  }
+
+  function finiteNumber(value: string | null, fallback: number): number {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : fallback;
+  }
+
+  function sanitizeApp(raw: unknown): PortfolioApp | null {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const value = raw as Record<string, unknown>;
+    if (typeof value.name !== 'string' || !value.name.trim()) return null;
+    const lots = finiteNumber(typeof value.lots === 'number' ? String(value.lots) : null, 1);
+    const amount = finiteNumber(typeof value.amount === 'number' ? String(value.amount) : null, 0);
+    return {
+      id: typeof value.id === 'string' && value.id ? value.id.slice(0, 80) : `${Date.now()}`,
+      name: value.name.trim().slice(0, 80),
+      lots: Math.max(1, Math.min(20, Math.round(lots))),
+      amount: Math.max(0, Math.round(amount)),
+      refundDate: typeof value.refundDate === 'string' ? value.refundDate.slice(0, 24) : 'TBD',
+      status: typeof value.status === 'string' ? value.status.slice(0, 24) : 'Applied'
+    };
+  }
+
+  let budget = $state(Math.max(15000, finiteNumber(safeGetStorage('weloveipo_budget'), 30000)));
+  let pans = $state(Math.max(1, Math.min(5, Math.round(finiteNumber(safeGetStorage('weloveipo_pans'), 2)))));
+  let apps = $state<PortfolioApp[]>([]);
   let importMsg = $state('');
 
   $effect(() => {
     try {
-      const saved = JSON.parse(localStorage.getItem('weloveipo_apps') || '[]');
-      if (Array.isArray(saved)) apps = saved;
+      const saved = JSON.parse(safeGetStorage('weloveipo_apps') || '[]');
+      if (Array.isArray(saved)) apps = saved.map(sanitizeApp).filter((app): app is PortfolioApp => app !== null);
     } catch {
       apps = [];
     }
   });
 
   function saveBudget() {
-    localStorage.setItem('weloveipo_budget', String(budget));
-    localStorage.setItem('weloveipo_pans', String(pans));
+    safeSetStorage('weloveipo_budget', String(budget));
+    safeSetStorage('weloveipo_pans', String(pans));
   }
 
   function addApp(ipo: IpoEntry) {
     const lotCost = Number(ipo.lot_cost_num || parseNum(ipo.lot_cost) || 0);
+    const safeLotCost = Number.isFinite(lotCost) ? Math.max(0, Math.round(lotCost)) : 0;
     const entry = {
       id: `${Date.now()}`,
       name: ipo.name,
       lots: 1,
-      amount: lotCost,
+      amount: safeLotCost,
       refundDate: ipo.allotment_date || 'TBD',
       status: 'Applied'
     };
     apps = [entry, ...apps];
-    localStorage.setItem('weloveipo_apps', JSON.stringify(apps));
+    safeSetStorage('weloveipo_apps', JSON.stringify(apps));
   }
 
   function removeApp(id: string) {
     apps = apps.filter((a) => a.id !== id);
-    localStorage.setItem('weloveipo_apps', JSON.stringify(apps));
+    safeSetStorage('weloveipo_apps', JSON.stringify(apps));
   }
 
   function exportJson() {
@@ -61,11 +93,15 @@
     file.text().then((txt) => {
       try {
         const parsed = JSON.parse(txt) as { budget?: number; pans?: number; apps?: typeof apps };
-        if (typeof parsed.budget === 'number' && parsed.budget >= 15000) budget = parsed.budget;
-        if (typeof parsed.pans === 'number' && parsed.pans >= 1 && parsed.pans <= 5) pans = Math.round(parsed.pans);
+        if (typeof parsed.budget === 'number' && Number.isFinite(parsed.budget) && parsed.budget >= 15000) {
+          budget = Math.round(parsed.budget);
+        }
+        if (typeof parsed.pans === 'number' && Number.isFinite(parsed.pans) && parsed.pans >= 1 && parsed.pans <= 5) {
+          pans = Math.round(parsed.pans);
+        }
         if (Array.isArray(parsed.apps)) {
-          apps = parsed.apps.filter((a) => a && typeof a.name === 'string');
-          localStorage.setItem('weloveipo_apps', JSON.stringify(apps));
+          apps = parsed.apps.map(sanitizeApp).filter((app): app is PortfolioApp => app !== null);
+          safeSetStorage('weloveipo_apps', JSON.stringify(apps));
         }
         saveBudget();
         importMsg = `Restored ${apps.length} application(s).`;

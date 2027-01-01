@@ -53,6 +53,10 @@ export interface IpoEntry {
   score_out_of_5?: string;
   score_num?: number;
   issue_size?: string;
+  fresh_issue?: string;
+  ofs?: string;
+  pe_ratio?: number | string;
+  pe?: number | string;
   price_band?: string;
   cutoff_price?: string;
   lot_cost?: string;

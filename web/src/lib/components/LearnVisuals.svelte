@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { LearnItem } from '../data/ipoLearnData';
+  import type { LearnItem } from '../../data/ipoLearnData';
   let { visual }: { visual: LearnItem['visual'] } = $props();
 </script>
 

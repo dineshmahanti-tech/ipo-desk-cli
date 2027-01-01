@@ -173,6 +173,15 @@
   const upcomingIpos = $derived((data?.ipos || []).filter((i) => i.lifecycle_stage === 'upcoming'));
   const comparedItems = $derived(compared.map((n) => (data?.ipos || []).find((i) => i.name === n)).filter(Boolean) as IpoEntry[]);
   const bestCompareEv = $derived(Math.max(0, ...comparedItems.map((i) => Number(i.ev_per_pan || 0))));
+  const comparisonRows: [string, (i: IpoEntry) => string][] = [
+    ['Board', (i) => (i.is_sme ? 'SME' : 'Mainboard')],
+    ['Verdict', (i) => i.verdict],
+    ['Score', (i) => i.score_out_of_5 || ''],
+    ['Lot Cost', (i) => i.lot_cost || 'N/A'],
+    ['GMP', (i) => i.gmp_text || 'N/A'],
+    ['Total Sub', (i) => i.sub_total || '0x'],
+    ['EV / PAN', (i) => `₹${Number(i.ev_per_pan || 0).toLocaleString('en-IN')}`]
+  ];
 
   const kpiCards = $derived([
     { id: 'open', label: 'Open Now', value: String(data?.summary?.open_count ?? '—'), cls: '', align: 'left' },
@@ -722,15 +731,7 @@
             </tr>
           </thead>
           <tbody>
-            {#each [
-              ['Board', (i: IpoEntry) => (i.is_sme ? 'SME' : 'Mainboard')],
-              ['Verdict', (i: IpoEntry) => i.verdict],
-              ['Score', (i: IpoEntry) => i.score_out_of_5 || ''],
-              ['Lot Cost', (i: IpoEntry) => i.lot_cost || 'N/A'],
-              ['GMP', (i: IpoEntry) => i.gmp_text || 'N/A'],
-              ['Total Sub', (i: IpoEntry) => i.sub_total || '0x'],
-              ['EV / PAN', (i: IpoEntry) => `₹${Number(i.ev_per_pan || 0).toLocaleString('en-IN')}`]
-            ] as [lbl, fn]}
+            {#each comparisonRows as [lbl, fn] (lbl)}
               <tr class="border-b border-white/[0.06]">
                 <td class="p-2 text-slate-400 font-semibold">{lbl}</td>
                 {#each comparedItems as i (i.name)}

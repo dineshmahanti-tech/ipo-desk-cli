@@ -1,7 +1,7 @@
 /* Behavioral psychology & cognitive bias guardrails for WeLoveIPO.
  * Runs 100% locally in the browser to help retail investors pause before emotional decisions.
  */
-import type { IpoEntry } from '../types';
+import type { IpoEntry } from '../lib/types';
 import type { DiaryEntry } from '../utils/ipoDiaryStore';
 
 export interface BiasNudge {
