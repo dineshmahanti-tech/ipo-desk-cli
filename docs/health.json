@@ -1,11 +1,11 @@
 {
-  "updated_at_ist": "01 Jan 2027, 12:10 PM IST",
+  "updated_at_ist": "01 Jan 2027, 12:15 PM IST",
   "sources": [
     {
       "source": "subscriptions",
       "status": "ok",
       "count": 4,
-      "last_ok_at": "01 Jan 2027, 12:10 PM IST",
+      "last_ok_at": "01 Jan 2027, 12:15 PM IST",
       "fallback_used": false,
       "stale_source": false,
       "stale_streak": 0,
@@ -15,7 +15,7 @@
       "source": "gmp",
       "status": "ok",
       "count": 40,
-      "last_ok_at": "01 Jan 2027, 12:10 PM IST",
+      "last_ok_at": "01 Jan 2027, 12:15 PM IST",
       "fallback_used": false,
       "stale_source": false,
       "stale_streak": 0,
@@ -25,7 +25,7 @@
       "source": "calendar",
       "status": "ok",
       "count": 40,
-      "last_ok_at": "01 Jan 2027, 12:10 PM IST",
+      "last_ok_at": "01 Jan 2027, 12:15 PM IST",
       "fallback_used": false,
       "stale_source": false,
       "stale_streak": 0,
