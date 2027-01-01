@@ -8,7 +8,7 @@ def test_docs_and_changelog_polish():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert "```mermaid" in readme
     assert "actions/workflow/status" in readme or re.search(r"\d+%20Passing", readme)
-    assert "iloveipo.pages.dev" in readme
+    assert "weloveipo.pages.dev" in readme
     assert "CHANGELOG.md" in readme
     assert (ROOT / "CHANGELOG.md").exists()
     assert (ROOT / "docs" / "robots.txt").exists()
