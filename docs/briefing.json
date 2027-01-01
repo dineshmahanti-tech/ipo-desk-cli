@@ -1,7 +1,7 @@
 {
   "date_ist": "2027-01-01",
-  "phase": "midday",
-  "headline": "Midday IPO Check",
+  "phase": "closing_call",
+  "headline": "Final Closing Call (4:15 PM Cutoff)",
   "market_mood": "MIXED / CAREFUL",
   "open_count": 0,
   "closing_today": [],
@@ -12,5 +12,5 @@
     "Top EV pick: Conceptia Technologies (~₹77 EV/PAN).",
     "AI Desk top pick: None."
   ],
-  "generated_at_ist": "01 Jan 2027, 03:25 PM IST"
+  "generated_at_ist": "01 Jan 2027, 03:30 PM IST"
 }
