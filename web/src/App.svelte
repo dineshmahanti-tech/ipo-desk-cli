@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { Activity, BarChart3, Bookmark, Calendar, Copy, ExternalLink, Flame, GitCompareArrows, Info, X } from 'lucide-svelte';
+  import { Activity, BarChart3, Bookmark, Calendar, Copy, ExternalLink, Flame, Gamepad2, Info, X } from 'lucide-svelte';
   import { formatAgeIst, isEveningAllotmentIst, loadDeskBundle, validateSchemaVersion } from './lib/api';
   import { NTFY_TOPIC, NTFY_URL, getRefreshWorkerUrl } from './lib/config';
   import type { AnalyticsPayload, DashboardPayload, HealthPayload, HistorySnapshot, IpoEntry, MetaPayload } from './lib/types';
@@ -47,6 +47,26 @@
   let selectedIpo = $state<IpoEntry | null>(null);
   let alertsOpen = $state(false);
   let infoModal = $state<'methodology' | 'privacy' | null>(null);
+  let showPlay = $state(typeof window !== 'undefined' && window.location.pathname === '/play');
+  let PlayPageComp = $state<typeof import('./lib/components/PlayPage.svelte').default | null>(null);
+
+  async function openPlay() {
+    showPlay = true;
+    if (typeof window !== 'undefined' && window.location.pathname !== '/play') {
+      window.history.pushState({}, '', '/play');
+    }
+    if (!PlayPageComp) {
+      const mod = await import('./lib/components/PlayPage.svelte');
+      PlayPageComp = mod.default;
+    }
+  }
+
+  function closePlay() {
+    showPlay = false;
+    if (typeof window !== 'undefined' && window.location.pathname === '/play') {
+      window.history.pushState({}, '', '/');
+    }
+  }
 
   let tracked = $state<string[]>([]);
   let compared = $state<string[]>([]);
@@ -233,6 +253,17 @@
         activeTip = null;
       }
     };
+    if (showPlay && !PlayPageComp) {
+      import('./lib/components/PlayPage.svelte').then((m) => (PlayPageComp = m.default));
+    }
+    const onPopState = () => {
+      const isPlay = window.location.pathname === '/play';
+      showPlay = isPlay;
+      if (isPlay && !PlayPageComp) {
+        import('./lib/components/PlayPage.svelte').then((m) => (PlayPageComp = m.default));
+      }
+    };
+    window.addEventListener('popstate', onPopState);
     document.addEventListener('visibilitychange', onVis);
     document.addEventListener('click', onDocClick);
     window.addEventListener('online', onOnline);
@@ -240,6 +271,7 @@
     return () => {
       clearInterval(timer);
       clearInterval(clock);
+      window.removeEventListener('popstate', onPopState);
       document.removeEventListener('visibilitychange', onVis);
       document.removeEventListener('click', onDocClick);
       window.removeEventListener('online', onOnline);
@@ -329,16 +361,29 @@
     ] as [id, label]}
       <button
         type="button"
-        onclick={() => (tab = id as Tab)}
-        class="px-3.5 py-2 rounded-xl pill-ease cursor-pointer {tab === id ? 'bg-emerald-500 text-slate-950' : 'glass-panel hover:border-emerald-400/50'}"
+        onclick={() => { closePlay(); tab = id as Tab; }}
+        class="px-3.5 py-2 rounded-xl pill-ease cursor-pointer {!showPlay && tab === id ? 'bg-emerald-500 text-slate-950' : 'glass-panel hover:border-emerald-400/50'}"
       >
         {label}
       </button>
     {/each}
+    <button
+      type="button"
+      onclick={openPlay}
+      class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl pill-ease cursor-pointer {showPlay ? 'bg-emerald-500 text-slate-950' : 'glass-panel hover:border-emerald-400/50'}"
+    >
+      <Gamepad2 class="w-3.5 h-3.5" /> Play
+    </button>
   </nav>
 
   <main id="main-content">
-  {#if loading && !data}
+  {#if showPlay}
+    {#if PlayPageComp}
+      <PlayPageComp onExit={closePlay} />
+    {:else}
+      <div class="glass-panel rounded-2xl p-8 text-center text-xs text-slate-400 animate-pulse">Loading IPO Runner…</div>
+    {/if}
+  {:else if loading && !data}
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
       {#each [1, 2, 3] as _}
         <div class="glass-panel rounded-2xl h-48 animate-pulse"></div>
@@ -549,12 +594,12 @@
 
 <!-- Mobile Bottom Navigation -->
 <nav aria-label="Mobile navigation" class="lg:hidden fixed bottom-0 inset-x-0 z-30 glass-panel chrome-blur border-t border-slate-200 dark:border-white/[0.08] flex items-center justify-around py-2 text-[10px] font-bold">
-  <button type="button" onclick={() => (tab = 'live')} class="flex flex-col items-center gap-0.5 {tab === 'live' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-400'}"><Flame class="w-4 h-4" />Live</button>
-  <button type="button" onclick={() => (tab = 'upcoming')} class="flex flex-col items-center gap-0.5 {tab === 'upcoming' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-400'}"><Calendar class="w-4 h-4" />Soon</button>
-  <button type="button" onclick={() => (tab = 'allot')} class="flex flex-col items-center gap-0.5 {tab === 'allot' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-400'}"><Activity class="w-4 h-4" />Allot</button>
-  <button type="button" onclick={() => (tab = 'track')} class="flex flex-col items-center gap-0.5 {tab === 'track' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-400'}"><BarChart3 class="w-4 h-4" />Proof</button>
-  <button type="button" onclick={() => (tab = 'compare')} class="flex flex-col items-center gap-0.5 {tab === 'compare' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-400'}"><GitCompareArrows class="w-4 h-4" />Cmp</button>
-  <button type="button" onclick={() => (tab = 'apps')} class="flex flex-col items-center gap-0.5 {tab === 'apps' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-400'}"><Bookmark class="w-4 h-4" />Saved</button>
+  <button type="button" onclick={() => { closePlay(); tab = 'live'; }} class="flex flex-col items-center gap-0.5 {!showPlay && tab === 'live' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-400'}"><Flame class="w-4 h-4" />Live</button>
+  <button type="button" onclick={() => { closePlay(); tab = 'upcoming'; }} class="flex flex-col items-center gap-0.5 {!showPlay && tab === 'upcoming' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-400'}"><Calendar class="w-4 h-4" />Soon</button>
+  <button type="button" onclick={() => { closePlay(); tab = 'allot'; }} class="flex flex-col items-center gap-0.5 {!showPlay && tab === 'allot' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-400'}"><Activity class="w-4 h-4" />Allot</button>
+  <button type="button" onclick={() => { closePlay(); tab = 'track'; }} class="flex flex-col items-center gap-0.5 {!showPlay && tab === 'track' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-400'}"><BarChart3 class="w-4 h-4" />Proof</button>
+  <button type="button" onclick={() => { closePlay(); tab = 'apps'; }} class="flex flex-col items-center gap-0.5 {!showPlay && tab === 'apps' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-400'}"><Bookmark class="w-4 h-4" />Saved</button>
+  <button type="button" onclick={openPlay} class="flex flex-col items-center gap-0.5 {showPlay ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-400'}"><Gamepad2 class="w-4 h-4" />Play</button>
 </nav>
 
 <IpoDrawer ipo={selectedIpo} updatedIst={data?.last_updated_ist || ''} onClose={() => (selectedIpo = null)} />
