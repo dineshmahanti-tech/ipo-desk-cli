@@ -7,6 +7,7 @@
   import { loadDiary, sanitizeDiaryEntry, saveDiary, summarizeDiary, type DiaryEntry, type DiaryStatus } from '../../utils/ipoDiaryStore';
   import { shareOrDownloadWrapped } from '../../utils/wrappedCanvas';
   import { calcLuckStreak, calcOpportunityCost, groupBySector } from '../../utils/ipoAnalytics';
+  import { computeBiasMirror } from '../../intelligence/humanMind';
 
   let {
     ipos = [],
@@ -58,6 +59,7 @@
 
   const summary = $derived(summarizeDiary(entries));
   const luck = $derived(calcLuckStreak(entries, Math.max(2, retailSub)));
+  const biasMirror = $derived(computeBiasMirror(entries));
 
   function addDiaryEntry() {
     const clean = newName.trim();
@@ -365,6 +367,14 @@
     </section>
   {:else}
     <section class="glass-panel rounded-2xl p-4 sm:p-6 space-y-4 text-xs">
+      <div class="rounded-2xl p-3 bg-emerald-500/10 border border-emerald-500/25 space-y-1">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[10px] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-300">Personal Bias Mirror</span>
+          <span class="tabular-mono text-[10px] font-black text-slate-900 dark:text-slate-100">Discipline {biasMirror.disciplineScore}/100 · {biasMirror.dominantBias}</span>
+        </div>
+        <p class="text-[11px] text-slate-700 dark:text-slate-300">{biasMirror.insight}</p>
+        <p class="text-[10px] text-slate-600 dark:text-slate-400"><strong>Habit:</strong> {biasMirror.suggestedHabit}</p>
+      </div>
       <div class="grid grid-cols-3 gap-2 text-center tabular-mono">
         <div class="rounded-xl p-2.5 bg-slate-100 dark:bg-[#121212] border border-slate-200 dark:border-[#222222]">
           <div class="text-[9px] uppercase text-slate-600 dark:text-slate-400">Applied</div>

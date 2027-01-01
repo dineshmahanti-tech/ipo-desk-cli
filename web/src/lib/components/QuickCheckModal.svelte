@@ -5,6 +5,7 @@
   import { evaluateQuickCheck, type QuickCapital, type QuickGoal, type QuickRisk } from '../../utils/decisionEngine';
   import { detectFomoHype } from '../../utils/drhpBouncer';
   import { BINGO_SQUARES, autoFlagBingo, checkBingoWin } from '../../utils/ipoAnalytics';
+  import { detectIpoBias } from '../../intelligence/humanMind';
 
   let { ipo, lang = 'en', onClose }: { ipo: IpoEntry | null; lang?: LangCode; onClose: () => void } = $props();
 
@@ -17,13 +18,15 @@
   let bingo = $state<boolean[]>(Array(9).fill(false));
 
   const fomo = $derived(ipo ? detectFomoHype(ipo) : { hyped: false, reason: '' });
+  const biasNudge = $derived(ipo ? detectIpoBias(ipo, risk) : null);
   const bingoWin = $derived(checkBingoWin(bingo));
   $effect(() => {
     if (ipo) {
       bingo = autoFlagBingo(ipo);
     }
-    if (ipo && fomo.hyped && !coolDismissed) {
-      coolSec = 10;
+    const targetSec = biasNudge && biasNudge.cooldownSec > 0 ? biasNudge.cooldownSec : fomo.hyped ? 10 : 0;
+    if (ipo && targetSec > 0 && !coolDismissed) {
+      coolSec = targetSec;
       const iv = setInterval(() => {
         coolSec = Math.max(0, coolSec - 1);
         if (coolSec === 0) clearInterval(iv);
@@ -82,13 +85,13 @@
         </div>
       </div>
 
-      {#if fomo.hyped && coolSec > 0 && !coolDismissed}
+      {#if (fomo.hyped || (biasNudge && biasNudge.cooldownSec > 0)) && coolSec > 0 && !coolDismissed}
         <div class="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-center space-y-2.5">
           <div class="mx-auto w-14 h-14 rounded-full border-4 border-amber-400 flex items-center justify-center tabular-mono text-lg font-black text-amber-700 dark:text-amber-300 motion-safe:animate-pulse">
             {coolSec}s
           </div>
-          <div class="font-black text-amber-800 dark:text-amber-300">FOMO Cooling-Off Check</div>
-          <p class="text-[11px] text-slate-700 dark:text-slate-300 leading-relaxed">{fomo.reason}</p>
+          <div class="font-black text-amber-800 dark:text-amber-300">{biasNudge?.bias || 'FOMO Cooling-Off Check'}</div>
+          <p class="text-[11px] text-slate-700 dark:text-slate-300 leading-relaxed">{biasNudge?.cooldownSec ? biasNudge.message : fomo.reason}</p>
           <button
             type="button"
             onclick={() => (coolDismissed = true)}
