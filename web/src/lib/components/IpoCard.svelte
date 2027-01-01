@@ -8,6 +8,7 @@
   import { downloadSmartIcs } from '../../utils/icsExport';
   import { copyLlmContext } from '../../utils/llmContext';
   import { canSpeak, speakText, stopSpeaking } from '../../utils/speech';
+  import { analyzeIpoBrain } from '../../intelligence/ipoBrain';
 
   let {
     ipo,
@@ -37,6 +38,7 @@
   let speaking = $state(false);
   let llmCopied = $state(false);
   const xray = $derived(buildXray(ipo));
+  const brain = $derived(analyzeIpoBrain(ipo));
   const lockin = $derived(ipo.lifecycle_stage === 'listed' ? getAnchorLockinBadge(ipo.listing_date) : null);
 
   function toggleListen(e: MouseEvent) {
@@ -249,6 +251,15 @@
           </div>
           <div><strong class="text-emerald-700 dark:text-emerald-400">{t(lang, 'xray_good')}:</strong> {xray.good}</div>
           <div><strong class="text-rose-700 dark:text-rose-400">{t(lang, 'xray_catch')}:</strong> {xray.catchLine}</div>
+          <div class="pt-1 border-t border-slate-200 dark:border-[#222222] flex items-center justify-between gap-2 text-[9.5px]">
+            <span class="font-bold text-slate-600 dark:text-slate-400">Own Brain: <strong class="tabular-mono text-slate-900 dark:text-slate-100">{brain.score}/100</strong> ({brain.confidence})</span>
+            <span class="font-black {brain.tone === 'green' ? 'text-emerald-600 dark:text-emerald-400' : brain.tone === 'red' ? 'text-rose-600 dark:text-rose-400' : 'text-amber-700 dark:text-amber-400'}">{brain.stance}</span>
+          </div>
+          {#if brain.anomalies.length > 0}
+            <div class="text-[9.5px] font-semibold text-amber-800 dark:text-amber-300">
+              • {brain.anomalies[0].label}: {brain.anomalies[0].detail}
+            </div>
+          {/if}
           <div class="flex items-center gap-1.5 pt-1">
             {#if canSpeak()}
               <button
