@@ -1,5 +1,5 @@
 {
-  "last_run_ist": "01 Jan 2027, 12:25 PM IST",
+  "last_run_ist": "01 Jan 2027, 12:30 PM IST",
   "fetch_status": "ok",
   "source_url": "https://ipoji.com/ipo-subscription-status",
   "error_message": null,
@@ -60,7 +60,7 @@
   "gmp_matched_count": 4,
   "cmp_updated_count": 0,
   "last_alerts_count": 0,
-  "nifty_5d_pct": -0.29,
+  "nifty_5d_pct": -0.32,
   "allotment_flipped_count": 0,
   "feed_zero_streak": {
     "subscriptions": 0,
@@ -140,43 +140,43 @@
       "bullish": [],
       "red_flags": [],
       "sources": [],
-      "summary": "No reviews found yet",
-      "fetched_at_ist": "31 Dec 2026, 12:30 PM IST",
-      "fetched_at_iso": "2026-12-31T12:30:18.647014+05:30"
+      "summary": "Brokerage reviews & Reddit chatter typically pick up 1–2 days before bidding opens.",
+      "fetched_at_ist": "01 Jan 2027, 12:30 PM IST",
+      "fetched_at_iso": "2027-01-01T12:30:26.924419+05:30"
     },
     "transline technologies": {
       "bullish": [],
       "red_flags": [],
       "sources": [],
-      "summary": "No reviews found yet",
-      "fetched_at_ist": "31 Dec 2026, 12:30 PM IST",
-      "fetched_at_iso": "2026-12-31T12:30:18.647014+05:30"
+      "summary": "Brokerage reviews & Reddit chatter typically pick up 1–2 days before bidding opens.",
+      "fetched_at_ist": "01 Jan 2027, 12:30 PM IST",
+      "fetched_at_iso": "2027-01-01T12:30:26.924419+05:30"
     },
     "shriram food industry": {
       "bullish": [],
       "red_flags": [],
       "sources": [],
-      "summary": "No reviews found yet",
-      "fetched_at_ist": "31 Dec 2026, 12:30 PM IST",
-      "fetched_at_iso": "2026-12-31T12:30:18.647014+05:30"
+      "summary": "Brokerage reviews & Reddit chatter typically pick up 1–2 days before bidding opens.",
+      "fetched_at_ist": "01 Jan 2027, 12:30 PM IST",
+      "fetched_at_iso": "2027-01-01T12:30:26.924419+05:30"
     },
     "conceptia technologies": {
       "bullish": [],
       "red_flags": [],
       "sources": [],
-      "summary": "No reviews found yet",
-      "fetched_at_ist": "31 Dec 2026, 12:30 PM IST",
-      "fetched_at_iso": "2026-12-31T12:30:18.647014+05:30"
+      "summary": "Brokerage reviews & Reddit chatter typically pick up 1–2 days before bidding opens.",
+      "fetched_at_ist": "01 Jan 2027, 12:30 PM IST",
+      "fetched_at_iso": "2027-01-01T12:30:26.924419+05:30"
     }
   },
   "agent_meta": {
-    "last_run_ist": "01 Jan 2027, 12:25 PM IST",
+    "last_run_ist": "01 Jan 2027, 12:30 PM IST",
     "state_hash": "8dea1193b326c978",
     "changed": false,
     "change_reasons": [],
     "budget_cap": 4,
     "calls_used": 0,
-    "tokens_saved_runs": 43,
+    "tokens_saved_runs": 44,
     "provider_used": "gemini:gemini-3.1-flash-lite",
     "model_used": "gemini-3.1-flash-lite",
     "ai_status": "skipped_unchanged",
@@ -585,7 +585,7 @@
     "sent_count": 0,
     "failed_count": 0,
     "suppressed_duplicates": 0,
-    "last_checked_ist": "01 Jan 2027, 12:25 PM IST",
+    "last_checked_ist": "01 Jan 2027, 12:30 PM IST",
     "error": ""
   }
 }
