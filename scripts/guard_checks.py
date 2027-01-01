@@ -19,6 +19,7 @@ SECRET_PATTERNS: List[Tuple[str, re.Pattern[str]]] = [
     ("telegram_bot_token", re.compile(r"\b\d{8,12}:[A-Za-z0-9_-]{30,}\b")),
     ("discord_webhook", re.compile(r"https://discord(?:app)?\.com/api/webhooks/\d+/[A-Za-z0-9_-]+")),
     ("slack_webhook", re.compile(r"https://hooks\.slack\.com/services/[A-Za-z0-9/_-]+")),
+    ("local_user_path", re.compile(r"(?:[A-Za-z]:[\\/]+Users[\\/]+[A-Za-z0-9._-]+|/Users/[A-Za-z0-9._-]+/)")),
 ]
 
 DEPRECATED_GEMINI_IDS = (
@@ -118,7 +119,7 @@ def run_guards(staged_only: bool = False) -> List[str]:
     targets = _get_staged_files() if staged_only else _get_all_repo_files()
 
     for rel in targets:
-        if rel == ".env" or rel.endswith("/.env") or rel.endswith(".env.local"):
+        if rel == ".env" or rel.endswith("/.env") or rel.endswith(".env.local") or (rel.startswith(".env.") and rel != ".env.example"):
             issues.append(f"forbidden_env_file: {rel}")
             continue
         p = ROOT / rel
