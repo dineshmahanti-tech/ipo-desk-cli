@@ -1,5 +1,5 @@
 {
-  "last_run_ist": "01 Jan 2027, 01:35 PM IST",
+  "last_run_ist": "01 Jan 2027, 01:40 PM IST",
   "fetch_status": "ok",
   "source_url": "https://ipoji.com/ipo-subscription-status",
   "error_message": null,
@@ -60,7 +60,7 @@
   "gmp_matched_count": 4,
   "cmp_updated_count": 0,
   "last_alerts_count": 0,
-  "nifty_5d_pct": -0.38,
+  "nifty_5d_pct": -0.42,
   "allotment_flipped_count": 0,
   "feed_zero_streak": {
     "subscriptions": 0,
@@ -170,13 +170,13 @@
     }
   },
   "agent_meta": {
-    "last_run_ist": "01 Jan 2027, 01:35 PM IST",
+    "last_run_ist": "01 Jan 2027, 01:40 PM IST",
     "state_hash": "8dea1193b326c978",
     "changed": false,
     "change_reasons": [],
     "budget_cap": 4,
     "calls_used": 0,
-    "tokens_saved_runs": 58,
+    "tokens_saved_runs": 59,
     "provider_used": "gemini:gemini-3.1-flash-lite",
     "model_used": "gemini-3.1-flash-lite",
     "ai_status": "skipped_unchanged",
@@ -585,7 +585,7 @@
     "sent_count": 0,
     "failed_count": 0,
     "suppressed_duplicates": 0,
-    "last_checked_ist": "01 Jan 2027, 01:35 PM IST",
+    "last_checked_ist": "01 Jan 2027, 01:40 PM IST",
     "error": ""
   }
 }
