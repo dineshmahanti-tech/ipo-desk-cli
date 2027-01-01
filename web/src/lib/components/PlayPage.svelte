@@ -22,6 +22,7 @@
   let summary = $state<RunSummary | null>(null);
   let stats = $state<RunnerStats>(loadRunnerStats());
   let selectedTermId = $state<string | null>(null);
+  let showGlossary = $state(false);
   let copied = $state(false);
   let touchStartX = 0;
   let touchStartY = 0;
@@ -42,7 +43,10 @@
     gmpBoostSec: 0,
     drhpLensSec: 0,
     toast: '',
-    activeGate: null
+    activeGate: null,
+    nextGateCapital: 25000,
+    nextGateProgress: 0,
+    fever: false
   });
 
   const MODES: DifficultyMode[] = ['beginner', 'intermediate', 'pro'];
@@ -211,6 +215,15 @@
     ontouchstart={onTouchStart}
     ontouchend={onTouchEnd}
   >
+    <!-- Hairline progress bar toward next Milestone Gate -->
+    {#if started && !summary}
+      <div class="absolute top-0 inset-x-0 h-[3px] bg-white/10 z-10 pointer-events-none">
+        <div
+          class="h-full transition-all duration-150 {hud.fever ? 'bg-amber-400' : 'bg-emerald-400'}"
+          style="width:{Math.round(hud.nextGateProgress * 100)}%"
+        ></div>
+      </div>
+    {/if}
     <canvas bind:this={canvasEl} class="w-full h-full block"></canvas>
 
     {#if hud.toast && started && !summary}
@@ -219,8 +232,9 @@
       </div>
     {/if}
 
-    {#if hud.gmpBoostSec > 0 || hud.drhpLensSec > 0 || hud.hasShield}
+    {#if hud.gmpBoostSec > 0 || hud.drhpLensSec > 0 || hud.hasShield || hud.fever}
       <div class="pointer-events-none absolute top-11 left-2 flex gap-1 text-[9px] font-black">
+        {#if hud.fever}<span class="px-2 py-0.5 rounded bg-amber-500/25 text-amber-300 border border-amber-400/50">FEVER x{hud.streakMult}</span>{/if}
         {#if hud.hasShield}<span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/40">SHIELD</span>{/if}
         {#if hud.gmpBoostSec > 0}<span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">2X {hud.gmpBoostSec}s</span>{/if}
         {#if hud.drhpLensSec > 0}<span class="px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/40">DRHP {hud.drhpLensSec}s</span>{/if}
@@ -272,7 +286,30 @@
         >
           PLAY {MODE_CONFIGS[selectedMode].name}
         </button>
-        <p class="text-[10px] text-slate-500">Swipe / Arrow keys · Swipe Up / Space to Skip traps</p>
+        <div class="flex items-center justify-center gap-3 text-[10px] text-slate-400">
+          <span>Swipe / Arrows · Space to Skip</span>
+          {#if stats.unlockedGlossaryIds.length > 0}
+            <button
+              type="button"
+              onclick={() => (showGlossary = !showGlossary)}
+              class="text-emerald-400 font-bold underline cursor-pointer"
+            >
+              Glossary ({stats.unlockedGlossaryIds.length})
+            </button>
+          {/if}
+        </div>
+        {#if showGlossary}
+          <div class="w-full text-left bg-[#0b0b0b] border border-[#222222] rounded-2xl p-3 space-y-1.5 max-h-36 overflow-y-auto">
+            {#each stats.unlockedGlossaryIds as gid (gid)}
+              {#if ALL_DEFS[gid]}
+                <div class="text-[10px] leading-snug">
+                  <strong class="text-emerald-300">{ALL_DEFS[gid].label}:</strong>
+                  <span class="text-slate-300">{ALL_DEFS[gid].lesson}</span>
+                </div>
+              {/if}
+            {/each}
+          </div>
+        {/if}
       </div>
     {/if}
 

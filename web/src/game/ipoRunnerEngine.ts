@@ -35,6 +35,9 @@ export interface HudSnapshot {
   drhpLensSec: number;
   toast: string;
   activeGate: GateDef | null;
+  nextGateCapital: number | null;
+  nextGateProgress: number;
+  fever: boolean;
 }
 
 export interface RunSummary {
@@ -118,6 +121,7 @@ export class IpoRunnerEngine {
   private elapsedSec = 0;
   private shakeSec = 0;
   private flashSec = 0;
+  private hitstopSec = 0;
   private toast = '';
   private toastSec = 0;
 
@@ -316,6 +320,10 @@ export class IpoRunnerEngine {
     if (this.toastSec > 0) this.toastSec = Math.max(0, this.toastSec - dt);
     if (this.shakeSec > 0) this.shakeSec = Math.max(0, this.shakeSec - dt);
     if (this.flashSec > 0) this.flashSec = Math.max(0, this.flashSec - dt);
+    if (this.hitstopSec > 0) {
+      this.hitstopSec = Math.max(0, this.hitstopSec - dt);
+      return;
+    }
     if (this.phaseTimer > 0) {
       this.phaseTimer -= dt;
       if (this.phaseTimer <= 0) this.phase = this.mode === 'pro' && Math.random() < 0.35 ? 'CHOP' : 'BULL';
@@ -484,8 +492,9 @@ export class IpoRunnerEngine {
       this.lastFatal = def;
       runnerAudio.hit();
       if (!this.reducedMotion) {
-        this.shakeSec = 0.22;
-        this.flashSec = 0.24;
+        this.shakeSec = 0.24;
+        this.flashSec = 0.26;
+        this.hitstopSec = 0.055;
       }
       this.burst(px, py, '#f43f5e', 12);
       if (def.trustDelta) {
@@ -554,6 +563,18 @@ export class IpoRunnerEngine {
     hGrad.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = hGrad;
     ctx.fillRect(0, 0, w, h * 0.45);
+
+    // Minimalist glowing skyline silhouette at the horizon (Dalal Street vibe)
+    const skyBase = this.roadY(0) + 2;
+    ctx.fillStyle = `rgba(${r},${g},${b},0.09)`;
+    const towers = [
+      [0.06, 20, 26], [0.13, 16, 40], [0.20, 24, 32], [0.29, 14, 52],
+      [0.37, 20, 38], [0.46, 26, 46], [0.56, 18, 56], [0.64, 22, 34],
+      [0.73, 16, 44], [0.80, 24, 28], [0.89, 18, 36]
+    ];
+    for (const [fx, tw, th] of towers) {
+      ctx.fillRect(w * fx - tw / 2, skyBase - th, tw, th);
+    }
 
     // Subtle speed lines during boost / pro / fever streak (10+)
     const fever = this.streak >= 10;
@@ -719,8 +740,16 @@ export class IpoRunnerEngine {
     ctx.save();
     ctx.translate(px, py);
     ctx.rotate(tilt);
-    ctx.fillStyle = this.hasShield ? '#38bdf8' : accent;
-    ctx.shadowColor = this.hasShield ? '#38bdf8' : accent;
+    // Pulsing golden Fever aura ring when streak >= 10
+    if (this.streak >= 10 && !this.reducedMotion) {
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, 22 + Math.sin(this.haloAngle * 4) * 3, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.fillStyle = this.hasShield ? '#38bdf8' : this.streak >= 10 ? '#fbbf24' : accent;
+    ctx.shadowColor = this.hasShield ? '#38bdf8' : this.streak >= 10 ? '#fbbf24' : accent;
     ctx.shadowBlur = this.reducedMotion ? 0 : 14;
     ctx.beginPath();
     ctx.arc(0, 0, 16, 0, Math.PI * 2);
@@ -763,6 +792,13 @@ export class IpoRunnerEngine {
   }
 
   private emitHud(): void {
+    const nextGate = MILESTONE_GATES.find((g) => !this.triggeredGates.has(g.id)) || null;
+    const prevThreshold = nextGate
+      ? (MILESTONE_GATES[MILESTONE_GATES.indexOf(nextGate) - 1]?.capitalThreshold ?? STARTING_CAPITAL)
+      : STARTING_CAPITAL;
+    const progress = nextGate
+      ? Math.max(0, Math.min(1, (this.capital - prevThreshold) / Math.max(1, nextGate.capitalThreshold - prevThreshold)))
+      : 1;
     this.onHud({
       mode: this.mode,
       capital: Math.round(this.capital),
@@ -779,7 +815,10 @@ export class IpoRunnerEngine {
       gmpBoostSec: Math.ceil(this.gmpBoostSec),
       drhpLensSec: Math.ceil(this.drhpLensSec),
       toast: this.toastSec > 0 ? this.toast : '',
-      activeGate: this.activeGate
+      activeGate: this.activeGate,
+      nextGateCapital: nextGate?.capitalThreshold ?? null,
+      nextGateProgress: progress,
+      fever: this.streak >= 10
     });
   }
 }
