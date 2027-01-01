@@ -26,13 +26,26 @@ def save_backup(target: Path) -> None:
 
 def atomic_write_text(target: Path, content: str) -> None:
     """
-    Write text safely via a temporary sibling file and atomic os.replace()
-    so readers never see a truncated or half-written file.
+    Write text safely via a unique sibling temp file, fsync, and atomic os.replace()
+    so concurrent readers or sudden crashes never observe truncated files.
     """
+    import tempfile
+
     target.parent.mkdir(parents=True, exist_ok=True)
-    tmp = target.with_suffix(target.suffix + ".tmp")
-    tmp.write_text(content, encoding="utf-8")
-    os.replace(tmp, target)
+    fd, tmp_name = tempfile.mkstemp(dir=target.parent, prefix=f".{target.name}.", suffix=".tmp")
+    tmp_path = Path(tmp_name)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(content)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp_path, target)
+    except Exception:
+        try:
+            tmp_path.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise
 
 
 def atomic_write_json(target: Path, data: Any, indent: int = 2) -> None:

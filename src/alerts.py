@@ -334,6 +334,14 @@ def send_telegram_alert(bot_token: str, chat_id: str, title: str, message: str, 
         return False
 
 
+def _is_https_url(url: str) -> bool:
+    """Reject non-HTTPS outbound webhook/relay URLs so bearer tokens never leave in cleartext."""
+    import urllib.parse
+
+    parsed = urllib.parse.urlparse(str(url or "").strip())
+    return parsed.scheme.lower() == "https" and bool(parsed.netloc)
+
+
 def send_whatsapp_relay_alert(
     relay_url: str,
     title: str,
@@ -344,6 +352,9 @@ def send_whatsapp_relay_alert(
     """Send a WhatsApp notification via an optional Twilio/Cloudflare Worker relay webhook with 1 retry."""
     url = (relay_url or "").strip()
     if not url:
+        return False
+    if not _is_https_url(url):
+        logger.warning("Refusing non-HTTPS WhatsApp relay URL for %s", title)
         return False
     payload = {"channel": "whatsapp", "title": title, "message": f"*{title}*\n{message}"}
     headers = {"Content-Type": "application/json", "User-Agent": "iloveipo-alerts/1.0"}
@@ -390,6 +401,9 @@ def send_webhook_alert(webhook_url: str, title: str, message: str, kind: str = "
     """Send a notification to a Discord or Slack webhook URL."""
     url = (webhook_url or "").strip()
     if not url:
+        return False
+    if not _is_https_url(url):
+        logger.warning("Refusing non-HTTPS %s webhook URL for %s", kind, title)
         return False
     text = f"**{title}**\n{message}" if kind == "discord" else f"*{title}*\n{message}"
     payload = {"content": text} if kind == "discord" else {"text": text}

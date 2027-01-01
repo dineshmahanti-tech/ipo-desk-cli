@@ -91,14 +91,17 @@ def _get_staged_files() -> List[str]:
 
 def _get_all_repo_files() -> List[str]:
     files: List[str] = []
-    for folder in ("src", "scripts", "docs", "infra", ".github"):
+    for folder in ("src", "scripts", "docs", "infra", ".github", "web"):
         base = ROOT / folder
         if not base.exists():
             continue
         for p in base.rglob("*"):
             if not p.is_file():
                 continue
-            if p.suffix.lower() not in (".py", ".js", ".html", ".yml", ".yaml", ".toml", ".md", ".json"):
+            rel_parts = set(p.relative_to(ROOT).parts)
+            if "node_modules" in rel_parts or "dist" in rel_parts:
+                continue
+            if p.suffix.lower() not in (".py", ".js", ".ts", ".svelte", ".html", ".yml", ".yaml", ".toml", ".md", ".json"):
                 continue
             if p.name.endswith(".bak"):
                 continue

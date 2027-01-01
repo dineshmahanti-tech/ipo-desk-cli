@@ -185,6 +185,10 @@
         history = b.history;
         analytics = b.analytics;
         health = b.health;
+        if (selectedIpo) {
+          const fresh = b.data.ipos.find((x) => x.name === selectedIpo?.name);
+          if (fresh) selectedIpo = fresh;
+        }
       }
     } catch (e) {
       if (data) {
@@ -442,7 +446,7 @@
         </div>
       {/if}
       <div class="flex flex-wrap gap-2 text-xs">
-        {#each REGISTRARS as r}
+        {#each REGISTRARS as r (r.label)}
           <a href={r.url} target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 font-bold hover:border-emerald-400">
             {r.label} ↗
           </a>
@@ -507,7 +511,7 @@
             ] as [lbl, fn]}
               <tr class="border-b border-white/[0.06]">
                 <td class="p-2 text-slate-400 font-semibold">{lbl}</td>
-                {#each comparedItems as i}
+                {#each comparedItems as i (i.name)}
                   <td class="p-2 tabular-mono">{fn(i)}</td>
                 {/each}
               </tr>
