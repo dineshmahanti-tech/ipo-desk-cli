@@ -1,12 +1,12 @@
 {
-  "last_run_ist": "02 Jan 2027, 04:20 PM IST",
+  "last_run_ist": "02 Jan 2027, 04:25 PM IST",
   "fetch_status": "ok",
   "source_url": "https://ipoji.com/ipo-subscription-status",
   "error_message": null,
   "invariant_warnings_count": 0,
-  "ai_status": "skipped",
-  "ai_last_reason": "cooldown_active",
-  "ai_last_run_ist": "02 Jan 2027, 03:55 PM IST",
+  "ai_status": "ok",
+  "ai_last_reason": "",
+  "ai_last_run_ist": "02 Jan 2027, 04:25 PM IST",
   "ai_provider": "gemini:gemini-3.1-flash-lite",
   "ai_top_pick": "None",
   "sources_health": {
@@ -98,14 +98,14 @@
       }
     ]
   },
-  "last_ai_attempt_ist": "02 Jan 2027, 03:55 PM IST",
-  "ai_last_run_iso": "2027-01-02T15:55:24.251635+05:30",
-  "last_ai_success_ist": "02 Jan 2027, 03:55 PM IST",
-  "last_ai_success_iso": "2027-01-02T15:55:24.251635+05:30",
-  "ai_last_fingerprint": "f8a5f84f5a774427",
+  "last_ai_attempt_ist": "02 Jan 2027, 04:25 PM IST",
+  "ai_last_run_iso": "2027-01-02T16:25:48.729886+05:30",
+  "last_ai_success_ist": "02 Jan 2027, 04:25 PM IST",
+  "last_ai_success_iso": "2027-01-02T16:25:48.729886+05:30",
+  "ai_last_fingerprint": "8cc37a32b51c79c6",
   "model_used": "gemini-3.1-flash-lite",
   "last_alerted_state": {
-    "ai_status": "skipped",
+    "ai_status": "ok",
     "gmp_zero": false,
     "ipos": {
       "oswal cables": {
@@ -134,7 +134,7 @@
       }
     }
   },
-  "last_alerted_state_hash": "ad47b7885539ecb5",
+  "last_alerted_state_hash": "d1a43b77981ed65a",
   "community_cache": {
     "oswal cables": {
       "bullish": [],
@@ -170,13 +170,13 @@
     }
   },
   "agent_meta": {
-    "last_run_ist": "02 Jan 2027, 04:20 PM IST",
+    "last_run_ist": "02 Jan 2027, 04:25 PM IST",
     "state_hash": "c6c345b3d29ea95f",
     "changed": false,
     "change_reasons": [],
     "budget_cap": 4,
     "calls_used": 0,
-    "tokens_saved_runs": 237,
+    "tokens_saved_runs": 238,
     "provider_used": "gemini:gemini-3.1-flash-lite",
     "model_used": "gemini-3.1-flash-lite",
     "ai_status": "skipped_unchanged",
@@ -589,7 +589,7 @@
     "sent_count": 0,
     "failed_count": 0,
     "suppressed_duplicates": 0,
-    "last_checked_ist": "02 Jan 2027, 04:20 PM IST",
+    "last_checked_ist": "02 Jan 2027, 04:25 PM IST",
     "error": ""
   }
 }
