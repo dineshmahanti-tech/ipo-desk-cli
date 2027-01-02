@@ -17,8 +17,8 @@ Status labels: `✅ Done`, `🟡 Partial / Beta`, `🕒 Planned / Coming Soon`, 
 |---|---|---|
 | Live/cached feed fallback | ✅ Done | `web/src/lib/api.ts`, `storageGuard.ts` |
 | IPO detail drawer | ✅ Done | `web/src/lib/components/IpoDrawer.svelte` |
-| Capital rotation | ✅ Done | `web/src/utils/capitalRotation.ts`, `ToolsPage.svelte` |
-| Registrar 1-tap helper | ✅ Done | `ToolsPage.svelte`, `config/public_urls.json` |
+| Capital rotation | ✅ Done | `web/src/utils/capitalRotation.ts`, `ToolsPage.svelte`; category strategy uses Retail/sNII/bNII feed capital |
+| Registrar 1-tap helper | ✅ Done | `ToolsPage.svelte`, `config/public_urls.json`; allotment cards use each IPO's official `allotment_url` |
 | T+0 to T+3 mandate card | ✅ Done | `capitalRotation.ts`, `ToolsPage.svelte` |
 | Listing momentum matrix | ✅ Done | `listingMomentum.ts`, `IpoDrawer.svelte` |
 | RHP/peer valuation callouts | ✅ Done | `peerValuation.ts`, `IpoDrawer.svelte` |

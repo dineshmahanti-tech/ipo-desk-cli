@@ -13,6 +13,7 @@ This handover is the operational summary for the next AI session. Universal rule
   - `dca3ac5` — Phase 2 momentum, peer valuation, speech, and diary profiler
   - `28e436d` — Phase 3 replay and zero-server diary sync
 - Phase 4 CLI/API work is verified locally and ready for this commit.
+ - Cumulative audit: category-specific lot capital, official allotment links, and extended peer callouts are preserved.
 - Architecture: static Svelte 5/Vite/TypeScript PWA, Python ingestion and CLI, Cloudflare Pages/Workers, GitHub Pages/static JSON.
 - The working tree may contain verified local source changes awaiting the repository's next commit sequence. Do not assume every uncommitted file is complete.
 - Local web build status: Phase 2 changes were verified by `npm.cmd run build` with exit 0.

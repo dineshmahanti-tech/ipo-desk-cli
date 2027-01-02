@@ -82,9 +82,17 @@ export function computeCapitalAllocations(
   const candidates = ipos
     .filter((ipo) => ['open', 'closing_today', 'upcoming'].includes(String(ipo.lifecycle_stage || '')))
     .map((ipo) => {
-      const lotCost = Number.isFinite(Number(ipo.lot_cost_num)) && Number(ipo.lot_cost_num) > 0
-        ? Number(ipo.lot_cost_num)
-        : null;
+      const categoryCost =
+        category === 'Retail'
+          ? ipo.category_strategy?.retail_capital
+          : category === 'sNII'
+            ? ipo.category_strategy?.snii_capital
+            : ipo.category_strategy?.bnii_capital;
+      const lotCost = Number.isFinite(Number(categoryCost)) && Number(categoryCost) > 0
+        ? Number(categoryCost)
+        : Number.isFinite(Number(ipo.lot_cost_num)) && Number(ipo.lot_cost_num) > 0
+          ? Number(ipo.lot_cost_num)
+          : null;
       const close = parseExplicitIpoDate(ipo.close_date);
       return { ipo, lotCost, close };
     })

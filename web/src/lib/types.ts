@@ -105,6 +105,14 @@ export interface IpoEntry {
   ai_provider?: string | null;
   community_buzz?: CommunityBuzz;
   cognitive_analysis?: CognitiveAnalysis;
+  category_strategy?: {
+    retail_capital?: number;
+    snii_capital?: number;
+    bnii_capital?: number;
+  };
+  roe?: number | string;
+  debt_to_equity?: number | string;
+  pre_ipo_profit_jump_pct?: number | string;
 }
 
 export interface DashboardPayload {

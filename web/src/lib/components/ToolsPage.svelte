@@ -568,6 +568,16 @@
                 <strong>{ipo.name}</strong>
                 <div class="text-[10px] text-slate-600 dark:text-slate-400">{ipo.registrar || 'Registrar TBD'} · Allot {ipo.allotment_date || 'TBD'}</div>
               </div>
+              {#if ipo.allotment_url}
+                <a
+                  href={ipo.allotment_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-black"
+                >
+                  Official Status <ExternalLink class="w-3 h-3" />
+                </a>
+              {/if}
               <span class="px-2 py-0.5 rounded-full text-[10px] font-black border {ipo.allotment_status === 'Live' ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/35' : 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/35'}">
                 {ipo.allotment_status || 'Pending'}
               </span>
