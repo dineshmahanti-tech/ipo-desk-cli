@@ -6,6 +6,7 @@
   import { finiteMetric, formatCurrencyMetric } from './lib/ipoMetrics';
   import { loadSavedLang, saveLang, t, type LangCode } from './lib/i18n';
   import { readStringArray, safeGetStorage, safeSetStorage, sanitizeAllStorage } from './utils/storageGuard';
+  import { debugLog, safeErrorSummary } from './utils/debugLog';
   import type { AnalyticsPayload, DashboardPayload, DeskBundle, HealthPayload, HistorySnapshot, IpoEntry, MetaPayload, TrackRecordEntry } from './lib/types';
   import { REGISTRARS } from './lib/types';
   import HeaderBar from './lib/components/HeaderBar.svelte';
@@ -16,6 +17,7 @@
   import PortfolioPlanner from './lib/components/PortfolioPlanner.svelte';
   import AskCopilot from './lib/components/AskCopilot.svelte';
   import CommandPalette from './lib/components/CommandPalette.svelte';
+  import RouteErrorBoundary from './lib/components/RouteErrorBoundary.svelte';
 
   type Tab = 'live' | 'upcoming' | 'allot' | 'track' | 'compare' | 'apps';
 
@@ -64,6 +66,9 @@
   let PlayPageComp = $state<typeof import('./lib/components/PlayPage.svelte').default | null>(null);
   let LearnPageComp = $state<typeof import('./lib/components/LearnPage.svelte').default | null>(null);
   let ToolsPageComp = $state<typeof import('./lib/components/ToolsPage.svelte').default | null>(null);
+  let DiagnosticsDrawerComp = $state<typeof import('./lib/components/DiagnosticsDrawer.svelte').default | null>(null);
+  let showDiagnostics = $state(false);
+  let feedFreshness = $state<DeskBundle['feedFreshness']>({});
 
   function withViewTransition(fn: () => void) {
     const doc = document as Document & { startViewTransition?: (cb: () => void) => void };
@@ -315,6 +320,7 @@
       ].join('|');
       nowMs = Date.now();
       freshness = b.freshness;
+      feedFreshness = b.feedFreshness;
       const fallbackFeeds = Object.entries(b.feedFreshness)
         .filter(([, feed]) => feed.status !== 'live')
         .map(([name]) => name.replace('.json', ''));
@@ -360,6 +366,15 @@
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
     tracked = readStringArray('tracked_ipos', 40);
     compared = readStringArray('compare_ipos', 3);
+    showDiagnostics = new URLSearchParams(window.location.search).get('debug') === '1'
+      || safeGetStorage('wli_debug') === '1';
+    if (showDiagnostics) {
+      import('./lib/components/DiagnosticsDrawer.svelte')
+        .then((module) => (DiagnosticsDrawerComp = module.default))
+        .catch((error: unknown) => {
+          debugLog.error('diagnostics.chunk_load_failed', { summary: safeErrorSummary(error) });
+        });
+    }
 
     const onRuntimeErr = (ev: ErrorEvent) => {
       if (ev.message && !ev.message.includes('ResizeObserver')) {
@@ -593,21 +608,31 @@
   <main id="main-content">
   {#if showPlay}
     {#if PlayPageComp}
-      <PlayPageComp onExit={closePlay} onOpenLearn={openLearn} />
+      <RouteErrorBoundary route="Play">
+        <PlayPageComp onExit={closePlay} onOpenLearn={openLearn} />
+      </RouteErrorBoundary>
     {:else}
       <div class="glass-panel rounded-2xl p-8 text-center text-xs text-slate-400 animate-pulse">Loading IPO Runner…</div>
     {/if}
   {:else if showLearn}
     {#if LearnPageComp}
-      <LearnPageComp {lang} onExit={closeLearn} onOpenPlay={openPlay} />
+      <RouteErrorBoundary route="Learn">
+        <LearnPageComp {lang} onExit={closeLearn} onOpenPlay={openPlay} />
+      </RouteErrorBoundary>
     {:else}
       <div class="glass-panel rounded-2xl p-8 text-center text-xs text-slate-400 animate-pulse">Loading IPO Learn Hub…</div>
     {/if}
   {:else if showTools}
     {#if ToolsPageComp}
-      <ToolsPageComp ipos={data?.ipos || []} {trackRecord} onExit={closeTools} onOpenPlay={openPlay} />
+      <RouteErrorBoundary route="Tools">
+        <ToolsPageComp ipos={data?.ipos || []} {trackRecord} onExit={closeTools} onOpenPlay={openPlay} />
+      </RouteErrorBoundary>
     {:else}
       <div class="glass-panel rounded-2xl p-8 text-center text-xs text-slate-400 animate-pulse">Loading IPO Tools…</div>
+    {/if}
+
+    {#if showDiagnostics && DiagnosticsDrawerComp}
+      <DiagnosticsDrawerComp {feedFreshness} />
     {/if}
   {:else if loading && !data}
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">

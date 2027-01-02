@@ -227,3 +227,22 @@ export function getStorageHealth(): { ok: boolean; usedKb: number; keyCount: num
     return { ok: false, usedKb: 0, keyCount: 0 };
   }
 }
+
+export function resetBrokenSnapshotsOnly(): { removed: string[]; error?: string } {
+  if (typeof window === 'undefined') return { removed: [] };
+  if (!getStorageHealth().ok) return { removed: [], error: 'Browser storage is unavailable.' };
+
+  const keys = SNAPSHOT_DATASETS.map(snapshotStorageKey);
+  const present = new Set(keys.filter((key) => safeGetStorage(key) !== null));
+  for (const dataset of SNAPSHOT_DATASETS) {
+    loadLastGoodSnapshot(dataset, (value): value is unknown => {
+      if (dataset === 'history.json' || dataset === 'track_record.json') return Array.isArray(value);
+      if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+      return dataset !== 'data.json' || Array.isArray((value as { ipos?: unknown }).ipos);
+    });
+  }
+
+  return {
+    removed: [...present].filter((key) => safeGetStorage(key) === null)
+  };
+}
