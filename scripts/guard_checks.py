@@ -1,4 +1,4 @@
-"""Lightweight zero-dependency guardrail checks for pre-commit, CI, and pytest."""
+"""Validate repository secrets, schemas, stale fixtures, and production invariants."""
 from __future__ import annotations
 
 import argparse
@@ -10,6 +10,10 @@ from pathlib import Path
 from typing import List, Tuple
 
 ROOT = Path(__file__).resolve().parent.parent
+try:
+    from .step_log import finish_step, start_step
+except ImportError:
+    from step_log import finish_step, start_step
 
 SECRET_PATTERNS: List[Tuple[str, re.Pattern[str]]] = [
     ("google_api_key", re.compile(r"AIza[0-9A-Za-z\-_]{20,}")),
@@ -42,6 +46,7 @@ CRITICAL_JSON_FILES = (
 
 
 def scan_text_for_secrets(text: str, rel_path: str = "") -> List[str]:
+    """Return labels for detected credential patterns without echoing matched values."""
     issues: List[str] = []
     for label, pattern in SECRET_PATTERNS:
         if pattern.search(text):
@@ -50,6 +55,7 @@ def scan_text_for_secrets(text: str, rel_path: str = "") -> List[str]:
 
 
 def scan_text_for_deprecated_models(text: str, rel_path: str = "") -> List[str]:
+    """Return findings for retired model identifiers in the supplied source text."""
     issues: List[str] = []
     for model_id in DEPRECATED_GEMINI_IDS:
         if model_id in text:
@@ -58,6 +64,7 @@ def scan_text_for_deprecated_models(text: str, rel_path: str = "") -> List[str]:
 
 
 def scan_text_for_sentinel_dates(text: str, rel_path: str = "") -> List[str]:
+    """Return findings for prohibited sentinel dates in a data payload."""
     issues: List[str] = []
     for label, pattern in SENTINEL_DATE_PATTERNS:
         if pattern.search(text):
@@ -66,6 +73,7 @@ def scan_text_for_sentinel_dates(text: str, rel_path: str = "") -> List[str]:
 
 
 def _collect_names(value: object) -> List[str]:
+    """Collect nested name values used to detect hardcoded IPO names in UI source."""
     names: List[str] = []
     if isinstance(value, dict):
         for key, item in value.items():
@@ -79,6 +87,7 @@ def _collect_names(value: object) -> List[str]:
 
 
 def check_json_syntax(rel_paths: List[str]) -> List[str]:
+    """Validate JSON syntax for existing paths and report read/parse failures."""
     issues: List[str] = []
     for rel in rel_paths:
         p = ROOT / rel
@@ -86,12 +95,13 @@ def check_json_syntax(rel_paths: List[str]) -> List[str]:
             continue
         try:
             json.loads(p.read_text(encoding="utf-8"))
-        except json.JSONDecodeError as exc:
-            issues.append(f"invalid_json in {rel}: {exc}")
+        except (OSError, json.JSONDecodeError) as exc:
+            issues.append(f"invalid_json_or_unreadable in {rel}: {type(exc).__name__}")
     return issues
 
 
 def _get_staged_files() -> List[str]:
+    """Return staged add/modify/copy paths or raise when Git cannot enumerate them."""
     try:
         out = subprocess.check_output(
             ["git", "diff", "--cached", "--name-only", "--diff-filter=ACM"],
@@ -99,11 +109,12 @@ def _get_staged_files() -> List[str]:
             text=True,
         )
         return [line.strip().replace("\\", "/") for line in out.splitlines() if line.strip()]
-    except Exception:
-        return []
+    except (OSError, subprocess.CalledProcessError) as exc:
+        raise RuntimeError(f"Unable to enumerate staged files: {type(exc).__name__}") from exc
 
 
 def _get_all_repo_files() -> List[str]:
+    """Enumerate supported tracked-source candidates while excluding generated folders."""
     files: List[str] = []
     for folder in ("src", "scripts", "docs", "infra", ".github", "web"):
         base = ROOT / folder
@@ -127,15 +138,17 @@ def _get_all_repo_files() -> List[str]:
 
 
 def check_ipo_data_integrity() -> List[str]:
-    """Validate critical docs/data.json IPO fields so broken payloads never ship."""
+    """Validate critical feed shape and required IPO fields so broken payloads never ship."""
     p = ROOT / "docs/data.json"
     if not p.exists():
         return []
     issues: List[str] = []
     try:
         payload = json.loads(p.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as exc:
-        return [f"invalid_json in docs/data.json: {exc}"]
+    except (OSError, json.JSONDecodeError) as exc:
+        return [f"invalid_json_or_unreadable in docs/data.json: {type(exc).__name__}"]
+    if not isinstance(payload, dict):
+        return ["data_integrity: docs/data.json root must be an object"]
     ipos = payload.get("ipos")
     if not isinstance(ipos, list):
         return ["data_integrity: docs/data.json missing 'ipos' list"]
@@ -152,8 +165,13 @@ def check_ipo_data_integrity() -> List[str]:
 
 def run_guards(staged_only: bool = False) -> List[str]:
     """Scan staged or tracked repository files for secrets, bad JSON, sentinels, and retired Gemini IDs."""
+    started_at = start_step("guard.scan", staged_only=staged_only)
     issues: List[str] = []
-    targets = _get_staged_files() if staged_only else _get_all_repo_files()
+    try:
+        targets = _get_staged_files() if staged_only else _get_all_repo_files()
+    except RuntimeError as exc:
+        targets = []
+        issues.append(f"staged_file_discovery_failed: {exc}")
     issues.extend(check_ipo_data_integrity())
 
     for rel in targets:
@@ -164,8 +182,9 @@ def run_guards(staged_only: bool = False) -> List[str]:
         if not p.exists() or not p.is_file():
             continue
         try:
-            text = p.read_text(encoding="utf-8", errors="ignore")
-        except OSError:
+            text = p.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as exc:
+            issues.append(f"unreadable_file in {rel}: {type(exc).__name__}")
             continue
         if rel not in ("scripts/guard_checks.py", "tests/test_guardrails_ops.py"):
             issues.extend(scan_text_for_secrets(text, rel))
@@ -182,13 +201,18 @@ def run_guards(staged_only: bool = False) -> List[str]:
         if path.exists():
             try:
                 ipo_names.update(_collect_names(json.loads(path.read_text(encoding="utf-8"))))
-            except (OSError, json.JSONDecodeError):
+            except (OSError, json.JSONDecodeError) as exc:
+                issues.append(f"ipo_name_scan_failed in {rel}: {type(exc).__name__}")
                 continue
     for rel in targets:
         if rel.startswith("web/src/") and (rel.endswith(".ts") or rel.endswith(".svelte")):
             wp = ROOT / rel
             if wp.exists() and wp.is_file():
-                wtxt = wp.read_text(encoding="utf-8", errors="ignore")
+                try:
+                    wtxt = wp.read_text(encoding="utf-8")
+                except (OSError, UnicodeDecodeError) as exc:
+                    issues.append(f"unreadable_ui_file in {rel}: {type(exc).__name__}")
+                    continue
                 for name in ipo_names:
                     if re.search(rf"(?<!\w){re.escape(name)}(?!\w)", wtxt, re.I):
                         issues.append(f"hardcoded_ipo_name_in_ui: {rel} ({name})")
@@ -200,25 +224,37 @@ def run_guards(staged_only: bool = False) -> List[str]:
     if "docs/data.json" in json_targets and data_path.exists():
         try:
             parsed = json.loads(data_path.read_text(encoding="utf-8"))
-            if not isinstance(parsed, dict) or str(parsed.get("schema_version") or "") != "2.0":
+            if not isinstance(parsed, dict):
+                issues.append("schema_version_invalid: docs/data.json root must be an object")
+            elif str(parsed.get("schema_version") or "") != "2.0":
                 issues.append("schema_version_invalid: docs/data.json expected '2.0'")
             else:
                 for req_key in ("last_updated_ist", "ipos"):
                     if req_key not in parsed:
                         issues.append(f"missing_required_key: docs/data.json missing {req_key}")
                 for ipo in parsed.get("ipos") or []:
+                    if not isinstance(ipo, dict):
+                        continue
                     stage = str(ipo.get("lifecycle_stage") or "").lower()
                     if stage in ("allotment_pending", "allotment_out", "listed"):
                         for txt_key in ("plain_reason", "summary_en"):
                             low = str(ipo.get(txt_key) or "").lower()
                             if any(tok in low for tok in ("before 4:15 pm", "jumps in before", "watch today if big money")):
                                 issues.append(f"stale_intraday_copy: {ipo.get('name')} ({stage}) in {txt_key}")
-        except (OSError, json.JSONDecodeError):
-            pass
+        except (OSError, json.JSONDecodeError) as exc:
+            issues.append(f"schema_validation_failed in docs/data.json: {type(exc).__name__}")
+    finish_step(
+        "guard.scan",
+        "FAIL" if issues else "OK",
+        started_at,
+        scanned_file_count=len(targets),
+        issue_count=len(issues),
+    )
     return issues
 
 
 def main() -> int:
+    """Run the selected guard scope and return non-zero for every detected failure."""
     parser = argparse.ArgumentParser(description="ipo-desk-cli guardrail checks")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--staged", action="store_true", help="Scan staged files only")

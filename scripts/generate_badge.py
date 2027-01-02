@@ -1,9 +1,14 @@
-"""Generate docs/accuracy-badge.svg from docs/track_record.json (zero dependencies)."""
+"""Generate a lightweight SVG summary from the verified local track-record feed."""
 from __future__ import annotations
 
 import json
 from pathlib import Path
 from typing import Any, Dict, List
+
+try:
+    from .step_log import finish_step, log_step, start_step
+except ImportError:
+    from step_log import finish_step, log_step, start_step
 
 ROOT = Path(__file__).resolve().parent.parent
 TRACK_PATH = ROOT / "docs" / "track_record.json"
@@ -11,6 +16,7 @@ BADGE_PATH = ROOT / "docs" / "accuracy-badge.svg"
 
 
 def render_accuracy_badge_svg(records: List[Dict[str, Any]]) -> str:
+    """Render an SVG from evaluated records, showing N/A when no outcomes exist."""
     evaluated = [r for r in records if isinstance(r.get("hit"), bool)]
     if not evaluated:
         value = "N/A"
@@ -32,10 +38,22 @@ def render_accuracy_badge_svg(records: List[Dict[str, Any]]) -> str:
 
 
 def main() -> int:
-    records = json.loads(TRACK_PATH.read_text(encoding="utf-8")) if TRACK_PATH.exists() else []
-    svg = render_accuracy_badge_svg(records if isinstance(records, list) else [])
-    BADGE_PATH.write_text(svg, encoding="utf-8")
-    print(f"Wrote {BADGE_PATH}")
+    """Read track-record data and write the derived badge, failing explicitly on invalid input."""
+    started_at = start_step("badge.generate")
+    try:
+        if TRACK_PATH.exists():
+            records = json.loads(TRACK_PATH.read_text(encoding="utf-8"))
+        else:
+            records = []
+            log_step("SKIP", "badge.track_record_read", reason="file_missing")
+        if not isinstance(records, list) or any(not isinstance(record, dict) for record in records):
+            raise ValueError("Track record must be an array of objects")
+        svg = render_accuracy_badge_svg(records)
+        BADGE_PATH.write_text(svg, encoding="utf-8")
+    except (OSError, json.JSONDecodeError, TypeError, ValueError) as exc:
+        finish_step("badge.generate", "FAIL", started_at, error_type=type(exc).__name__)
+        return 1
+    finish_step("badge.generate", "OK", started_at, record_count=len(records), output=BADGE_PATH.relative_to(ROOT).as_posix())
     return 0
 
 

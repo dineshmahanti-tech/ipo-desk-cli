@@ -35,8 +35,11 @@ const ALLOWED_ORIGINS = new Set([
 ]);
 
 const REFRESH_COOLDOWN_MS = 2 * 60 * 1000;
+// Why: The public refresh route must not create overlapping workflow dispatches.
 let lastRefreshDispatchMs = 0;
+const LOG_STATUSES = new Set(["START", "OK", "SKIP", "FAIL"]);
 
+/** Return strict-origin CORS headers for the current request. */
 function corsHeadersFor(request) {
   const origin = request.headers.get("Origin") || "";
   const allowed = ALLOWED_ORIGINS.has(origin) ? origin : DEFAULT_ORIGIN;
@@ -48,6 +51,7 @@ function corsHeadersFor(request) {
   };
 }
 
+/** Serialize a JSON response with the request's allowed CORS origin. */
 function jsonResponse(body, status = 200, request = null, extraHeaders = {}) {
   const cors = request ? corsHeadersFor(request) : { "Access-Control-Allow-Origin": DEFAULT_ORIGIN };
   return new Response(JSON.stringify(body), {
@@ -56,6 +60,7 @@ function jsonResponse(body, status = 200, request = null, extraHeaders = {}) {
   });
 }
 
+/** Return a JSON or SSE response while preserving the verified payload contract. */
 function askResponse(payload, request, stream) {
   if (!stream) return jsonResponse(payload, 200, request);
   const cors = corsHeadersFor(request);
@@ -84,10 +89,12 @@ function askResponse(payload, request, stream) {
   });
 }
 
+/** Bound upstream requests so Worker invocations cannot wait indefinitely. */
 async function fetchWithTimeout(url, options = {}, timeoutMs = 8000) {
   return fetch(url, { ...options, signal: AbortSignal.timeout(timeoutMs) });
 }
 
+/** Compare authentication tokens without returning early on the first differing character. */
 function timingSafeEqual(a, b) {
   const sa = String(a || "");
   const sb = String(b || "");
@@ -99,6 +106,7 @@ function timingSafeEqual(a, b) {
   return diff === 0;
 }
 
+/** Read current IST hour, minute, and weekday parts for schedule decisions. */
 function getIstClockParts(date) {
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Asia/Kolkata",
@@ -110,6 +118,7 @@ function getIstClockParts(date) {
   return Object.fromEntries(parts.map(({ type, value }) => [type, value]));
 }
 
+/** Format timestamps using the repository's explicit Asia/Kolkata provenance contract. */
 function formatIstTimestamp(date) {
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Asia/Kolkata",
@@ -125,7 +134,21 @@ function formatIstTimestamp(date) {
   return `${value("year")}-${value("month")}-${value("day")}T${value("hour")}:${value("minute")}:${value("second")}+05:30`;
 }
 
+/** Emit timestamped, structured operational events without request bodies or credentials. */
+function logStep(status, step, startedAt = null, fields = {}) {
+  if (!LOG_STATUSES.has(status)) throw new Error(`Unsupported log status: ${status}`);
+  const event = {
+    timestamp_ist: formatIstTimestamp(new Date()),
+    status: `[${status}]`,
+    step,
+    ...(startedAt === null ? {} : { duration_ms: Math.round(performance.now() - startedAt) }),
+    ...fields
+  };
+  console.log(JSON.stringify(event));
+}
+
 export default {
+  /** Gate scheduled dispatches using dynamic IST time parts and configured cadence. */
   async scheduled(event, env, ctx) {
     // Enforce 45-min cadence overnight and on Sundays; no guessed annual holiday dates.
     const { hour, minute, weekday } = getIstClockParts(new Date());
@@ -133,79 +156,103 @@ export default {
     const isSunday = weekday === "Sun";
     const isOvernight = istMins >= 22 * 60 + 30 || istMins < 8 * 60 + 30;
     if ((isOvernight || isSunday) && istMins % 45 !== 0) {
+      logStep("SKIP", "worker.scheduled_dispatch", null, { reason: "reduced_cadence_window" });
       return;
     }
+    logStep("START", "worker.scheduled_dispatch", null, { force_run: false });
     ctx.waitUntil(dispatchWorkflow(env, false));
   },
 
+  /** Log request lifecycle metadata and preserve the original response/error contract. */
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (request.method === "OPTIONS") {
-      return new Response(null, { status: 204, headers: corsHeadersFor(request) });
+    const startedAt = performance.now();
+    const fields = { method: request.method, path: url.pathname };
+    logStep("START", "worker.request", null, fields);
+    try {
+      const response = await handleRequest(request, env);
+      const status = response.status >= 500 ? "FAIL" : response.status === 429 ? "SKIP" : "OK";
+      logStep(status, "worker.request", startedAt, { ...fields, response_status: response.status });
+      return response;
+    } catch (error) {
+      logStep("FAIL", "worker.request", startedAt, {
+        ...fields,
+        error_type: error instanceof Error ? error.name : "UnknownError"
+      });
+      throw error;
     }
-    if (request.method === "POST" && url.pathname === "/trigger-refresh") {
-      const now = Date.now();
-      const elapsed = now - lastRefreshDispatchMs;
-      if (lastRefreshDispatchMs > 0 && elapsed < REFRESH_COOLDOWN_MS) {
-        const retryAfter = Math.ceil((REFRESH_COOLDOWN_MS - elapsed) / 1000);
-        return jsonResponse(
-          { ok: false, status: "cooldown", retry_after_s: retryAfter },
-          429,
-          request,
-          { "Retry-After": String(retryAfter) }
-        );
-      }
-      const ok = await dispatchWorkflow(env, true);
-      if (ok) {
-        lastRefreshDispatchMs = now;
-        return jsonResponse({ ok: true, status: "dispatched", cooldown_s: 120 }, 202, request);
-      }
-      return jsonResponse({ ok: false, status: "dispatch_failed" }, 502, request);
-    }
-    if (request.method === "POST" && url.pathname === "/trigger") {
-      if (!env.TRIGGER_SECRET) {
-        return jsonResponse({ error: "TRIGGER_SECRET not configured" }, 503, request);
-      }
-      const auth = request.headers.get("Authorization") || "";
-      const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
-      if (!timingSafeEqual(token, env.TRIGGER_SECRET)) {
-        return jsonResponse({ error: "Unauthorized" }, 401, request);
-      }
-      const ok = await dispatchWorkflow(env, true);
-      return jsonResponse({ ok }, ok ? 200 : 502, request);
-    }
-    if (request.method === "POST" && url.pathname === "/telegram") {
-      return handleTelegramWebhook(request, env);
-    }
-    if (request.method === "POST" && url.pathname === "/ask") {
-      return handleAskCopilot(request, env);
-    }
-    if (request.method === "POST" && url.pathname === "/why") {
-      return handleWhyDebate(request, env);
-    }
-    if (request.method === "POST" && url.pathname === "/subscribe-whatsapp") {
-      return handleWhatsappSubscribe(request, env, true);
-    }
-    if (request.method === "POST" && url.pathname === "/unsubscribe-whatsapp") {
-      return jsonResponse(
-        { ok: false, error: "For your privacy, unsubscribe by replying STOP on WhatsApp." },
-        403,
-        request
-      );
-    }
-    if (request.method === "POST" && url.pathname === "/notify-whatsapp") {
-      return handleWhatsappBroadcast(request, env);
-    }
-    if (request.method === "GET" && url.pathname.startsWith("/data/")) {
-      return handleDataBridge(request, url.pathname.slice(6), env);
-    }
-    if (request.method === "GET" && url.pathname === "/status") {
-      return jsonResponse({ ok: true, adaptive_poll_minutes: getAdaptivePollMinutes() }, 200, request);
-    }
-    return new Response("WeLoveIPO cron & bot worker alive", { status: 200 });
   }
 };
 
+/** Route a request to its handler without logging query strings or request payloads. */
+async function handleRequest(request, env) {
+  const url = new URL(request.url);
+  if (request.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: corsHeadersFor(request) });
+  }
+  if (request.method === "POST" && url.pathname === "/trigger-refresh") {
+    const now = Date.now();
+    const elapsed = now - lastRefreshDispatchMs;
+    if (lastRefreshDispatchMs > 0 && elapsed < REFRESH_COOLDOWN_MS) {
+      const retryAfter = Math.ceil((REFRESH_COOLDOWN_MS - elapsed) / 1000);
+      return jsonResponse(
+        { ok: false, status: "cooldown", retry_after_s: retryAfter },
+        429,
+        request,
+        { "Retry-After": String(retryAfter) }
+      );
+    }
+    const ok = await dispatchWorkflow(env, true);
+    if (ok) {
+      lastRefreshDispatchMs = now;
+      return jsonResponse({ ok: true, status: "dispatched", cooldown_s: 120 }, 202, request);
+    }
+    return jsonResponse({ ok: false, status: "dispatch_failed" }, 502, request);
+  }
+  if (request.method === "POST" && url.pathname === "/trigger") {
+    if (!env.TRIGGER_SECRET) {
+      return jsonResponse({ error: "TRIGGER_SECRET not configured" }, 503, request);
+    }
+    const auth = request.headers.get("Authorization") || "";
+    const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+    if (!timingSafeEqual(token, env.TRIGGER_SECRET)) {
+      return jsonResponse({ error: "Unauthorized" }, 401, request);
+    }
+    const ok = await dispatchWorkflow(env, true);
+    return jsonResponse({ ok }, ok ? 200 : 502, request);
+  }
+  if (request.method === "POST" && url.pathname === "/telegram") {
+    return handleTelegramWebhook(request, env);
+  }
+  if (request.method === "POST" && url.pathname === "/ask") {
+    return handleAskCopilot(request, env);
+  }
+  if (request.method === "POST" && url.pathname === "/why") {
+    return handleWhyDebate(request, env);
+  }
+  if (request.method === "POST" && url.pathname === "/subscribe-whatsapp") {
+    return handleWhatsappSubscribe(request, env, true);
+  }
+  if (request.method === "POST" && url.pathname === "/unsubscribe-whatsapp") {
+    return jsonResponse(
+      { ok: false, error: "For your privacy, unsubscribe by replying STOP on WhatsApp." },
+      403,
+      request
+    );
+  }
+  if (request.method === "POST" && url.pathname === "/notify-whatsapp") {
+    return handleWhatsappBroadcast(request, env);
+  }
+  if (request.method === "GET" && url.pathname.startsWith("/data/")) {
+    return handleDataBridge(request, url.pathname.slice(6), env);
+  }
+  if (request.method === "GET" && url.pathname === "/status") {
+    return jsonResponse({ ok: true, adaptive_poll_minutes: getAdaptivePollMinutes() }, 200, request);
+  }
+  return new Response("WeLoveIPO cron & bot worker alive", { status: 200 });
+}
+
+/** Select adaptive polling cadence from the current IST trading window. */
 function getAdaptivePollMinutes(date = new Date()) {
   const { hour, minute } = getIstClockParts(date);
   const mins = Number(hour) * 60 + Number(minute);
@@ -217,7 +264,10 @@ function getAdaptivePollMinutes(date = new Date()) {
   return null;
 }
 
+/** Dispatch the configured repository workflow without exposing the access token. */
 async function dispatchWorkflow(env, forceRun) {
+  const startedAt = performance.now();
+  logStep("START", "workflow.dispatch", null, { force_run: Boolean(forceRun) });
   const owner = env.GH_OWNER || publicUrls.github_owner;
   const repo = env.GH_REPO || publicUrls.github_repo;
   const workflow = env.GH_WORKFLOW || publicUrls.github_workflow;
@@ -225,7 +275,7 @@ async function dispatchWorkflow(env, forceRun) {
   const token = env.GITHUB_TOKEN || env.GH_PAT;
 
   if (!token) {
-    console.error("Missing GITHUB_TOKEN / GH_PAT secret");
+    logStep("FAIL", "workflow.dispatch", startedAt, { reason: "authentication_unavailable" });
     return false;
   }
 
@@ -236,7 +286,7 @@ async function dispatchWorkflow(env, forceRun) {
       headers: {
         "Accept": "application/vnd.github+json",
         "Authorization": `Bearer ${token}`,
-        "User-Agent": "weloveipo-cloudflare-cron/2.0",
+        "User-Agent": "weloveipo-cloudflare-cron",
         "X-GitHub-Api-Version": "2022-11-28",
         "Content-Type": "application/json"
       },
@@ -247,17 +297,20 @@ async function dispatchWorkflow(env, forceRun) {
     }, 8000);
 
     if (!resp.ok) {
-      const body = await resp.text();
-      console.error(`GitHub dispatch failed: ${resp.status} ${body}`);
+      logStep("FAIL", "workflow.dispatch", startedAt, { response_status: resp.status });
       return false;
     }
+    logStep("OK", "workflow.dispatch", startedAt);
     return true;
   } catch (err) {
-    console.error("GitHub dispatch error:", err);
+    logStep("FAIL", "workflow.dispatch", startedAt, {
+      error_type: err instanceof Error ? err.name : "UnknownError"
+    });
     return false;
   }
 }
 
+/** Validate a Telegram command and reply using the current verified IPO snapshot. */
 async function handleTelegramWebhook(request, env) {
   if (!env.TELEGRAM_BOT_TOKEN) {
     return new Response("TELEGRAM_BOT_TOKEN not configured", { status: 503 });
@@ -268,7 +321,12 @@ async function handleTelegramWebhook(request, env) {
       return new Response("Unauthorized", { status: 401 });
     }
   }
-  const update = await request.json().catch(() => ({}));
+  const update = await request.json().catch((error) => {
+    logStep("FAIL", "telegram.payload_parse", null, {
+      error_type: error instanceof Error ? error.name : "UnknownError"
+    });
+    return {};
+  });
   const msg = update?.message;
   const chatId = msg?.chat?.id;
   const text = String(msg?.text || "").trim().toLowerCase();
@@ -279,6 +337,7 @@ async function handleTelegramWebhook(request, env) {
     .then((r) => (r.ok ? r.json() : null))
     .catch(() => null);
   const ipos = Array.isArray(data?.ipos) ? data.ipos : [];
+  logStep(data ? "OK" : "FAIL", "telegram.feed_read", null, { ipo_count: ipos.length });
 
   let reply = "Commands: /live, /gmp, /allot";
   if (text.startsWith("/live")) {
@@ -295,14 +354,22 @@ async function handleTelegramWebhook(request, env) {
       : "No pending allotments.";
   }
 
+  const sendStartedAt = performance.now();
   await fetchWithTimeout(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ chat_id: chatId, text: `${reply}\n\nUpdated: ${data?.last_updated_ist || "Unknown"}` })
-  }, 6000).catch((err) => console.error("Telegram sendMessage failed:", err));
+  }, 6000).then((response) => {
+    logStep(response.ok ? "OK" : "FAIL", "telegram.reply", sendStartedAt, { response_status: response.status });
+  }).catch((err) => {
+    logStep("FAIL", "telegram.reply", sendStartedAt, {
+      error_type: err instanceof Error ? err.name : "UnknownError"
+    });
+  });
   return new Response("ok");
 }
 
+/** Reduce an IPO feed to bounded numeric facts for evidence-checked answers. */
 function buildAskFactPackets(ipos) {
   const numberOrNull = (value) => {
     if (value === null || value === undefined || String(value).trim() === "") return null;
@@ -332,6 +399,7 @@ function buildAskFactPackets(ipos) {
   }));
 }
 
+/** Reject generated numbers that are not supported by the supplied live fact packet. */
 function verifyNumbersAgainstFacts(text, factPackets, tolerance = 0.25) {
   const factNums = new Set();
   const plainNums = new Set();
@@ -353,6 +421,7 @@ function verifyNumbersAgainstFacts(text, factPackets, tolerance = 0.25) {
       for (const h of hits) plainNums.add(Number(h));
     }
   }
+  // Why: Clock-like tokens are not financial claims; all remaining numbers must match supplied facts.
   const cleaned = String(text || "").replace(/\b\d{1,2}:\d{2}\b/g, "");
   const bad = [];
   const re = /(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*(%|x)?/gi;
@@ -373,6 +442,7 @@ function verifyNumbersAgainstFacts(text, factPackets, tolerance = 0.25) {
   return bad;
 }
 
+/** Build a deterministic, clearly educational answer when no model output is usable. */
 function buildDeterministicAskAnswer(question, factPackets) {
   if (!factPackets.length) {
     return "Not available in the current live snapshot. (Educational framework only — not SEBI investment advice.)";
@@ -401,8 +471,16 @@ function buildDeterministicAskAnswer(question, factPackets) {
     .join(" · ") + ". (Educational framework only — not SEBI investment advice.)";
 }
 
+/** Answer a constrained question from live IPO facts with provider fallback telemetry. */
 async function handleAskCopilot(request, env) {
-  const body = await request.json().catch(() => ({}));
+  const startedAt = performance.now();
+  logStep("START", "copilot.answer", null);
+  const body = await request.json().catch((error) => {
+    logStep("FAIL", "copilot.payload_parse", null, {
+      error_type: error instanceof Error ? error.name : "UnknownError"
+    });
+    return {};
+  });
   const question = String(body?.question || "").trim().slice(0, 300);
   const reasoningEffort = ["low", "medium", "high"].includes(body?.reasoning_effort)
     ? body.reasoning_effort
@@ -414,8 +492,14 @@ async function handleAskCopilot(request, env) {
   const dataUrl = `${LIVE_DATA_URL}?v=${Date.now()}`;
   const data = await fetchWithTimeout(dataUrl, { cf: { cacheTtl: 0 } }, 6000)
     .then((r) => (r.ok ? r.json() : null))
-    .catch(() => null);
+    .catch((error) => {
+      logStep("FAIL", "copilot.feed_read", null, {
+        error_type: error instanceof Error ? error.name : "UnknownError"
+      });
+      return null;
+    });
   if (!data || !Array.isArray(data.ipos)) {
+    logStep("FAIL", "copilot.answer", startedAt, { reason: "feed_unavailable" });
     return jsonResponse({ error: "Live IPO snapshot unavailable" }, 502, request);
   }
   const factPackets = buildAskFactPackets(data?.ipos || []);
@@ -499,12 +583,25 @@ async function handleAskCopilot(request, env) {
 
   let fallbackReason = providers.length ? "all_providers_failed" : "no_provider_configured";
   let lastBadTokens = [];
+  logStep(providers.length ? "START" : "SKIP", "copilot.providers", null, {
+    provider_count: providers.length,
+    reasoning_effort: reasoningEffort,
+    fact_packet_count: factPackets.length
+  });
   for (const p of providers) {
+    const providerStartedAt = performance.now();
+    const provider = p.name.split(":")[0];
+    logStep("START", "copilot.provider", null, { provider });
     try {
       const candidate = await p.run();
-      if (!candidate) continue;
+      if (!candidate) {
+        logStep("SKIP", "copilot.provider", providerStartedAt, { provider, reason: "empty_response" });
+        continue;
+      }
       const bad = verifyNumbersAgainstFacts(candidate, factPackets);
       if (bad.length === 0) {
+        logStep("OK", "copilot.provider", providerStartedAt, { provider, verified: true });
+        logStep("OK", "copilot.answer", startedAt, { provider, fallback: false });
         return askResponse({
           answer: candidate,
           updated_ist: updatedIst,
@@ -516,12 +613,25 @@ async function handleAskCopilot(request, env) {
       }
       lastBadTokens = bad.slice(0, 6);
       fallbackReason = "numeric_verification_failed";
-    } catch {
-      // Fail over to next provider
+      logStep("FAIL", "copilot.provider", providerStartedAt, {
+        provider,
+        reason: "numeric_verification_failed",
+        rejected_number_count: bad.length
+      });
+    } catch (error) {
+      logStep("FAIL", "copilot.provider", providerStartedAt, {
+        provider,
+        error_type: error instanceof Error ? error.name : "UnknownError"
+      });
     }
   }
 
   const deterministic = buildDeterministicAskAnswer(question, factPackets);
+  logStep("OK", "copilot.answer", startedAt, {
+    provider: "deterministic",
+    fallback: true,
+    reason: fallbackReason
+  });
   return askResponse({
     answer: deterministic,
     updated_ist: updatedIst,
@@ -533,25 +643,46 @@ async function handleAskCopilot(request, env) {
   }, request, stream);
 }
 
+/** Resolve one IPO's precomputed cognitive analysis from the live feed. */
+/** Validate a cognitive request and return its bounded IPO analysis. */
 async function handleWhyDebate(request, env) {
-  const body = await request.json().catch(() => ({}));
+  const startedAt = performance.now();
+  logStep("START", "why.lookup", null);
+  const body = await request.json().catch((error) => {
+    logStep("FAIL", "why.payload_parse", null, {
+      error_type: error instanceof Error ? error.name : "UnknownError"
+    });
+    return {};
+  });
   const targetName = String(body?.name || "").trim().toLowerCase();
-  if (!targetName) return jsonResponse({ error: "IPO name is required" }, 400, request);
+  if (!targetName) {
+    logStep("FAIL", "why.lookup", startedAt, { reason: "name_missing" });
+    return jsonResponse({ error: "IPO name is required" }, 400, request);
+  }
   const dataUrl = `${LIVE_DATA_URL}?v=${Date.now()}`;
   const data = await fetchWithTimeout(dataUrl, { cf: { cacheTtl: 0 } }, 6000)
     .then((r) => (r.ok ? r.json() : null))
-    .catch(() => null);
+    .catch((error) => {
+      logStep("FAIL", "why.feed_read", null, {
+        error_type: error instanceof Error ? error.name : "UnknownError"
+      });
+      return null;
+    });
   const ipos = Array.isArray(data?.ipos) ? data.ipos : [];
   const ipo = ipos.find((i) => String(i.name || "").trim().toLowerCase() === targetName);
   if (!ipo) {
+    logStep("SKIP", "why.lookup", startedAt, { reason: "ipo_unavailable", ipo_count: ipos.length });
     return jsonResponse({ error: "No matching IPO found" }, 404, request);
   }
   if (!ipo.cognitive_analysis) {
+    logStep("SKIP", "why.lookup", startedAt, { reason: "analysis_unavailable" });
     return jsonResponse({ error: "Cognitive analysis is unavailable for this IPO." }, 503, request);
   }
+  logStep("OK", "why.lookup", startedAt, { ipo_count: ipos.length });
   return jsonResponse({ name: ipo.name, cognitive_analysis: ipo.cognitive_analysis }, 200, request);
 }
 
+// Why: E.164 validation is performed before using a phone number as a KV key or provider recipient.
 const E164_RE = /^\+[1-9]\d{7,14}$/;
 
 const WELCOME_MSG =
@@ -569,6 +700,7 @@ const GOODBYE_MSG =
   "Your number has been removed from our alert list and you won't receive further messages.\n" +
   `You can re-subscribe anytime at ${publicUrls.app_origin}.`;
 
+/** Send one provider message while leaving recipient details out of diagnostics. */
 async function sendWhatsappText(env, e164Phone, text) {
   if (!env.WHATSAPP_CLOUD_TOKEN || !env.WHATSAPP_PHONE_NUMBER_ID) {
     return false;
@@ -595,6 +727,7 @@ async function sendWhatsappText(env, e164Phone, text) {
   }
 }
 
+/** Store a validated opt-in/out action and report only aggregate delivery status. */
 async function handleWhatsappSubscribe(request, env, subscribe) {
   if (!env.SUBSCRIBERS) {
     return jsonResponse(
@@ -603,7 +736,12 @@ async function handleWhatsappSubscribe(request, env, subscribe) {
       request
     );
   }
-  const body = await request.json().catch(() => ({}));
+  const body = await request.json().catch((error) => {
+    logStep("FAIL", "whatsapp.subscription_payload_parse", null, {
+      error_type: error instanceof Error ? error.name : "UnknownError"
+    });
+    return {};
+  });
   const phone = String(body?.phone || "").replace(/[\s\-()]/g, "");
   if (!E164_RE.test(phone)) {
     return jsonResponse(
@@ -621,6 +759,10 @@ async function handleWhatsappSubscribe(request, env, subscribe) {
     );
     // Send welcome confirmation once (skip if already subscribed to avoid repeat spam)
     const confirmation_sent = existing ? false : await sendWhatsappText(env, phone, WELCOME_MSG);
+    logStep("OK", "whatsapp.subscription", null, {
+      action: existing ? "already_subscribed" : "subscribed",
+      confirmation_sent
+    });
     return jsonResponse(
       { ok: true, status: existing ? "already_subscribed" : "subscribed", confirmation_sent },
       200,
@@ -630,6 +772,7 @@ async function handleWhatsappSubscribe(request, env, subscribe) {
   await env.SUBSCRIBERS.delete(key);
   // Send farewell confirmation only if they were actually subscribed
   const confirmation_sent = existing ? await sendWhatsappText(env, phone, GOODBYE_MSG) : false;
+  logStep("OK", "whatsapp.subscription", null, { action: "unsubscribed", confirmation_sent });
   return jsonResponse({ ok: true, status: "unsubscribed", confirmation_sent }, 200, request);
 }
 
@@ -643,14 +786,18 @@ const ALLOWED_DATA_FILES = new Set([
   "briefing.json"
 ]);
 
+/** Serve an allowlisted feed snapshot from KV or the verified public GitHub mirror. */
 async function handleDataBridge(request, fileName, env) {
+  const startedAt = performance.now();
   if (!ALLOWED_DATA_FILES.has(fileName)) {
+    logStep("FAIL", "data_bridge.read", startedAt, { reason: "file_not_allowed" });
     return jsonResponse({ ok: false, error: "File not allowed" }, 404, request);
   }
   // Future private-repo mode: serve directly from KV (`data:<fileName>`) when populated
   if (env.SUBSCRIBERS) {
     const kvVal = await env.SUBSCRIBERS.get(`data:${fileName}`);
     if (kvVal) {
+      logStep("OK", "data_bridge.read", startedAt, { file: fileName, tier: "cache", byte_count: new TextEncoder().encode(kvVal).length });
       return new Response(kvVal, {
         status: 200,
         headers: { "Content-Type": "application/json", ...corsHeadersFor(request), "Cache-Control": "no-store" }
@@ -660,17 +807,30 @@ async function handleDataBridge(request, fileName, env) {
   const upstream = `${LIVE_GITHUB_DOCS_BASE}/${fileName}?v=${Date.now()}`;
   try {
     const resp = await fetchWithTimeout(upstream, { cf: { cacheTtl: 0 } }, 6000);
-    if (!resp.ok) return jsonResponse({ ok: false, error: "Upstream unavailable" }, 502, request);
+    if (!resp.ok) {
+      logStep("FAIL", "data_bridge.read", startedAt, { file: fileName, response_status: resp.status });
+      return jsonResponse({ ok: false, error: "Upstream unavailable" }, 502, request);
+    }
     const body = await resp.text();
+    logStep("OK", "data_bridge.read", startedAt, {
+      file: fileName,
+      tier: "live",
+      byte_count: new TextEncoder().encode(body).length
+    });
     return new Response(body, {
       status: 200,
       headers: { "Content-Type": "application/json", ...corsHeadersFor(request), "Cache-Control": "no-store" }
     });
-  } catch {
+  } catch (error) {
+    logStep("FAIL", "data_bridge.read", startedAt, {
+      file: fileName,
+      error_type: error instanceof Error ? error.name : "UnknownError"
+    });
     return jsonResponse({ ok: false, error: "Upstream timeout" }, 502, request);
   }
 }
 
+/** Broadcast one authenticated message and report dynamic recipient outcome counts. */
 async function handleWhatsappBroadcast(request, env) {
   if (!env.TRIGGER_SECRET) {
     return jsonResponse({ ok: false, error: "TRIGGER_SECRET not configured" }, 503, request);
@@ -683,7 +843,12 @@ async function handleWhatsappBroadcast(request, env) {
   if (!env.SUBSCRIBERS || !env.WHATSAPP_CLOUD_TOKEN || !env.WHATSAPP_PHONE_NUMBER_ID) {
     return jsonResponse({ ok: false, error: "Meta WhatsApp Cloud API or KV not configured" }, 503, request);
   }
-  const body = await request.json().catch(() => ({}));
+  const body = await request.json().catch((error) => {
+    logStep("FAIL", "whatsapp.broadcast_payload_parse", null, {
+      error_type: error instanceof Error ? error.name : "UnknownError"
+    });
+    return {};
+  });
   const text = String(body?.message || "").trim().slice(0, 1000);
   if (!text) {
     return jsonResponse({ ok: false, error: "Missing message" }, 400, request);
@@ -696,5 +861,10 @@ async function handleWhatsappBroadcast(request, env) {
     if (ok) sent++;
     else failed++;
   }
+  logStep(failed ? "FAIL" : "OK", "whatsapp.broadcast", null, {
+    recipient_count: (listed.keys || []).length,
+    sent_count: sent,
+    failed_count: failed
+  });
   return jsonResponse({ ok: true, sent, failed }, 200, request);
 }

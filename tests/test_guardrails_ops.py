@@ -1,10 +1,12 @@
+import json
 import subprocess
 import sys
 from pathlib import Path
 
 from unittest.mock import patch
 
-from scripts.desk_ops import dry_run_sync, format_health_report, validate_schemas
+from scripts.desk_ops import compact_history_file, dry_run_sync, format_health_report, validate_schemas
+from scripts.step_log import finish_step, start_step
 from scripts.guard_checks import (
     _collect_names,
     run_guards,
@@ -14,6 +16,16 @@ from scripts.guard_checks import (
 )
 
 ROOT = Path(__file__).resolve().parent.parent
+
+
+def test_step_log_emits_timestamped_ist_events_and_duration(capsys):
+    started_at = start_step("test.step", item_count=2)
+    finish_step("test.step", "OK", started_at, item_count=2)
+
+    events = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert [event["status"] for event in events] == ["[START]", "[OK]"]
+    assert all(event["timestamp_ist"].endswith("+05:30") for event in events)
+    assert events[1]["fields"]["duration_ms"] >= 0
 
 
 def test_secret_and_deprecated_model_scanners():
@@ -63,3 +75,22 @@ def test_desk_ops_dry_run_sync_uses_ingest_bundle():
     }
     with patch("src.ingest.fetch_multi_source_bundle", return_value=fake_bundle):
         assert dry_run_sync() == 0
+
+
+def test_desk_ops_dry_run_rejects_failed_or_empty_scrape():
+    fake_bundle = {
+        "fetch_status": "failed",
+        "ipos": [],
+        "sources_health": {"subscriptions": {"status": "failed", "count": 0}},
+    }
+    with patch("src.ingest.fetch_multi_source_bundle", return_value=fake_bundle):
+        assert dry_run_sync() == 1
+
+
+def test_compact_history_refuses_empty_input_without_rewriting(tmp_path, monkeypatch):
+    history_path = tmp_path / "history.json"
+    history_path.write_text("[]", encoding="utf-8")
+    monkeypatch.setattr("scripts.desk_ops.HISTORY_PATH", history_path)
+
+    assert compact_history_file() == 1
+    assert history_path.read_text(encoding="utf-8") == "[]"

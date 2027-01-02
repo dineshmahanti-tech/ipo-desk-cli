@@ -1,3 +1,4 @@
+/** Validate provider analysis and build a deterministic, evidence-bounded IPO debate. */
 import ipoHeuristics from "../../../config/ipo_heuristics.json";
 
 export type CognitiveVerdict =
@@ -43,7 +44,9 @@ const VALID_PROVIDERS = new Set<CognitiveProvider>([
   'deterministic'
 ]);
 
+/** Convert a runtime Date to the strict ISO-like Asia/Kolkata representation. */
 function formatIstTimestamp(date: Date): string {
+  // Why: Explicit Asia/Kolkata formatting keeps provenance independent of the Worker host timezone.
   const parts = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Asia/Kolkata',
     year: 'numeric',
@@ -58,6 +61,7 @@ function formatIstTimestamp(date: Date): string {
   return `${values.year}-${values.month}-${values.day}T${values.hour}:${values.minute}:${values.second}+05:30`;
 }
 
+/** Return a schema-checked analysis or null when provider output is incomplete or invalid. */
 export function validateCognitiveAnalysis(input: unknown): CognitiveAnalysis | null {
   if (!input || typeof input !== 'object') return null;
   const obj = input as Record<string, unknown>;
@@ -92,7 +96,9 @@ export function validateCognitiveAnalysis(input: unknown): CognitiveAnalysis | n
   };
 }
 
+/** Build a qualitative debate from available evidence and configured policy thresholds. */
 export function buildDeterministicDebate(ipo: Record<string, unknown>, lessons = ''): CognitiveAnalysis {
+  // Why: Invalid and absent metrics remain unavailable rather than becoming invented zero values.
   const numberOrNull = (value: unknown): number | null => {
     if (value === null || value === undefined || (typeof value === 'string' && value.trim() === '')) return null;
     const parsed = typeof value === 'number' ? value : Number(String(value).replace(/,/g, ''));

@@ -51,29 +51,98 @@
     </section>
   </div>
 
+  <!-- Internal status view; fetches live metadata with bounded, redacted telemetry. -->
   <script>
-    const BASES = [
-      "https://raw.githubusercontent.com/dineshmahanti-tech/ipo-desk-cli/main/docs",
-      "https://dineshmahanti-tech.github.io/ipo-desk-cli"
-    ];
+    /** Format operational timestamps in the explicit IST timezone. */
+    function formatIstTimestamp(date) {
+      const parts = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Asia/Kolkata",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hourCycle: "h23"
+      }).formatToParts(date);
+      const value = (type) => parts.find((part) => part.type === type)?.value || "";
+      return `${value("year")}-${value("month")}-${value("day")}T${value("hour")}:${value("minute")}:${value("second")}+05:30`;
+    }
 
-    async function fetchLive(file) {
-      const stamp = Date.now();
-      for (const base of BASES) {
-        try {
-          const r = await fetch(`${base}/${file}?v=${stamp}`, { cache: "no-store" });
-          if (r.ok) return await r.json();
-        } catch {}
+    /** Log only operational metadata; never include feed contents or user values. */
+    function logStep(status, step, startedAt = null, fields = {}) {
+      const event = {
+        timestamp_ist: formatIstTimestamp(new Date()),
+        status: `[${status}]`,
+        step,
+        ...(startedAt === null ? {} : { duration_ms: Math.round(performance.now() - startedAt) }),
+        ...fields
+      };
+      console.info(JSON.stringify(event));
+    }
+
+    /** Resolve mirror endpoints from repository metadata rather than embedded live URLs. */
+    async function loadDataBases() {
+      const startedAt = performance.now();
+      try {
+        const configUrl = new URL("../config/public_urls.json", document.baseURI);
+        const response = await fetch(configUrl, { cache: "no-store" });
+        if (!response.ok) throw new Error(`config_${response.status}`);
+        const config = await response.json();
+        const owner = String(config.github_owner || "").trim();
+        const repo = String(config.github_repo || "").trim();
+        const ref = String(config.github_ref || "").trim();
+        if (!owner || !repo || !ref) throw new Error("repository_metadata_unavailable");
+        // Why: Preserve configured branch path segments while safely encoding each URL segment.
+        const refPath = ref.split("/").map(encodeURIComponent).join("/");
+        const bases = [
+          `https://raw.githubusercontent.com/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/${refPath}/docs`,
+          `https://${encodeURIComponent(owner)}.github.io/${encodeURIComponent(repo)}`
+        ];
+        logStep("OK", "status.sources_resolved", startedAt, { source_count: bases.length });
+        return bases;
+      } catch (error) {
+        logStep("FAIL", "status.sources_resolved", startedAt, {
+          error_type: error instanceof Error ? error.name : "UnknownError"
+        });
+        throw error;
       }
+    }
+
+    /** Fetch one named status feed with explicit mirror fallback and JSON parse outcomes. */
+    async function fetchLive(file, bases) {
+      const startedAt = performance.now();
+      for (let index = 0; index < bases.length; index += 1) {
+        const base = bases[index];
+        try {
+          const response = await fetch(`${base}/${file}?v=${Date.now()}`, { cache: "no-store" });
+          if (!response.ok) {
+            logStep("SKIP", "status.feed_fetch", null, { file, mirror_index: index, reason: "http_status", response_status: response.status });
+            continue;
+          }
+          const data = await response.json();
+          logStep("OK", "status.feed_fetch", startedAt, { file, mirror_index: index });
+          return data;
+        } catch (error) {
+          logStep("SKIP", "status.feed_fetch", null, {
+            file,
+            mirror_index: index,
+            error_type: error instanceof Error ? error.name : "UnknownError"
+          });
+        }
+      }
+      logStep("FAIL", "status.feed_fetch", startedAt, { file, mirror_count: bases.length });
       return null;
     }
 
+    /** Escape feed-derived values before inserting them into the status view. */
     function esc(v) {
       return String(v ?? "").replace(/[&<>"']/g, (ch) => (
         ch === "&" ? "&amp;" : ch === "<" ? "&lt;" : ch === ">" ? "&gt;" : ch === '"' ? "&quot;" : "&#39;"
       ));
     }
 
+    /** Map a dynamic source state to its existing accessible status color. */
     function pillClass(st) {
       const s = String(st || "").toLowerCase();
       if (s === "ok" || s === "skipped_unchanged" || s === "skipped_no_channel") return "ok";
@@ -81,56 +150,75 @@
       return "bad";
     }
 
+    /** Refresh the visible summary, source counts, and anomaly notes from live feeds. */
     async function load() {
-      const [meta, health] = await Promise.all([fetchLive("meta.json"), fetchLive("health.json")]);
-      document.getElementById("checked").textContent = `Checked ${new Date().toLocaleTimeString()} · noindex standalone status`;
+      const startedAt = performance.now();
+      logStep("START", "status.refresh", null);
+      try {
+        const bases = await loadDataBases();
+        const [meta, health] = await Promise.all([
+          fetchLive("meta.json", bases),
+          fetchLive("health.json", bases)
+        ]);
+        document.getElementById("checked").textContent = `Checked ${formatIstTimestamp(new Date())} · noindex standalone status`;
 
-      const items = [
-        ["Last Sync (IST)", meta?.last_run_ist || health?.updated_at_ist || "Unknown"],
-        ["Last AI Attempt", meta?.last_ai_attempt_ist || "N/A"],
-        ["Fetch Status", meta?.fetch_status || "unknown"],
-        ["AI Status", meta?.ai_status || "unknown"],
-        ["Model / Provider", meta?.ai_provider || meta?.model_used || "deterministic"],
-        ["Skip / Fallback", meta?.ai_last_reason || "none"],
-        ["Degraded Sources", String(health?.degraded_count ?? 0)],
-        ["Last Alerts Sent", String(meta?.last_alerts_count ?? 0)]
-      ];
-      document.getElementById("summaryGrid").innerHTML = items.map(([l, v]) => `
-        <div class="card"><div class="label">${esc(l)}</div><div class="val mono">${esc(v)}</div></div>
-      `).join("");
+        const items = [
+          ["Last Sync (IST)", meta?.last_run_ist || health?.updated_at_ist || "Unknown"],
+          ["Last AI Attempt", meta?.last_ai_attempt_ist || "N/A"],
+          ["Fetch Status", meta?.fetch_status || "unknown"],
+          ["AI Status", meta?.ai_status || "unknown"],
+          ["Model / Provider", meta?.ai_provider || meta?.model_used || "deterministic"],
+          ["Skip / Fallback", meta?.ai_last_reason || "none"],
+          ["Degraded Sources", String(health?.degraded_count ?? 0)],
+          ["Last Alerts Sent", String(meta?.last_alerts_count ?? 0)]
+        ];
+        document.getElementById("summaryGrid").innerHTML = items.map(([l, v]) => `
+          <div class="card"><div class="label">${esc(l)}</div><div class="val mono">${esc(v)}</div></div>
+        `).join("");
 
-      const sources = Array.isArray(health?.sources) ? health.sources : [];
-      document.getElementById("sourcesList").innerHTML = sources.length
-        ? sources.map((s) => {
-            const extra = [
-              typeof s.count === "number" ? `${s.count} rows/sent` : "",
-              typeof s.suppressed_duplicates === "number" ? `${s.suppressed_duplicates} dupes suppressed` : "",
-              s.stale_streak ? `streak ${s.stale_streak}` : "",
-              s.auto_degraded ? "auto-degraded" : ""
-            ].filter(Boolean).join(" · ");
-            return `<div class="row">
-              <div><strong>${esc(s.source)}</strong><div class="muted mono">${esc(extra || "healthy")}</div></div>
-              <span class="pill ${pillClass(s.status)}">${esc(s.status || "unknown")}</span>
-            </div>`;
-          }).join("")
-        : "No source entries available.";
+        const sources = Array.isArray(health?.sources) ? health.sources : [];
+        document.getElementById("sourcesList").innerHTML = sources.length
+          ? sources.map((s) => {
+              const extra = [
+                typeof s.count === "number" ? `${s.count} rows/sent` : "",
+                typeof s.suppressed_duplicates === "number" ? `${s.suppressed_duplicates} dupes suppressed` : "",
+                s.stale_streak ? `streak ${s.stale_streak}` : "",
+                s.auto_degraded ? "auto-degraded" : ""
+              ].filter(Boolean).join(" · ");
+              return `<div class="row">
+                <div><strong>${esc(s.source)}</strong><div class="muted mono">${esc(extra || "healthy")}</div></div>
+                <span class="pill ${pillClass(s.status)}">${esc(s.status || "unknown")}</span>
+              </div>`;
+            }).join("")
+          : "No source entries available.";
 
-      const notes = [];
-      if (Array.isArray(health?.auto_degraded_sources) && health.auto_degraded_sources.length) {
-        notes.push(`Auto-degraded: ${health.auto_degraded_sources.join(", ")}`);
+        const notes = [];
+        if (Array.isArray(health?.auto_degraded_sources) && health.auto_degraded_sources.length) {
+          notes.push(`Auto-degraded: ${health.auto_degraded_sources.join(", ")}`);
+        }
+        if (Array.isArray(meta?.anomaly_warnings)) {
+          notes.push(...meta.anomaly_warnings.map((w) => String(w)));
+        }
+        if (meta?.whatsapp_health?.error) {
+          notes.push(`WhatsApp: ${meta.whatsapp_health.error}`);
+        }
+        if (meta?.error_message) {
+          notes.push(`Pipeline: ${meta.error_message}`);
+        }
+        document.getElementById("notesList").innerHTML = notes.length
+          ? notes.map((n) => `<div class="row mono">${esc(n)}</div>`).join("")
+          : "All clear — zero drift, anomaly, or error notes.";
+        logStep(meta && health ? "OK" : "FAIL", "status.refresh", startedAt, {
+          feed_count: Number(Boolean(meta)) + Number(Boolean(health)),
+          source_count: sources.length,
+          note_count: notes.length
+        });
+      } catch (error) {
+        document.getElementById("checked").textContent = "Live telemetry configuration unavailable.";
+        logStep("FAIL", "status.refresh", startedAt, {
+          error_type: error instanceof Error ? error.name : "UnknownError"
+        });
       }
-      if (Array.isArray(meta?.anomaly_warnings)) {
-        notes.push(...meta.anomaly_warnings.map((w) => String(w)));
-      }
-      if (meta?.whatsapp_health?.error) {
-        notes.push(`WhatsApp: ${meta.whatsapp_health.error}`);
-      }
-      if (meta?.error_message) {
-        notes.push(`Pipeline: ${meta.error_message}`);
-      }
-      document.getElementById("notesList").innerHTML = notes.length
-        ? notes.map((n) => `<div class="row mono">${esc(n)}</div>`).join("")
-        : "All clear — zero drift, anomaly, or error notes.";
     }
 
     document.getElementById("refreshBtn").addEventListener("click", load);
