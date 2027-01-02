@@ -6,7 +6,7 @@
 
 ## 1. Project Identity & Snapshot
 - **Repository:** `dineshmahanti-tech/ipo-desk-cli` (must remain **Public** while `web/` reads `raw.githubusercontent.com`)
-- **Branding:** Renamed from `ILoveIPO` / `I Love IPO` → **`WeLoveIPO` / `We ♥ IPO`** — Tagline: **`Choose smarter. Invest better.`** (`0` remaining `iloveipo` strings confirmed via `git grep -i iloveipo`).
+- **Branding:** **`WeLoveIPO` / `We ♥ IPO`** — Tagline: **`Choose smarter. Invest better.`** 
 - **Live URLs:**
   - Primary Svelte 5 App (Cloudflare Pages): `https://weloveipo.pages.dev`
   - Cloudflare Worker (cron + `/ask` + WhatsApp opt-in + `/data/*` bridge): `https://ipo-desk-cron-dispatcher.dineshmahantiworks.workers.dev`
@@ -77,7 +77,7 @@
 | **Phase 4 — Local RAG Q&A Engine** | **DONE** | `1df347f` | `localAskEngine.ts` grounded retrieval with source badges & follow-up chips in `AskCopilot.svelte` |
 | **Phase 5 — Edge LLM Bridge & Prompt Exporter** | **DONE** | `6a68d4f` | `llmBridge.ts` edge proxy adapter + enhanced `llmContext.ts` exporter |
 | **Phase 6 — Local Feedback Loop & Diagnostics** | **DONE** | `33fa30f` | `readinessProfile.ts` cross-module profile + Self-Check Diagnostics in `ToolsPage.svelte` |
-| **Phase 7 — Synthesis, Audit & Docs** | **DONE** | `95392c3` | Zero `iloveipo` sweep, updated `docs/FEATURES.md` & `docs/ARCHITECTURE.md`, green CI |
+| **Phase 7 — Synthesis, Audit & Docs** | **DONE** | `95392c3` | Brand and docs cleanup, updated `docs/FEATURES.md` & `docs/ARCHITECTURE.md`, green CI |
 
 ### Recent Bugs Fixed (Do Not Reintroduce)
 1. **Desktop Nav `/tools` Bug (`App.svelte`):** Tab clicks omitted `closeTools()` and `!showTools` active checks — fixed.
@@ -100,7 +100,6 @@
   - Meta WhatsApp Cloud API secrets (`WHATSAPP_CLOUD_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `TRIGGER_SECRET`) still need to be added via `wrangler secret put` once Meta Developer login recovers.
 - **Minor UX Gap:**
   - `EN | తె | हि` switcher in `HeaderBar.svelte` is `hidden sm:flex` (not shown on `<640px` mobile screens).
-- **Stale `iloveipo` strings:** **`0`** matches across the entire tracked repo (`git grep -i iloveipo` exited `1`).
 
 ---
 

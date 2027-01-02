@@ -6,6 +6,8 @@
   import { REGISTRARS } from '../types';
   import { calcAllotmentOdds } from '../../utils/decisionEngine';
   import { loadDiary, sanitizeDiaryEntry, saveDiary, summarizeDiary, type DiaryEntry, type DiaryStatus } from '../../utils/ipoDiaryStore';
+  import { computeCapitalAllocations, buildMandateTimeline, type IpoCategory } from '../../utils/capitalRotation';
+  import { safeGetStorage, safeSetStorage } from '../../utils/storageGuard';
   import { shareOrDownloadWrapped } from '../../utils/wrappedCanvas';
   import { calcLuckStreak, calcOpportunityCost, groupBySector } from '../../utils/ipoAnalytics';
   import { computeBiasMirror } from '../../intelligence/humanMind';
@@ -26,11 +28,47 @@
     onOpenPlay?: () => void;
   } = $props();
 
-  let subTab = $state<'odds' | 'reality' | 'wait' | 'diary'>('odds');
+  let subTab = $state<'odds' | 'capital' | 'reality' | 'wait' | 'diary'>('odds');
   let rewindIdx = $state(0);
   let benchAnnualPct = $state(12);
   let benchmarkLotCost = $state(15000);
   let selectedSector = $state<string | null>(null);
+
+  // Capital rotation
+  let liquidCapital = $state(200000);
+  let familyPans = $state(2);
+  let category = $state<IpoCategory>('Retail');
+  const allocations = $derived(computeCapitalAllocations(ipos, liquidCapital, familyPans, category));
+  const totalBlocked = $derived(allocations.reduce((sum, row) => sum + row.blocked, 0));
+
+  // Registrar PAN helper (browser-only PII; never transmitted)
+  const PAN_KEY = 'weloveipo_pan_masked_v1';
+  let panValue = $state(safeGetStorage(PAN_KEY) || '');
+  let panMsg = $state('');
+  function savePan() {
+    const clean = panValue.trim().toUpperCase();
+    if (!/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(clean)) {
+      panMsg = 'Enter a valid 10-character PAN format.';
+      return;
+    }
+    safeSetStorage(PAN_KEY, clean);
+    panMsg = 'Saved only in this browser.';
+  }
+  function wipePan() {
+    safeSetStorage(PAN_KEY, '');
+    panValue = '';
+    panMsg = 'PAN wiped from browser memory.';
+  }
+  function copyPan() {
+    if (!/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(panValue.trim().toUpperCase())) return;
+    navigator.clipboard?.writeText(panValue.trim().toUpperCase()).then(() => {
+      panMsg = 'PAN copied locally to clipboard.';
+    });
+  }
+  function maskedPan(value: string) {
+    const clean = value.trim().toUpperCase();
+    return /^[A-Z]{5}[0-9]{4}[A-Z]$/.test(clean) ? `${clean.slice(0, 5)}••••${clean.slice(-1)}` : 'No PAN saved';
+  }
 
   // 1. Allotment Odds Calculator
   let pans = $state(2);
@@ -184,7 +222,7 @@
 
   <!-- Tool Sub-Tabs -->
   <div class="flex flex-wrap gap-1.5 text-xs font-bold">
-    {#each [['odds', 'Odds Calculator'], ['reality', 'GMP Reality Check'], ['wait', 'Allotment Wait-Room'], ['diary', 'My IPO Diary']] as [id, lbl] (id)}
+    {#each [['odds', 'Odds Calculator'], ['capital', 'Capital Rotation'], ['reality', 'GMP Reality Check'], ['wait', 'Allotment Wait-Room'], ['diary', 'My IPO Diary']] as [id, lbl] (id)}
       <button
         type="button"
         onclick={() => (subTab = id as typeof subTab)}
@@ -251,6 +289,62 @@
       <div class="rounded-xl p-3 bg-emerald-500/10 border border-emerald-500/25 text-emerald-800 dark:text-emerald-300 font-medium">
         {calc.realityHint}
       </div>
+    </section>
+  {:else if subTab === 'capital'}
+    <section class="glass-panel rounded-2xl p-4 sm:p-6 space-y-4 text-xs">
+      <div>
+        <h3 class="text-base font-extrabold">Capital Rotation &amp; T+3 Timeline</h3>
+        <p class="text-slate-600 dark:text-slate-400 mt-0.5">Deterministic lot split using live/cached issue data. Missing dates stay “Unavailable”.</p>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <label class="space-y-1">
+          <span class="font-bold">Liquid capital (₹)</span>
+          <input type="number" min="1000" step="1000" bind:value={liquidCapital} class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#121212] border border-slate-300 dark:border-[#222222] tabular-mono" />
+        </label>
+        <label class="space-y-1">
+          <span class="font-bold">Family PANs (1–N)</span>
+          <input type="number" min="1" max="20" bind:value={familyPans} class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#121212] border border-slate-300 dark:border-[#222222] tabular-mono" />
+        </label>
+        <label class="space-y-1">
+          <span class="font-bold">Category preference</span>
+          <select bind:value={category} class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#121212] border border-slate-300 dark:border-[#222222]">
+            <option>Retail</option>
+            <option>sNII</option>
+            <option>bNII</option>
+          </select>
+        </label>
+      </div>
+      <div class="grid grid-cols-2 gap-2 text-center tabular-mono">
+        <div class="rounded-xl p-3 bg-slate-100 dark:bg-[#121212] border border-slate-200 dark:border-[#222222]">
+          <div class="text-[9px] uppercase text-slate-500">Capital planned</div>
+          <strong>₹{totalBlocked.toLocaleString('en-IN')}</strong>
+        </div>
+        <div class="rounded-xl p-3 bg-slate-100 dark:bg-[#121212] border border-slate-200 dark:border-[#222222]">
+          <div class="text-[9px] uppercase text-slate-500">Cash left</div>
+          <strong>₹{Math.max(0, liquidCapital - totalBlocked).toLocaleString('en-IN')}</strong>
+        </div>
+      </div>
+      {#if allocations.length > 0}
+        <div class="space-y-2">
+          {#each allocations as row (row.name)}
+            <article class="rounded-2xl p-3 bg-slate-100 dark:bg-[#121212] border border-slate-200 dark:border-[#222222] space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <div><strong>{row.name}</strong><div class="text-[10px] text-slate-500">{row.category} · Lot ₹{row.lotCost?.toLocaleString('en-IN') || 'Unavailable'}</div></div>
+                <div class="text-right tabular-mono"><strong>{row.lots} lot(s)</strong><div class="text-[10px] text-emerald-700 dark:text-emerald-400">₹{row.blocked.toLocaleString('en-IN')} blocked</div></div>
+              </div>
+              <div class="grid grid-cols-4 gap-1 text-[9px] text-center">
+                {#each [['T+0 · Close', row.closeDate], ['T+1 · Allot', row.allotmentDate], ['T+2 · Refund', row.refundDate], ['T+3 · List', row.listingDate]] as [label, value]}
+                  <div class="rounded-lg border border-slate-200 dark:border-[#222222] p-1.5">
+                    <div class="font-black">{label}</div><div class="mt-0.5 tabular-mono">{value}</div>
+                  </div>
+                {/each}
+              </div>
+            </article>
+          {/each}
+        </div>
+      {:else}
+        <p class="rounded-xl p-3 text-amber-800 dark:text-amber-300 bg-amber-500/10 border border-amber-500/25">No open/upcoming IPO has enough explicit lot-cost data for a capital split.</p>
+      {/if}
     </section>
   {:else if subTab === 'reality'}
     <section class="glass-panel rounded-2xl p-4 sm:p-6 space-y-4 text-xs">
@@ -385,6 +479,29 @@
           <h3 class="text-base font-extrabold">Allotment Day Pulse — Calm Waiting Room</h3>
           <p class="text-slate-600 dark:text-slate-400 mt-0.5">Skip frantic F5 refreshing. Check official registrar links or play while you wait.</p>
         </div>
+
+        <div class="rounded-2xl p-3 bg-slate-100 dark:bg-[#121212] border border-slate-200 dark:border-[#222222] space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h4 class="font-black">Registrar 1-Tap PAN Helper</h4>
+              <p class="text-[10px] text-slate-500">Local browser memory only · never sent over the network</p>
+            </div>
+            <span class="text-[10px] tabular-mono text-slate-500">{maskedPan(panValue)}</span>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <input
+              type="text"
+              maxlength="10"
+              bind:value={panValue}
+              placeholder="ABCDE1234F"
+              class="flex-1 min-w-[140px] px-3 py-2 rounded-xl bg-white dark:bg-black border border-slate-300 dark:border-[#222222] uppercase tabular-mono"
+            />
+            <button type="button" onclick={savePan} class="px-3 py-2 rounded-xl bg-emerald-500 text-slate-950 font-black">Save Locally</button>
+            <button type="button" onclick={copyPan} class="px-3 py-2 rounded-xl border border-slate-300 dark:border-[#222222] font-bold">Copy PAN</button>
+            <button type="button" onclick={wipePan} class="px-3 py-2 rounded-xl text-rose-600 dark:text-rose-400 border border-rose-500/30 font-bold">Wipe PAN</button>
+          </div>
+          {#if panMsg}<p class="text-[10px] text-slate-600 dark:text-slate-400">{panMsg}</p>{/if}
+        </div>
         {#if onOpenPlay}
           <button type="button" onclick={onOpenPlay} class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500 text-slate-950 font-black cursor-pointer">
             <Gamepad2 class="w-4 h-4" /> Play While You Wait
@@ -403,6 +520,14 @@
               <span class="px-2 py-0.5 rounded-full text-[10px] font-black border {ipo.allotment_status === 'Live' ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/35' : 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/35'}">
                 {ipo.allotment_status || 'Pending'}
               </span>
+              {#if buildMandateTimeline(ipo)}
+                <div class="w-full grid grid-cols-4 gap-1 text-[9px] text-center tabular-mono">
+                  <div class="rounded-lg border border-slate-200 dark:border-[#222222] p-1.5"><strong>T+0 Close</strong><br />{buildMandateTimeline(ipo).close}</div>
+                  <div class="rounded-lg border border-slate-200 dark:border-[#222222] p-1.5"><strong>T+1 Allot</strong><br />{buildMandateTimeline(ipo).allotment}</div>
+                  <div class="rounded-lg border border-slate-200 dark:border-[#222222] p-1.5"><strong>T+2 Refund</strong><br />{buildMandateTimeline(ipo).refund}</div>
+                  <div class="rounded-lg border border-slate-200 dark:border-[#222222] p-1.5"><strong>T+3 List</strong><br />{buildMandateTimeline(ipo).listing}</div>
+                </div>
+              {/if}
             </div>
           {/each}
         </div>
