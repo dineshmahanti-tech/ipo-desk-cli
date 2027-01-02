@@ -9,8 +9,8 @@ export const RAW_GITHUB_BASE =
   `https://raw.githubusercontent.com/${publicUrls.github_owner}/${publicUrls.github_repo}/${publicUrls.github_ref}/docs`;
 export const PAGES_FALLBACK_BASE = `https://${publicUrls.github_owner}.github.io/${publicUrls.github_repo}`;
 
-export const NTFY_TOPIC = publicUrls.ntfy_topic;
-export const NTFY_URL = `https://ntfy.sh/${NTFY_TOPIC}`;
+export const TELEGRAM_CHANNEL = publicUrls.telegram_channel;
+export const TELEGRAM_URL = publicUrls.telegram_url;
 export const DEFAULT_WORKER_URL = publicUrls.worker_url;
 
 export const SUPPORTED_SCHEMA_MAJOR = '2';

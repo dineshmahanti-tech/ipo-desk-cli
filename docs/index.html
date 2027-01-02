@@ -1627,7 +1627,7 @@
         title: `WeLoveIPO Alert: ${name}`,
         message: `QIB: ${qib}x | GMP: ${gmp} | Quiet Hours (IST): ${prefs.quiet_hours}`,
         enabled_rules: enabled,
-        channels: ['ntfy', 'telegram', 'email/webhook'],
+        channels: ['telegram', 'email/webhook'],
         note: 'Optional — configured once in repository settings.'
       };
     }
@@ -1653,12 +1653,10 @@
       document.getElementById('alerts-content').innerHTML = `
         <p class="text-xs text-slate-600 dark:text-slate-300">Get instant pings for <strong>Day-3 spikes, closing reminders, allotment &amp; listing-day alerts</strong>.</p>
         <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 space-y-2 text-[11px]">
-          <div class="font-bold">📱 2-Step Free Setup (ntfy App)</div>
-          <div>1. Install the free <strong>ntfy</strong> app on Android / iOS.</div>
-          <div>2. Subscribe to topic <code class="px-1.5 py-0.5 rounded bg-slate-900 text-emerald-300 font-mono">weloveipo-alerts</code>.</div>
+          <div class="font-bold">Read-Only Telegram Channel · 1-Step Free Setup</div>
+          <div>Subscribe to the read-only channel <code class="px-1.5 py-0.5 rounded bg-slate-900 text-emerald-300 font-mono">@weloveipo_alerts</code>.</div>
           <div class="flex flex-wrap gap-2 pt-1">
-            <button type="button" onclick="navigator.clipboard?.writeText('weloveipo-alerts').then(() => showToast('Topic weloveipo-alerts copied!'))" class="px-2.5 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-800 font-bold cursor-pointer">Copy Topic</button>
-            <a href="https://ntfy.sh/weloveipo-alerts" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-bold">Open in ntfy ↗</a>
+            <a href="https://t.me/weloveipo_alerts" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-bold">Open in Telegram ↗</a>
           </div>
         </div>
         <div class="space-y-1.5">${toggles}</div>

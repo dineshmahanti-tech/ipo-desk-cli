@@ -27,7 +27,7 @@ This handover is the operational summary for the next AI session. Universal rule
 | Feature | Status | Evidence |
 |---|---|---|
 | `/` live IPO terminal | ✅ Done | `web/src/App.svelte`, `IpoCard.svelte`, `IpoDrawer.svelte`, `api.ts` |
-| Mobile push alerts (ntfy) | ✅ Done | `web/src/App.svelte` (inline IPO Alerts modal) |
+| Mobile push alerts (Telegram) | ✅ Done | Read-only Telegram Channel `@weloveipo_alerts`; `web/src/App.svelte` modal and `scripts/send_telegram_alert.py` |
 | WhatsApp direct opt-in | 🕒 Planned / Coming Soon | Inline placeholder in `web/src/App.svelte`; no phone input, storage, or submit path |
 | `/play` lazy runner | ✅ Done | `web/src/lib/components/PlayPage.svelte`, `web/src/game/**` |
 | `/learn` lazy learning hub | ✅ Done | `web/src/lib/components/LearnPage.svelte`, `ipoLearnData.ts` |

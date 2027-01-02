@@ -193,27 +193,24 @@ def test_alert_triggers_and_state_diff_dedup(monkeypatch):
     assert repeat_events == []
 
     # dispatch_alerts suppresses during quiet hours
-    monkeypatch.setenv("NTFY_TOPIC", "test-topic")
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "tg-tok")
+    monkeypatch.setenv("TELEGRAM_CHAT_ID", "12345")
     monkeypatch.setenv("ALERT_QUIET_HOURS_IST", "15:00-16:00")
-    with patch("src.alerts.send_ntfy_alert", return_value=True) as mock_ntfy:
+    with patch("src.alerts.send_telegram_alert", return_value=True) as mock_tg:
         sent_quiet = dispatch_alerts(ipos, meta={}, now_ist=now)
         assert sent_quiet == []
-        mock_ntfy.assert_not_called()
+        mock_tg.assert_not_called()
 
     # dispatch_alerts sends across multiple channels when outside quiet hours
     monkeypatch.setenv("ALERT_QUIET_HOURS_IST", "23:00-07:00")
-    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "tg-tok")
-    monkeypatch.setenv("TELEGRAM_CHAT_ID", "12345")
     monkeypatch.setenv("DISCORD_WEBHOOK_URL", "https://discord.example/hook")
     meta_dispatch = dict(meta)
     with (
-        patch("src.alerts.send_ntfy_alert", return_value=True) as mock_ntfy,
         patch("src.alerts.send_telegram_alert", return_value=True) as mock_tg,
         patch("src.alerts.send_webhook_alert", return_value=True) as mock_wh,
     ):
         dispatched = dispatch_alerts(ipos, meta=meta_dispatch, now_ist=now)
         assert len(dispatched) >= 5
-        assert mock_ntfy.called
         assert mock_tg.called
         assert mock_wh.called
         assert "last_alerted_state_hash" in meta_dispatch

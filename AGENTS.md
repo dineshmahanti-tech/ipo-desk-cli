@@ -14,6 +14,7 @@ This file is the single source of truth for GitHub Copilot, Gemini, Claude, Curs
 
 - `web/`: Svelte 5, Vite, TypeScript, and Tailwind CSS v4 static PWA.
 - `src/`: Python ingestion, validation, scoring, alerts, AI orchestration, and atomic JSON writes.
+- Alerts: read-only Telegram Channel `@weloveipo_alerts` via `TELEGRAM_BOT_TOKEN`/`TELEGRAM_CHAT_ID` GitHub secrets; `ntfy` is removed.
 - `scripts/`: Python guards, schema checks, badge generation, doctor, and CI helpers.
 - `docs/`: Generated static JSON feeds, legacy mirror, API documentation, and public status assets.
 - `infra/cloudflare-worker-cron/`: Cloudflare Worker cron and edge endpoints.

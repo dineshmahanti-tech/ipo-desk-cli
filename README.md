@@ -40,6 +40,7 @@ flowchart LR
 | Listing momentum matrix | ✅ Done | Deterministic QIB, anchor, issue-size, and market-regime signal breakdown |
 | RHP/peer valuation callouts | ✅ Done | P/E and OFS Good/Catch/Red-Flag callouts when feed fields exist |
 | 60-second IPO brief | ✅ Done | Native Web Speech API play/stop in the IPO detail drawer |
+| Mobile push alerts | ✅ Done | Read-only Telegram Channel `@weloveipo_alerts`; no ntfy |
 | Diary behavioral patterns | ✅ Done | Only renders factual patterns after enough local entries exist |
 | My IPO Diary | ✅ Done | Local-only add/update/remove/export/import, streak and bias summaries |
 | Static PWA | ✅ Done | OLED/light themes, offline shell, 390px mobile layout, lazy routes |
@@ -53,6 +54,7 @@ flowchart LR
 
 - `web/`: Svelte 5 + Vite + TypeScript + Tailwind CSS v4
 - `src/`: Python data ingestion, math, AI analysis, alerts, and rollback
+- Alerts: Telegram Bot API via repository secrets `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`; `ntfy` removed.
 - `scripts/`: Guards, schema validation, badge generation, doctor, and CI checks
 - `docs/`: Static JSON feeds, legacy HTML mirror, API docs, and public badge
 - `infra/cloudflare-worker-cron/`: Cron dispatch and edge routes

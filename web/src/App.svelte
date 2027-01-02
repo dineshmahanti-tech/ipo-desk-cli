@@ -3,7 +3,6 @@
   import { onMount } from 'svelte';
   import { Activity, BookOpen, Calculator, Calendar, ExternalLink, Flame, Gamepad2, Info, X } from 'lucide-svelte';
   import { formatAgeIst, formatAgeMs, isEveningAllotmentIst, loadDeskBundle, validateSchemaVersion } from './lib/api';
-  import { NTFY_TOPIC, NTFY_URL } from './lib/config';
   import { finiteMetric, formatCurrencyMetric } from './lib/ipoMetrics';
   import { readStringArray, safeGetStorage, safeSetStorage, sanitizeAllStorage } from './utils/storageGuard';
   import { debugLog, safeErrorSummary } from './utils/debugLog';
@@ -901,22 +900,20 @@
       <div class="space-y-3 px-3.5 pb-3.5 sm:px-4">
         <section class="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3.5">
           <div class="flex items-center justify-between gap-2">
-            <div class="font-black text-emerald-900 dark:text-emerald-200">Free Push · ntfy</div>
+            <div class="font-black text-emerald-900 dark:text-emerald-200">Telegram · Read-Only</div>
             <span class="shrink-0 rounded-full bg-emerald-500 px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-slate-950">Ready</span>
           </div>
           <p class="mt-1 text-[11px] leading-relaxed text-slate-700 dark:text-slate-300">
-            Instant push notifications via the free ntfy app on Android &amp; iOS.
+            Official read-only IPO pings on Telegram — zero spam, instant mobile push.
           </p>
-          <p class="mt-2 inline-flex max-w-full truncate rounded-lg bg-white/70 px-2.5 py-1.5 font-mono text-[11px] text-slate-700 dark:bg-black/20 dark:text-slate-200" title={NTFY_TOPIC}>
-            {NTFY_TOPIC}
-          </p>
+          <p class="mt-2 inline-flex max-w-full truncate rounded-lg bg-white/70 px-2.5 py-1.5 font-mono text-[11px] text-slate-700 dark:bg-black/20 dark:text-slate-200">@weloveipo_alerts</p>
           <a
-            href={NTFY_URL}
+            href="https://t.me/weloveipo_alerts"
             target="_blank"
             rel="noopener noreferrer"
             class="mt-2.5 flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-500 px-3 text-[11px] font-black text-slate-950 transition hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60"
           >
-            Open in ntfy <ExternalLink class="h-3.5 w-3.5" />
+            Join Telegram Channel <ExternalLink class="h-3.5 w-3.5" />
           </a>
         </section>
 
@@ -926,7 +923,7 @@
             <span class="shrink-0 rounded-full border border-slate-300 px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-slate-500 dark:border-white/15 dark:text-slate-400">Coming Soon</span>
           </div>
           <p class="mt-1 text-[11px] leading-relaxed text-slate-600 dark:text-slate-400">
-            Direct WhatsApp opt-in pings are planned for a future update. Use ntfy above for instant free alerts today.
+            Direct WhatsApp opt-in pings are planned for a future update. Use Telegram above for instant free alerts today.
           </p>
         </section>
       </div>

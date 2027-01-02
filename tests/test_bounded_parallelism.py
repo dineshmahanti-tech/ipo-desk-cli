@@ -69,7 +69,6 @@ def test_ai_router_skips_cooled_down_provider():
 
 def test_concurrent_alert_dispatch_sends_each_key_once(monkeypatch):
     monkeypatch.setenv("WHATSAPP_RELAY_URL", "https://example.invalid/notify-whatsapp")
-    monkeypatch.delenv("NTFY_TOPIC", raising=False)
     monkeypatch.delenv("TELEGRAM_BOT_TOKEN", raising=False)
     monkeypatch.delenv("CALLMEBOT_PHONE", raising=False)
     monkeypatch.delenv("WHATSAPP_PHONE", raising=False)

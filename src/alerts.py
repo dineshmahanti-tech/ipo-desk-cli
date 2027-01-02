@@ -292,26 +292,6 @@ def detect_alert_events(
     return events
 
 
-def send_ntfy_alert(topic: str, title: str, message: str, timeout: int = 6) -> bool:
-    """Send a free push notification via ntfy.sh."""
-    clean_topic = (topic or "").strip()
-    if not clean_topic:
-        return False
-    url = f"https://ntfy.sh/{clean_topic}"
-    req = urllib.request.Request(
-        url,
-        data=message.encode("utf-8"),
-        headers={"Title": title, "Priority": "default"},
-        method="POST",
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            return 200 <= resp.status < 300
-    except Exception as exc:
-        logger.warning("ntfy alert failed for %s: %s", title, exc)
-        return False
-
-
 def send_telegram_alert(bot_token: str, chat_id: str, title: str, message: str, timeout: int = 6) -> bool:
     """Send a notification via Telegram Bot API."""
     token = (bot_token or "").strip()
@@ -357,7 +337,7 @@ def send_whatsapp_relay_alert(
         logger.warning("Refusing non-HTTPS WhatsApp relay URL for %s", title)
         return False
     payload = {"channel": "whatsapp", "title": title, "message": f"*{title}*\n{message}"}
-    headers = {"Content-Type": "application/json", "User-Agent": "weloveipo-alerts/1.0"}
+    headers = {"Content-Type": "application/json", "User-Agent": "weloveipo/1.0"}
     token = (bearer_token or os.getenv("TRIGGER_SECRET", "")).strip()
     if token:
         headers["Authorization"] = f"Bearer {token}"
@@ -388,7 +368,7 @@ def send_whatsapp_callmebot_alert(phone: str, apikey: str, title: str, message: 
     url = f"https://api.callmebot.com/whatsapp.php?phone={urllib.parse.quote(clean_phone)}&text={text}&apikey={urllib.parse.quote(clean_key)}"
     for attempt in range(2):
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": "weloveipo-alerts/1.0"})
+            req = urllib.request.Request(url, headers={"User-Agent": "weloveipo/1.0"})
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 if 200 <= resp.status < 300:
                     return True
@@ -428,9 +408,8 @@ def dispatch_alerts(
 ) -> List[str]:
     """
     Detect state-diffed alerts and dispatch to any configured env/secret channels
-    (ntfy.sh, Telegram, Discord, Slack). Persists `last_alerted_state` and `sent_alerts`.
+    (Telegram, Discord, Slack). Persists `last_alerted_state` and `sent_alerts`.
     """
-    ntfy_topic = os.getenv("NTFY_TOPIC", "").strip()
     tg_token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
     tg_chat = os.getenv("TELEGRAM_CHAT_ID", "").strip()
     discord_url = os.getenv("DISCORD_WEBHOOK_URL", "").strip()
@@ -441,7 +420,7 @@ def dispatch_alerts(
     wa_configured = bool((cb_phone and cb_key) or wa_relay)
     now_str = (now_ist or datetime.now(IST)).astimezone(IST).strftime("%d %b %Y, %I:%M %p IST")
 
-    has_channel = bool(ntfy_topic or (tg_token and tg_chat) or discord_url or slack_url or wa_configured)
+    has_channel = bool((tg_token and tg_chat) or discord_url or slack_url or wa_configured)
     cfg = _load_alert_rules()
     quiet_range = os.getenv("ALERT_QUIET_HOURS_IST", "").strip() or str(cfg.get("default_quiet_hours_ist") or "")
     current_state = compute_alert_state_snapshot(ipos, meta=meta)
@@ -507,8 +486,6 @@ def dispatch_alerts(
     for ev in events:
         tasks: List[Any] = []
         wa_indices: List[int] = []
-        if ntfy_topic:
-            tasks.append(lambda e=ev: send_ntfy_alert(ntfy_topic, e["title"], e["message"]))
         if tg_token and tg_chat:
             tasks.append(lambda e=ev: send_telegram_alert(tg_token, tg_chat, e["title"], e["message"]))
         if discord_url:

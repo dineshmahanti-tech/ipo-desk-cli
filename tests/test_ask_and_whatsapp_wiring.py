@@ -83,7 +83,6 @@ def test_ask_ai_all_providers_failed_returns_deterministic():
 
 def test_whatsapp_alert_duplicate_suppression_and_health(monkeypatch):
     monkeypatch.setenv("WHATSAPP_RELAY_URL", "https://example.invalid/notify-whatsapp")
-    monkeypatch.delenv("NTFY_TOPIC", raising=False)
     monkeypatch.delenv("TELEGRAM_BOT_TOKEN", raising=False)
     monkeypatch.delenv("CALLMEBOT_PHONE", raising=False)
     monkeypatch.delenv("WHATSAPP_PHONE", raising=False)

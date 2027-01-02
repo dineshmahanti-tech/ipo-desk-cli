@@ -5,7 +5,8 @@
   "github_ref": "main",
   "github_workflow": "update-ipo.yml",
   "worker_url": "https://ipo-desk-cron-dispatcher.dineshmahantiworks.workers.dev",
-  "ntfy_topic": "weloveipo-alerts",
+  "telegram_channel": "@weloveipo_alerts",
+  "telegram_url": "https://t.me/weloveipo_alerts",
   "registrars": [
     { "label": "KFinTech", "url": "https://kosmic.kfintech.com/ipostatus/" },
     { "label": "MUFG / Link Intime", "url": "https://in.mpms.mufg.com/Initial_Offer/public-issues.html" },
