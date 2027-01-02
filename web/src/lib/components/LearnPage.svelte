@@ -1,9 +1,8 @@
 <script lang="ts">
-  /** Present localized IPO lessons, accessible speech readout, and linked learning activities. */
+  /** Present IPO lessons, accessible speech readout, and linked learning activities. */
   import { onMount } from 'svelte';
   import { ArrowLeft, ChevronDown, Search, Volume2, VolumeX } from 'lucide-svelte';
   import { LEARN_CATEGORIES, LEARN_ITEMS, type LearnCategory } from '../../data/ipoLearnData';
-  import { speechLocale, t, type LangCode } from '../i18n';
   import { canSpeak, speakText, stopSpeaking } from '../../utils/speech';
   import { recordLearnTermViewed } from '../../intelligence/readinessProfile';
   import ipoHeuristics from '../ipoPolicy';
@@ -13,12 +12,10 @@
   import type { TrackRecordEntry } from '../types';
 
   let {
-    lang = 'en',
     trackRecord = [],
     onExit,
     onOpenPlay
   }: {
-    lang?: LangCode;
     trackRecord?: TrackRecordEntry[];
     onExit: () => void;
     onOpenPlay: () => void;
@@ -31,7 +28,7 @@
       speakingId = null;
       return;
     }
-    const ok = speakText(`${title}. ${meaning} Example: ${example}`, speechLocale(lang), () => {
+    const ok = speakText(`${title}. ${meaning} Example: ${example}`, 'en-IN', () => {
       if (speakingId === id) speakingId = null;
     });
     speakingId = ok ? id : null;
@@ -208,7 +205,7 @@
                   onclick={() => toggleSpeak(item.id, item.title, item.simpleMeaning, item.example)}
                   class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#121212] border border-slate-300 dark:border-[#222222] text-[10px] font-bold cursor-pointer hover:border-emerald-400"
                 >
-                  {#if speakingId === item.id}<VolumeX class="w-3 h-3 text-rose-500" /> {t(lang, 'stop_audio')}{:else}<Volume2 class="w-3 h-3 text-emerald-500" /> {t(lang, 'listen')}{/if}
+                  {#if speakingId === item.id}<VolumeX class="w-3 h-3 text-rose-500" /> Stop{:else}<Volume2 class="w-3 h-3 text-emerald-500" /> Listen{/if}
                 </button>
               {/if}
             </div>

@@ -1,13 +1,11 @@
 <script lang="ts">
-  /** Filter and invoke route, theme, locale, IPO, and learning commands from the keyboard palette. */
+  /** Filter and invoke route, theme, IPO, and learning commands from the keyboard palette. */
   import { BookOpen, Calculator, Gamepad2, Moon, Search, Sparkles, Sun, X } from 'lucide-svelte';
   import type { IpoEntry } from '../types';
   import { LEARN_ITEMS } from '../../data/ipoLearnData';
-  import { LANG_OPTIONS, t, type LangCode } from '../i18n';
 
   let {
     open,
-    lang = 'en',
     dark,
     ipos,
     onClose,
@@ -15,11 +13,9 @@
     onOpenPlay,
     onOpenLearn,
     onOpenTools,
-    onToggleTheme,
-    onChangeLang
+    onToggleTheme
   }: {
     open: boolean;
-    lang?: LangCode;
     dark: boolean;
     ipos: IpoEntry[];
     onClose: () => void;
@@ -28,7 +24,6 @@
     onOpenLearn: (hash?: string) => void;
     onOpenTools: () => void;
     onToggleTheme: () => void;
-    onChangeLang: (lang: LangCode) => void;
   } = $props();
 
   let query = $state('');
@@ -49,14 +44,7 @@
       { id: 'route-play', group: 'Quick Jump', label: 'IPO Runner (/play)', sub: '3-lane endless runner awareness game', run: () => { onClose(); onOpenPlay(); } },
       { id: 'route-learn', group: 'Quick Jump', label: 'IPO Learn Hub (/learn)', sub: 'Visual guides & Pre-Open simulator', run: () => { onClose(); onOpenLearn(); } },
       { id: 'route-tools', group: 'Quick Jump', label: 'Retail Tools & Diary (/tools)', sub: 'Odds calculator, Reality Check, Wrapped', run: () => { onClose(); onOpenTools(); } },
-      { id: 'action-theme', group: 'Quick Jump', label: dark ? 'Switch to Light Mode' : 'Switch to OLED Dark Mode', sub: 'Toggle appearance immediately', run: () => { onToggleTheme(); onClose(); } },
-      ...LANG_OPTIONS.map((opt) => ({
-        id: `action-lang-${opt.code}`,
-        group: 'Language',
-        label: opt.label,
-        sub: lang === opt.code ? 'Currently active' : `Switch to ${opt.label}`,
-        run: () => { onChangeLang(opt.code); onClose(); }
-      }))
+      { id: 'action-theme', group: 'Quick Jump', label: dark ? 'Switch to Light Mode' : 'Switch to OLED Dark Mode', sub: 'Toggle appearance immediately', run: () => { onToggleTheme(); onClose(); } }
     ];
 
     for (const ipo of ipos.slice(0, 20)) {
@@ -103,7 +91,7 @@
         <input
           bind:this={inputEl}
           bind:value={query}
-          placeholder={t(lang, 'cmd_placeholder')}
+          placeholder="Jump to IPO, /play, /learn term, or /tools..."
           class="flex-1 bg-transparent text-xs sm:text-sm outline-none text-slate-900 dark:text-slate-100 placeholder:text-slate-500"
         />
         <button type="button" onclick={onClose} aria-label="Close search" class="p-1 rounded-lg hover:bg-slate-200 dark:hover:bg-white/10 cursor-pointer">
@@ -113,7 +101,7 @@
 
       <div class="max-h-[55vh] overflow-y-auto p-2 space-y-1">
         {#if allItems.length === 0}
-          <div class="p-6 text-center text-xs text-slate-500">{t(lang, 'cmd_empty')}</div>
+          <div class="p-6 text-center text-xs text-slate-500">No matches found. Try "QIB", "OFS", "play", or an IPO name.</div>
         {:else}
           {#each allItems as item (item.id)}
             <button

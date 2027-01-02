@@ -5,7 +5,6 @@
   import { formatAgeIst, formatAgeMs, isEveningAllotmentIst, loadDeskBundle, validateSchemaVersion } from './lib/api';
   import { NTFY_TOPIC, NTFY_URL, getRefreshWorkerUrl } from './lib/config';
   import { finiteMetric, formatCurrencyMetric } from './lib/ipoMetrics';
-  import { loadSavedLang, saveLang, t, type LangCode } from './lib/i18n';
   import { readStringArray, safeGetStorage, safeSetStorage, sanitizeAllStorage } from './utils/storageGuard';
   import { debugLog, safeErrorSummary } from './utils/debugLog';
   import type { AnalyticsPayload, DashboardPayload, DeskBundle, HealthPayload, HistorySnapshot, IpoEntry, MetaPayload, TrackRecordEntry } from './lib/types';
@@ -32,7 +31,6 @@
   };
 
   let dark = $state(true);
-  let lang = $state<LangCode>(loadSavedLang());
   let paletteOpen = $state(false);
   let fatalError = $state<string | null>(null);
   let loading = $state(true);
@@ -116,12 +114,6 @@
       }
     }
     fn();
-  }
-
-  function changeLang(next: LangCode) {
-    lang = next;
-    saveLang(next);
-    debugLog.info('language.changed', { language: next });
   }
 
   async function openPlay() {
@@ -534,7 +526,6 @@
 <div class="w-full max-w-6xl mx-auto px-3 sm:px-4 py-3 sm:py-5 pb-24 lg:pb-10 min-w-0">
   <HeaderBar
     {dark}
-    {lang}
     ageLabel={ageInfo.label}
     {cacheAgeLabel}
     ageLevel={ageInfo.level}
@@ -544,7 +535,6 @@
     onToggleTheme={toggleTheme}
     onOpenAlerts={() => (alertsOpen = true)}
     onOpenPalette={() => (paletteOpen = true)}
-    onChangeLang={changeLang}
   />
 
   {#if refreshWarn}
@@ -601,12 +591,12 @@
   <!-- Desktop Nav -->
   <nav aria-label="Primary navigation" class="hidden lg:flex items-center gap-1.5 mb-4 text-xs font-bold">
     {#each [
-      ['live', t(lang, 'nav_live')],
-      ['upcoming', t(lang, 'nav_upcoming')],
-      ['allot', t(lang, 'nav_allot')],
-      ['track', t(lang, 'nav_track')],
-      ['compare', `${t(lang, 'nav_compare')} (${compared.length})`],
-      ['apps', t(lang, 'nav_saved')]
+      ['live', 'Live / Closed'],
+      ['upcoming', 'Upcoming'],
+      ['allot', 'AllotHub'],
+      ['track', 'Track Record'],
+      ['compare', `Compare (${compared.length})`],
+      ['apps', 'Saved']
     ] as [id, label]}
       <button
         type="button"
@@ -621,21 +611,21 @@
       onclick={openTools}
       class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl pill-ease cursor-pointer {showTools ? 'bg-emerald-500 text-slate-950' : 'glass-panel hover:border-emerald-400/50'}"
     >
-      <Calculator class="w-3.5 h-3.5" /> {t(lang, 'nav_tools')}
+      <Calculator class="w-3.5 h-3.5" /> Tools
     </button>
     <button
       type="button"
       onclick={() => openLearn()}
       class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl pill-ease cursor-pointer {showLearn ? 'bg-emerald-500 text-slate-950' : 'glass-panel hover:border-emerald-400/50'}"
     >
-      <BookOpen class="w-3.5 h-3.5" /> {t(lang, 'nav_learn')}
+      <BookOpen class="w-3.5 h-3.5" /> Learn
     </button>
     <button
       type="button"
       onclick={openPlay}
       class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl pill-ease cursor-pointer {showPlay ? 'bg-emerald-500 text-slate-950' : 'glass-panel hover:border-emerald-400/50'}"
     >
-      <Gamepad2 class="w-3.5 h-3.5" /> {t(lang, 'nav_play')}
+      <Gamepad2 class="w-3.5 h-3.5" /> Play
     </button>
   </nav>
 
@@ -651,7 +641,7 @@
   {:else if showLearn}
     <RouteErrorBoundary route="Learn" loadError={routeLoadError?.route === 'Learn' ? routeLoadError.summary : null}>
       {#if LearnPageComp}
-        <LearnPageComp {lang} {trackRecord} onExit={closeLearn} onOpenPlay={openPlay} />
+        <LearnPageComp {trackRecord} onExit={closeLearn} onOpenPlay={openPlay} />
       {:else if routeLoadError?.route !== 'Learn'}
         <div class="glass-panel rounded-2xl p-8 text-center text-xs text-slate-400 animate-pulse">Loading IPO Learn Hub…</div>
       {/if}
@@ -704,7 +694,6 @@
           {#each openIpos as ipo (ipo.name)}
             <IpoCard
               {ipo}
-              {lang}
               snapshotUpdatedIst={data?.last_updated_ist || ''}
               snapshotStatus={reasoningSnapshotStatus}
               snapshotNowMs={nowMs}
@@ -734,7 +723,6 @@
             {#each closedIpos as ipo (ipo.name)}
               <IpoCard
                 {ipo}
-                {lang}
                 snapshotUpdatedIst={data?.last_updated_ist || ''}
                 snapshotStatus={reasoningSnapshotStatus}
                 snapshotNowMs={nowMs}
@@ -906,7 +894,6 @@
   snapshotUpdatedIst={data?.last_updated_ist || ''}
   snapshotStatus={reasoningSnapshotStatus}
   snapshotNowMs={nowMs}
-  {lang}
   onClose={() => (quickCheckIpo = null)}
 />
 <AskCopilot
@@ -914,11 +901,9 @@
   snapshotUpdatedIst={data?.last_updated_ist || ''}
   snapshotStatus={reasoningSnapshotStatus}
   snapshotNowMs={nowMs}
-  {lang}
 />
 <CommandPalette
   open={paletteOpen}
-  {lang}
   {dark}
   ipos={data?.ipos || []}
   onClose={() => (paletteOpen = false)}
@@ -927,7 +912,6 @@
   onOpenLearn={openLearn}
   onOpenTools={openTools}
   onToggleTheme={toggleTheme}
-  onChangeLang={changeLang}
 />
 
 {#if alertsOpen}

@@ -1351,13 +1351,8 @@
           <div class="bg-slate-50 dark:bg-white/[0.03] rounded-2xl p-3.5 border border-slate-200 dark:border-white/[0.07] text-xs space-y-1.5">
             <div class="flex items-center justify-between">
               <span class="font-bold text-[10px] uppercase text-slate-500">Quick Summary</span>
-              <div class="flex gap-1 text-[10px]">
-                <button type="button" onclick="setModalLang('en')" class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-bold cursor-pointer">EN</button>
-                <button type="button" onclick="setModalLang('te')" class="px-2 py-0.5 rounded bg-slate-200 dark:bg-white/10 font-bold cursor-pointer">తెలుగు</button>
-                <button type="button" onclick="setModalLang('hi')" class="px-2 py-0.5 rounded bg-slate-200 dark:bg-white/10 font-bold cursor-pointer">हिन्दी</button>
-              </div>
             </div>
-            <p id="modal-lang-summary" data-en="${escapeHtml(ipo.plain_reason || '')}" data-te="${escapeHtml(`${ipo.name}: నిర్ణయం ${ipo.verdict} (${ipo.score_out_of_5}). GMP: ${ipo.gmp_text} · మొత్తం సబ్‌స్క్రిప్షన్: ${ipo.sub_total}.`)}" data-hi="${escapeHtml(`${ipo.name}: निर्णय ${ipo.verdict} (${ipo.score_out_of_5})। GMP: ${ipo.gmp_text} · कुल सब्सक्रिप्शन: ${ipo.sub_total}।`)}" class="text-slate-700 dark:text-slate-200 leading-relaxed">${escapeHtml(ipo.plain_reason || '')}</p>
+            <p class="text-slate-700 dark:text-slate-200 leading-relaxed">${escapeHtml(ipo.plain_reason || '')}</p>
           </div>
           <div class="bg-slate-50 dark:bg-slate-950/40 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 space-y-2">
             <div class="flex justify-between text-xs font-bold"><span class="text-emerald-600 dark:text-emerald-400">Fresh: ${ipo.fresh_pct}%</span><span class="text-rose-600 dark:text-rose-400">OFS: ${ipo.ofs_pct}%</span></div>
@@ -1485,13 +1480,6 @@
         netEl.textContent = `${net >= 0 ? '+' : ''}₹${net.toLocaleString('en-IN')}`;
         netEl.className = net >= 0 ? 'text-emerald-500' : 'text-rose-500';
       }
-    }
-
-    function setModalLang(lang) {
-      const el = document.getElementById('modal-lang-summary');
-      if (!el) return;
-      const txt = el.getAttribute(`data-${lang}`) || el.getAttribute('data-en') || '';
-      el.textContent = txt;
     }
 
     function openHealthModal() {

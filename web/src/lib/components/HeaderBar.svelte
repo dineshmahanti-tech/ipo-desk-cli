@@ -1,12 +1,10 @@
 <script lang="ts">
-  /** Display freshness, locale, alert, search, and accessible theme controls for the app shell. */
+  /** Display freshness, alert, search, and accessible theme controls for the app shell. */
   import { Bell, Moon, Search, Sun } from 'lucide-svelte';
   import { APP_TAGLINE } from '../config';
-  import { LANG_OPTIONS, type LangCode } from '../i18n';
 
   let {
     dark,
-    lang = 'en',
     ageLabel,
     cacheAgeLabel,
     ageLevel,
@@ -15,11 +13,9 @@
     degraded = false,
     onToggleTheme,
     onOpenAlerts,
-    onOpenPalette,
-    onChangeLang
+    onOpenPalette
   }: {
     dark: boolean;
-    lang?: LangCode;
     ageLabel: string;
     cacheAgeLabel: string;
     ageLevel: 'fresh' | 'warn' | 'stale';
@@ -29,7 +25,6 @@
     onToggleTheme: () => void;
     onOpenAlerts: () => void;
     onOpenPalette?: () => void;
-    onChangeLang?: (l: LangCode) => void;
   } = $props();
 
   const statusKind = $derived(
@@ -112,27 +107,6 @@
         <span class="w-2 h-2 rounded-full shrink-0 {dotClass}" aria-hidden="true"></span>
         <span class="tabular-mono text-[10px] font-bold {pillColor}">{statusText}</span>
       </div>
-
-      {#if onChangeLang}
-        <div
-          class="hidden sm:flex items-center rounded-xl bg-slate-100/80 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.07] p-0.5 text-[10px] font-bold"
-          role="group"
-          aria-label="Language"
-        >
-          {#each LANG_OPTIONS as opt (opt.code)}
-            <button
-              type="button"
-              onclick={() => onChangeLang?.(opt.code)}
-              title={opt.label}
-              class="px-1.5 py-1 rounded-lg cursor-pointer transition {lang === opt.code
-                ? 'bg-emerald-500 text-slate-950'
-                : 'text-slate-600 dark:text-slate-300 hover:text-emerald-500'}"
-            >
-              {opt.short}
-            </button>
-          {/each}
-        </div>
-      {/if}
 
       {#if onOpenPalette}
         <button

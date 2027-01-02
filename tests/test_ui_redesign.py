@@ -15,7 +15,7 @@ def test_ui_redesign_contract():
     assert "JetBrains Mono" in html
     assert "score-ring-arc" in html
     assert "profit-sim-slider" in html
-    assert "setModalLang" in html
+    assert "Quick Summary" in html
     assert "modal-sheet" in html
     card_fn = html.split("function buildIpoCardHtml")[1].split("function renderIPOs")[0]
     assert "Oswal Cables" not in card_fn

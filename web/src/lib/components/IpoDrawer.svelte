@@ -22,7 +22,6 @@
   } = $props();
 
   let simPct = $state(0);
-  let lang = $state<'en' | 'te' | 'hi'>('en');
   let copied5 = $state(false);
   let askEdgeState = $state<'idle' | 'copied'>('idle');
   let showDeepSubtrees = $state(false);
@@ -80,7 +79,6 @@
   $effect(() => {
     if (ipo) {
       simPct = Math.max(-20, Math.min(100, Math.round(finiteMetric(ipo.gmp_pct) ?? 0)));
-      lang = 'en';
       showDeepSubtrees = false;
       const raf = requestAnimationFrame(() => {
         showDeepSubtrees = true;
@@ -103,22 +101,7 @@
     const sh = Number(ipo.shares || 0);
     return cp > 0 && sh > 0 ? `₹${(cp + DP_CHARGES_RS / sh).toFixed(2)}` : 'N/A';
   });
-  const localizedSummary = $derived.by(() => {
-    if (!ipo) return '';
-    if (lang === 'te') {
-      return (
-        ipo.summary_te ||
-        `${ipo.name}: నిర్ణయం ${ipo.verdict} (${ipo.score_out_of_5 || 'Unavailable'}). GMP: ${ipo.gmp_text || 'Unavailable'} · మొత్తం సబ్‌స్క్రిప్షన్: ${ipo.sub_total || 'Unavailable'}.`
-      );
-    }
-    if (lang === 'hi') {
-      return (
-        ipo.summary_hi ||
-        `${ipo.name}: निर्णय ${ipo.verdict} (${ipo.score_out_of_5 || 'Unavailable'})। GMP: ${ipo.gmp_text || 'Unavailable'} · कुल सब्सक्रिप्शन: ${ipo.sub_total || 'Unavailable'}।`
-      );
-    }
-    return ipo.summary_en || ipo.plain_reason || 'Review official RHP financials before applying.';
-  });
+  const englishSummary = $derived(ipo?.summary_en || ipo?.plain_reason || 'Review official RHP financials before applying.');
   const freshValue = $derived(finiteMetric(ipo?.fresh_pct));
   const ofsValue = $derived(finiteMetric(ipo?.ofs_pct));
   const freshBarWidth = $derived(freshValue === null ? 0 : Math.min(100, Math.max(0, freshValue)));
@@ -223,13 +206,8 @@
       <div class="bg-slate-100/70 dark:bg-white/[0.03] rounded-2xl p-3.5 border border-slate-200/70 dark:border-white/[0.07] text-xs space-y-1.5">
         <div class="flex items-center justify-between">
           <span class="text-[10px] font-bold uppercase text-slate-500">Quick Summary</span>
-          <div class="flex gap-1 text-[10px]">
-            <button type="button" onclick={() => (lang = 'en')} class="px-2 py-0.5 rounded font-bold cursor-pointer {lang === 'en' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-white/10'}">EN</button>
-            <button type="button" onclick={() => (lang = 'te')} class="px-2 py-0.5 rounded font-bold cursor-pointer {lang === 'te' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-white/10'}">తెలుగు</button>
-            <button type="button" onclick={() => (lang = 'hi')} class="px-2 py-0.5 rounded font-bold cursor-pointer {lang === 'hi' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-white/10'}">हिन्दी</button>
-          </div>
         </div>
-        <p class="leading-relaxed">{localizedSummary}</p>
+        <p class="leading-relaxed">{englishSummary}</p>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">

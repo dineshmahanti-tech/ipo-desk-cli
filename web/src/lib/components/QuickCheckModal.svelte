@@ -2,7 +2,6 @@
   /** Present the evidence-aware quick-check result, bias nudges, and editable bingo flags. */
   import { X } from 'lucide-svelte';
   import type { IpoEntry } from '../types';
-  import { t, type LangCode } from '../i18n';
   import { evaluateQuickCheck, type QuickCapital, type QuickGoal, type QuickRisk } from '../../utils/decisionEngine';
   import { detectFomoHype } from '../../utils/drhpBouncer';
   import { BINGO_SQUARES, autoFlagBingo, checkBingoWin } from '../../utils/ipoAnalytics';
@@ -16,7 +15,6 @@
     snapshotUpdatedIst = '',
     snapshotStatus = 'offline',
     snapshotNowMs = Date.now(),
-    lang = 'en',
     onClose
   }: {
     ipo: IpoEntry | null;
@@ -24,7 +22,6 @@
     snapshotUpdatedIst?: string;
     snapshotStatus?: string;
     snapshotNowMs?: number;
-    lang?: LangCode;
     onClose: () => void;
   } = $props();
 
@@ -86,33 +83,33 @@
       <button type="button" onclick={onClose} aria-label="Close Quick Check" class="absolute top-4 right-4 cursor-pointer"><X class="w-4 h-4" /></button>
 
       <div>
-        <div class="text-[10px] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-400">{t(lang, 'qc_title')}</div>
+        <div class="text-[10px] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-400">3-Tap Quick Check</div>
         <h3 class="text-lg font-extrabold tracking-tight mt-0.5">{ipo.name}</h3>
       </div>
 
       <div class="space-y-3">
         <div class="space-y-1">
-          <div class="font-bold text-slate-600 dark:text-slate-400">{t(lang, 'qc_goal')}</div>
+          <div class="font-bold text-slate-600 dark:text-slate-400">1. Your Goal</div>
           <div class="grid grid-cols-2 gap-1.5">
-            <button type="button" onclick={() => (goal = 'listing')} class="py-2 rounded-xl font-bold border cursor-pointer {goal === 'listing' ? 'bg-emerald-500 text-slate-950 border-emerald-500' : 'bg-slate-100 dark:bg-[#121212] border-slate-200 dark:border-[#222222]'}">{t(lang, 'qc_goal_listing')}</button>
-            <button type="button" onclick={() => (goal = 'hold')} class="py-2 rounded-xl font-bold border cursor-pointer {goal === 'hold' ? 'bg-emerald-500 text-slate-950 border-emerald-500' : 'bg-slate-100 dark:bg-[#121212] border-slate-200 dark:border-[#222222]'}">{t(lang, 'qc_goal_hold')}</button>
+            <button type="button" onclick={() => (goal = 'listing')} class="py-2 rounded-xl font-bold border cursor-pointer {goal === 'listing' ? 'bg-emerald-500 text-slate-950 border-emerald-500' : 'bg-slate-100 dark:bg-[#121212] border-slate-200 dark:border-[#222222]'}">Listing Gain</button>
+            <button type="button" onclick={() => (goal = 'hold')} class="py-2 rounded-xl font-bold border cursor-pointer {goal === 'hold' ? 'bg-emerald-500 text-slate-950 border-emerald-500' : 'bg-slate-100 dark:bg-[#121212] border-slate-200 dark:border-[#222222]'}">Long-Term Hold</button>
           </div>
         </div>
 
         <div class="space-y-1">
-          <div class="font-bold text-slate-600 dark:text-slate-400">{t(lang, 'qc_risk')}</div>
+          <div class="font-bold text-slate-600 dark:text-slate-400">2. Risk Appetite</div>
           <div class="grid grid-cols-3 gap-1.5">
-            {#each [['safe', t(lang, 'qc_risk_safe')], ['balanced', t(lang, 'qc_risk_balanced')], ['aggressive', t(lang, 'qc_risk_aggressive')]] as [id, lbl] (id)}
+            {#each [['safe', 'Safe'], ['balanced', 'Balanced'], ['aggressive', 'Aggressive']] as [id, lbl] (id)}
               <button type="button" onclick={() => (risk = id as QuickRisk)} class="py-2 rounded-xl font-bold border cursor-pointer {risk === id ? 'bg-emerald-500 text-slate-950 border-emerald-500' : 'bg-slate-100 dark:bg-[#121212] border-slate-200 dark:border-[#222222]'}">{lbl}</button>
             {/each}
           </div>
         </div>
 
         <div class="space-y-1">
-          <div class="font-bold text-slate-600 dark:text-slate-400">{t(lang, 'qc_cap')}</div>
+          <div class="font-bold text-slate-600 dark:text-slate-400">3. Capital Ready</div>
           <div class="grid grid-cols-2 gap-1.5">
-            <button type="button" onclick={() => (capital = 'single')} class="py-2 rounded-xl font-bold border cursor-pointer {capital === 'single' ? 'bg-emerald-500 text-slate-950 border-emerald-500' : 'bg-slate-100 dark:bg-[#121212] border-slate-200 dark:border-[#222222]'}">{t(lang, 'qc_cap_single')}</button>
-            <button type="button" onclick={() => (capital = 'family')} class="py-2 rounded-xl font-bold border cursor-pointer {capital === 'family' ? 'bg-emerald-500 text-slate-950 border-emerald-500' : 'bg-slate-100 dark:bg-[#121212] border-slate-200 dark:border-[#222222]'}">{t(lang, 'qc_cap_family')}</button>
+            <button type="button" onclick={() => (capital = 'single')} class="py-2 rounded-xl font-bold border cursor-pointer {capital === 'single' ? 'bg-emerald-500 text-slate-950 border-emerald-500' : 'bg-slate-100 dark:bg-[#121212] border-slate-200 dark:border-[#222222]'}">1 Lot</button>
+            <button type="button" onclick={() => (capital = 'family')} class="py-2 rounded-xl font-bold border cursor-pointer {capital === 'family' ? 'bg-emerald-500 text-slate-950 border-emerald-500' : 'bg-slate-100 dark:bg-[#121212] border-slate-200 dark:border-[#222222]'}">Family PANs</button>
           </div>
         </div>
       </div>

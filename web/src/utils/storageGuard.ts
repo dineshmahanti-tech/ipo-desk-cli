@@ -183,12 +183,6 @@ export function sanitizeAllStorage(): { repaired: number; keys: string[] } {
     repairedKeys.push('weloveipo_theme');
   }
 
-  const lang = safeGetStorage('weloveipo_lang');
-  if (lang !== null && lang !== 'en' && lang !== 'te' && lang !== 'hi') {
-    safeSetStorage('weloveipo_lang', 'en');
-    repairedKeys.push('weloveipo_lang');
-  }
-
   for (const listKey of ['tracked_ipos', 'compare_ipos']) {
     const raw = safeGetStorage(listKey);
     if (raw !== null) {

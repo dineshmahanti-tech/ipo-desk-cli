@@ -35,7 +35,6 @@ Status labels: `✅ Done`, `🟡 Partial / Beta`, `🕒 Planned / Coming Soon`, 
 Known local-only keys include:
 
 - `weloveipo_theme`
-- `weloveipo_lang`
 - `weloveipo_diary_v1`
 - `weloveipo_readiness_v1`
 - `weloveipo_runner_v2`

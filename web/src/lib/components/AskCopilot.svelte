@@ -1,7 +1,6 @@
 <script lang="ts">
   /** Keep user questions local by default and surface only redacted reasoning/fallback telemetry. */
   import { MessageSquare, Send, Sparkles, X } from 'lucide-svelte';
-  import { t, type LangCode } from '../i18n';
   import type { IpoEntry } from '../types';
   import { askWithEdgeBridge } from '../../intelligence/llmBridge';
   import type { ReasoningEffort } from '../../intelligence/ipoBrain';
@@ -11,14 +10,12 @@
     ipos = [],
     snapshotUpdatedIst = '',
     snapshotStatus = 'offline',
-    snapshotNowMs = Date.now(),
-    lang = 'en'
+    snapshotNowMs = Date.now()
   }: {
     ipos?: IpoEntry[];
     snapshotUpdatedIst?: string;
     snapshotStatus?: string;
     snapshotNowMs?: number;
-    lang?: LangCode;
   } = $props();
 
   let open = $state(false);
@@ -69,7 +66,7 @@
       answer = reply.answer;
       updatedIst = reply.updatedIst;
       answerSource = reply.mode === 'edge' && reply.source === 'Verified live AI answer'
-        ? t(lang, 'ask_live_badge')
+        ? 'Verified live AI answer'
         : reply.source;
       followUps = reply.followUps;
       debugLog.info('ask.completed', {
@@ -107,7 +104,7 @@
       </button>
       <div class="flex items-center gap-2">
         <MessageSquare class="w-4 h-4 text-emerald-400" />
-        <h3 class="text-base font-extrabold">{t(lang, 'ask_title')}</h3>
+        <h3 class="text-base font-extrabold">Ask WeLoveIPO Copilot</h3>
       </div>
       <p class="text-[11px] text-slate-700 dark:text-slate-300">Answers use the loaded feed and local learning data. Educational framework only — not SEBI investment advice.</p>
 
@@ -129,7 +126,7 @@
       >
         <input
           bind:value={question}
-          placeholder={t(lang, 'ask_placeholder')}
+          placeholder="Ask about EV, GMP, QIB, or risks..."
           aria-label="Ask a question about live IPOs"
           class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-100 dark:bg-black/30 border border-slate-300 dark:border-white/15 outline-none focus:border-emerald-400 text-xs"
         />
