@@ -1294,7 +1294,7 @@
     ]
   },
   {
-    "timestamp_ist": "02 Jan 2027, 02:55 PM IST",
+    "timestamp_ist": "02 Jan 2027, 03:00 PM IST",
     "fetch_status": "ok",
     "ipos": [
       {
@@ -1321,7 +1321,7 @@
         "nii": 24.68,
         "retail": 7.34,
         "gmp_pct": 0.0,
-        "score_num": 3.2,
+        "score_num": 3.3,
         "verdict": "SKIP / SMALL CAP"
       },
       {
