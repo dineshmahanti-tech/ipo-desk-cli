@@ -1,4 +1,6 @@
-/** Zero-asset Web Audio API synthesizer for IPO Runner arcade SFX (0 bytes downloaded). */
+/** Produce optional procedural game sound through browser-native Web Audio without downloaded assets. */
+import { debugLog } from '../utils/debugLog';
+
 class RunnerAudio {
   private ctx: AudioContext | null = null;
   public enabled = true;
@@ -11,7 +13,9 @@ class RunnerAudio {
       this.ctx = new AC();
     }
     if (this.ctx.state === 'suspended') {
-      void this.ctx.resume().catch(() => {});
+      void this.ctx.resume().catch(() => {
+        debugLog.debug('game.audio_resume_blocked');
+      });
     }
     return this.ctx;
   }

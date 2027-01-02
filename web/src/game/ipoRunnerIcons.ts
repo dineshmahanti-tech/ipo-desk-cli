@@ -1,4 +1,5 @@
-/** Crisp procedural Canvas 2D vector icons (no emojis) for instant 0.2s lane readability. */
+/** Draw scalable procedural Canvas 2D icons for the game's learning entities. */
+/** Render one entity glyph centered at the supplied canvas coordinates. */
 export function drawEntityIcon(
   ctx: CanvasRenderingContext2D,
   id: string,
@@ -7,6 +8,7 @@ export function drawEntityIcon(
   size: number,
   strokeColor: string
 ): void {
+  // Why: Translate to the entity center once so each glyph shares the same normalized coordinate system.
   const s = size * 0.42;
   ctx.save();
   ctx.translate(cx, cy);

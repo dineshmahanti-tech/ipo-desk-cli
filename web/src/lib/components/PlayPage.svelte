@@ -1,4 +1,5 @@
 <script lang="ts">
+  /** Present IPO Runner controls, accessible keyboard/touch input, and the game canvas lifecycle. */
   import { onDestroy, onMount } from 'svelte';
   import { ArrowLeft, ArrowRight, ArrowUp, Pause, Play, RotateCcw, Settings2, Share2, Shield, Volume2, VolumeX } from 'lucide-svelte';
   import {
@@ -13,6 +14,7 @@
   import { IpoRunnerEngine, type HudSnapshot, type RunSummary } from '../../game/ipoRunnerEngine';
   import { runnerAudio } from '../../game/ipoRunnerAudio';
   import { APP_ORIGIN } from '../config';
+  import { createTraceId, debugLog } from '../../utils/debugLog';
 
   let { onExit, onOpenLearn }: { onExit: () => void; onOpenLearn?: (hash?: string) => void } = $props();
 
@@ -65,6 +67,7 @@
   );
 
   function startRun(mode: DifficultyMode = selectedMode) {
+    debugLog.info('game.start_requested', { mode });
     selectedMode = mode;
     summary = null;
     selectedTermId = null;
@@ -73,6 +76,7 @@
   }
 
   function switchMode() {
+    debugLog.info('game.returned_to_mode_select', { mode: selectedMode });
     summary = null;
     started = false;
     engine?.stop();
@@ -82,6 +86,7 @@
     const next = { ...stats, showControls: !stats.showControls };
     stats = next;
     saveRunnerStats(next);
+    debugLog.info('game.controls_toggled', { visible: next.showControls });
   }
 
   function toggleSound() {
@@ -89,6 +94,7 @@
     stats = next;
     runnerAudio.enabled = next.soundOn;
     saveRunnerStats(next);
+    debugLog.info('game.sound_toggled', { enabled: next.soundOn });
   }
 
   function handleEnd(s: RunSummary) {
@@ -110,11 +116,24 @@
 
   function shareScore() {
     if (!summary) return;
+    const traceId = createTraceId();
+    debugLog.time('game.score_share', { traceId });
     const modeName = MODE_CONFIGS[summary.mode].name;
     const text = `I reached ₹${summary.peakCapital.toLocaleString('en-IN')} (${summary.rank} · ${modeName}) on WeLoveIPO's IPO Runner without falling for Hype traps! Try it: ${APP_ORIGIN}/play`;
-    navigator.clipboard?.writeText(text).then(() => {
+    const write = navigator.clipboard?.writeText(text);
+    if (!write) {
+      debugLog.timeEnd('game.score_share', { outcome: 'clipboard_unavailable' }, { traceId });
+      debugLog.warn('game.score_share_unavailable', {}, { traceId });
+      return;
+    }
+    void write.then(() => {
       copied = true;
       setTimeout(() => (copied = false), 1800);
+      debugLog.timeEnd('game.score_share', { outcome: 'copied' }, { traceId });
+      debugLog.info('game.score_shared', {}, { traceId });
+    }).catch(() => {
+      debugLog.timeEnd('game.score_share', { outcome: 'copy_failed' }, { traceId });
+      debugLog.warn('game.score_share_failed', {}, { traceId });
     });
   }
 
@@ -124,6 +143,7 @@
   }
 
   function onTouchEnd(e: TouchEvent) {
+    // Why: Compare touch deltas in viewport coordinates so diagonal gestures do not trigger two controls.
     const dx = e.changedTouches[0].clientX - touchStartX;
     const dy = e.changedTouches[0].clientY - touchStartY;
     if (Math.abs(dy) > 32 && dy < 0 && Math.abs(dy) > Math.abs(dx)) {
@@ -135,6 +155,7 @@
   }
 
   function onKey(e: KeyboardEvent) {
+    // Why: Prevent arrow/space scrolling only while the game owns these movement keys.
     if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
       e.preventDefault();
       engine?.moveLeft();

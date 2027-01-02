@@ -1,10 +1,12 @@
 <script lang="ts">
+  /** Manage a locally stored portfolio plan and safe JSON backup/restore actions. */
   import { AlertTriangle, Download, Plus, Trash2, Upload, Users } from 'lucide-svelte';
   import { parseNum } from '../api';
   import type { IpoEntry } from '../types';
   import { safeGetStorage, safeSetStorage } from '../../utils/storageGuard';
   import { finiteMetric } from '../ipoMetrics';
   import { formatIstTimestamp } from '../ipoDates';
+  import { createTraceId, debugLog, safeErrorSummary } from '../../utils/debugLog';
 
   let { ipos }: { ipos: IpoEntry[] } = $props();
 
@@ -50,9 +52,15 @@
   $effect(() => {
     try {
       const saved = JSON.parse(safeGetStorage('weloveipo_apps') || '[]');
-      if (Array.isArray(saved)) apps = saved.map(sanitizeApp).filter((app): app is PortfolioApp => app !== null);
+      if (Array.isArray(saved)) {
+        apps = saved.map(sanitizeApp).filter((app): app is PortfolioApp => app !== null);
+      } else {
+        apps = [];
+        debugLog.warn('storage.portfolio_schema_invalid', { store: 'portfolio' });
+      }
     } catch {
       apps = [];
+      debugLog.warn('storage.portfolio_json_invalid', { store: 'portfolio' });
     }
   });
 
@@ -64,6 +72,7 @@
   function addApp(ipo: IpoEntry) {
     const lotCost = getIpoLotCost(ipo);
     if (lotCost === null || lotCost <= 0) {
+      debugLog.debug('form.validation_failed', { form: 'portfolio', reason: 'lot_cost_unavailable' });
       importMsg = 'Cannot log application because the lot cost is unavailable.';
       return;
     }
@@ -86,6 +95,8 @@
   }
 
   function exportJson() {
+    const traceId = createTraceId();
+    debugLog.time('export.portfolio', { traceId });
     const blob = new Blob([JSON.stringify({ exported_at_ist: formatIstTimestamp(), budget, pans, apps }, null, 2)], {
       type: 'application/json'
     });
@@ -94,12 +105,16 @@
     a.download = 'weloveipo-portfolio-backup.json';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    debugLog.timeEnd('export.portfolio', { applicationCount: apps.length }, { traceId });
+    debugLog.info('export.portfolio_created', { applicationCount: apps.length }, { traceId });
   }
 
   function importJson(ev: Event) {
     const input = ev.target as HTMLInputElement;
     const file = input.files?.[0];
     if (!file) return;
+    const traceId = createTraceId();
+    debugLog.time('import.portfolio', { traceId });
     file.text().then((txt) => {
       try {
         const parsed = JSON.parse(txt) as { budget?: number; pans?: number; apps?: typeof apps };
@@ -115,10 +130,18 @@
         }
         saveBudget();
         importMsg = `Restored ${apps.length} application(s).`;
+        debugLog.info('import.portfolio_completed', { applicationCount: apps.length }, { traceId });
       } catch {
         importMsg = 'Invalid backup JSON file.';
+        debugLog.warn('import.portfolio_invalid', {}, { traceId });
       }
       input.value = '';
+      debugLog.timeEnd('import.portfolio', {}, { traceId });
+    }).catch((error: unknown) => {
+      importMsg = 'Could not read backup file.';
+      debugLog.warn('import.portfolio_read_failed', { summary: safeErrorSummary(error) }, { traceId });
+      input.value = '';
+      debugLog.timeEnd('import.portfolio', { outcome: 'read_failed' }, { traceId });
     });
   }
 

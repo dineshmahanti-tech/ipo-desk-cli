@@ -335,11 +335,16 @@ export function formatAgeMs(timestampMs: number | null, nowMs: number = Date.now
 /** Render and download a square IPO decision card from the supplied snapshot values. */
 export function downloadPngCard(name: string, board: string, verdict: string, score: string, accent: string, stats: Array<[string, string]>, updatedIst: string): void {
   // Why: Fixed square coordinates keep exported cards consistent across screen sizes.
+  const traceId = debugLog.time('export.api_card');
   const c = document.createElement('canvas');
   c.width = 1080;
   c.height = 1080;
   const ctx = c.getContext('2d');
-  if (!ctx) return;
+  if (!ctx) {
+    debugLog.timeEnd('export.api_card', { outcome: 'canvas_unavailable' }, { traceId });
+    debugLog.warn('export.api_card_canvas_unavailable', {}, { traceId });
+    return;
+  }
 
   const bg = ctx.createRadialGradient(540, 80, 60, 540, 540, 820);
   bg.addColorStop(0, '#10352a');
@@ -386,4 +391,6 @@ export function downloadPngCard(name: string, board: string, verdict: string, sc
   a.download = `ipo-desk-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`;
   a.href = c.toDataURL('image/png');
   a.click();
+  debugLog.timeEnd('export.api_card', { outcome: 'downloaded' }, { traceId });
+  debugLog.info('export.api_card_created', {}, { traceId });
 }

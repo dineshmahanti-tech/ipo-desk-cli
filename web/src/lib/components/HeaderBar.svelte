@@ -1,4 +1,5 @@
 <script lang="ts">
+  /** Display freshness, locale, alert, search, and accessible theme controls for the app shell. */
   import { Bell, Moon, Search, Sun } from 'lucide-svelte';
   import { APP_TAGLINE } from '../config';
   import { LANG_OPTIONS, type LangCode } from '../i18n';

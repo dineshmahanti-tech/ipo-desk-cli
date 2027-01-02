@@ -1,4 +1,5 @@
 <script lang="ts">
+  /** Filter and invoke route, theme, locale, IPO, and learning commands from the keyboard palette. */
   import { BookOpen, Calculator, Gamepad2, Moon, Search, Sparkles, Sun, X } from 'lucide-svelte';
   import type { IpoEntry } from '../types';
   import { LEARN_ITEMS } from '../../data/ipoLearnData';

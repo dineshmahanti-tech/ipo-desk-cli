@@ -1,8 +1,10 @@
 <script lang="ts">
+  /** Render an illustrative SVG lesson diagram from the selected learning item's visual type. */
   import type { LearnItem } from '../../data/ipoLearnData';
   let { visual }: { visual: LearnItem['visual'] } = $props();
 </script>
 
+<!-- Why: A fixed SVG viewBox keeps lesson coordinates proportional on narrow mobile screens. -->
 <div class="relative w-full h-36 rounded-2xl bg-slate-100 dark:bg-[#060608] border border-slate-200 dark:border-[#1f1f23] flex items-center justify-center overflow-hidden p-2">
   <span class="absolute right-2 top-2 z-10 rounded bg-slate-200/90 px-1.5 py-0.5 text-[8px] font-bold text-slate-600 dark:bg-black/80 dark:text-slate-300">Illustrative</span>
   {#if visual === 'qib'}

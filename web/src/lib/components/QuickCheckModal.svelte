@@ -1,4 +1,5 @@
 <script lang="ts">
+  /** Present the evidence-aware quick-check result, bias nudges, and editable bingo flags. */
   import { X } from 'lucide-svelte';
   import type { IpoEntry } from '../types';
   import { t, type LangCode } from '../i18n';
@@ -7,6 +8,7 @@
   import { BINGO_SQUARES, autoFlagBingo, checkBingoWin } from '../../utils/ipoAnalytics';
   import { detectIpoBias } from '../../intelligence/humanMind';
   import { recordQuickCheckOpened } from '../../intelligence/readinessProfile';
+    import { debugLog } from '../../utils/debugLog';
 
   let {
     ipo,
@@ -46,6 +48,7 @@
     } else if (lastRecordedIpoName !== ipo.name) {
       lastRecordedIpoName = ipo.name;
       recordQuickCheckOpened();
+      debugLog.info('quick_check.opened', { lifecycleStage: ipo.lifecycle_stage || 'Unavailable' });
     }
 
     if (ipo) {

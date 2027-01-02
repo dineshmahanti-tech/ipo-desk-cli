@@ -1,5 +1,7 @@
+/** Keep the arcade game's rules, progression, and local save schema in one deterministic module. */
 export type MarketPhase = 'BULL' | 'CHOP' | 'BEAR' | 'LISTING DAY';
 import { safeGetStorage, safeSetStorage } from '../utils/storageGuard';
+import { debugLog } from '../utils/debugLog';
 
 export type DifficultyMode = 'beginner' | 'intermediate' | 'pro';
 export type EntityKind = 'green' | 'red' | 'powerup' | 'macro' | 'barrier' | 'gate' | 'compound';
@@ -273,6 +275,7 @@ export const ALL_DEFS: Record<string, EntityDef> = Object.fromEntries(
   [...GREEN_SIGNALS, ...RED_FLAGS, ...POWER_UPS, ...MACRO_EVENTS, ...COMPOUND_ORBS, ALLOTMENT_BARRIER].map((d) => [d.id, d])
 );
 
+/** Map a best in-run capital value and selected mode to the configured game rank. */
 export function rankForCapital(peak: number, mode: DifficultyMode): string {
   if (mode === 'pro') {
     if (peak >= 300000) return 'Anchor Desk Chief';
@@ -292,6 +295,7 @@ export interface RunnerStats {
   soundOn: boolean;
 }
 
+/** Load local game progress, repairing malformed or outdated fields to safe defaults. */
 export function loadRunnerStats(): RunnerStats {
   const def: RunnerStats = {
     bestByMode: { beginner: 0, intermediate: 0, pro: 0 },
@@ -306,6 +310,7 @@ export function loadRunnerStats(): RunnerStats {
     const parsed: unknown = JSON.parse(stored);
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
       safeSetStorage(STORAGE_KEY, JSON.stringify(def));
+      debugLog.warn('storage.runner_stats_schema_invalid', { store: 'runner_stats' });
       return def;
     }
     const raw = parsed as Partial<RunnerStats>;
@@ -326,14 +331,19 @@ export function loadRunnerStats(): RunnerStats {
       showControls: typeof raw.showControls === 'boolean' ? raw.showControls : def.showControls,
       soundOn: typeof raw.soundOn === 'boolean' ? raw.soundOn : def.soundOn
     };
-    if (JSON.stringify(clean) !== stored) safeSetStorage(STORAGE_KEY, JSON.stringify(clean));
+    if (JSON.stringify(clean) !== stored) {
+      safeSetStorage(STORAGE_KEY, JSON.stringify(clean));
+      debugLog.info('storage.runner_stats_repaired', { store: 'runner_stats' });
+    }
     return clean;
   } catch {
     safeSetStorage(STORAGE_KEY, JSON.stringify(def));
+    debugLog.warn('storage.runner_stats_json_invalid', { store: 'runner_stats' });
     return def;
   }
 }
 
+/** Persist validated game progress through the guarded localStorage writer. */
 export function saveRunnerStats(stats: RunnerStats): void {
   safeSetStorage(STORAGE_KEY, JSON.stringify(stats));
 }

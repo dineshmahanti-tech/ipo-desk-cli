@@ -1,4 +1,5 @@
 <script lang="ts">
+  /** Show a selected IPO's detailed metrics, official links, simulations, and educational context. */
   import { Calendar, Copy, Download, ExternalLink, X } from 'lucide-svelte';
   import { downloadPngCard, isEveningAllotmentIst, parseNum } from '../api';
   import { DP_CHARGES_RS, STCG_TAX_RATE } from '../config';

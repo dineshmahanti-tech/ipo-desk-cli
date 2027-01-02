@@ -1,4 +1,5 @@
 <script lang="ts">
+  /** Root dashboard shell for live IPO state, lazy routes, and user-controlled preferences. */
   import { onMount } from 'svelte';
   import { Activity, BookOpen, Calculator, Calendar, Copy, ExternalLink, Flame, Gamepad2, Info, X } from 'lucide-svelte';
   import { formatAgeIst, formatAgeMs, isEveningAllotmentIst, loadDeskBundle, validateSchemaVersion } from './lib/api';
@@ -69,6 +70,40 @@
   let DiagnosticsDrawerComp = $state<typeof import('./lib/components/DiagnosticsDrawer.svelte').default | null>(null);
   let showDiagnostics = $state(false);
   let feedFreshness = $state<DeskBundle['feedFreshness']>({});
+  let routeLoadError = $state<{ route: 'Play' | 'Learn' | 'Tools'; summary: string } | null>(null);
+
+  function recordRouteLoadFailure(route: 'Play' | 'Learn' | 'Tools', error: unknown) {
+    const summary = safeErrorSummary(error);
+    routeLoadError = { route, summary };
+    debugLog.error('route.chunk_load_failed', { route, summary });
+  }
+
+  async function ensurePlayPage() {
+    try {
+      if (!PlayPageComp) PlayPageComp = (await import('./lib/components/PlayPage.svelte')).default;
+      if (routeLoadError?.route === 'Play') routeLoadError = null;
+    } catch (error) {
+      recordRouteLoadFailure('Play', error);
+    }
+  }
+
+  async function ensureLearnPage() {
+    try {
+      if (!LearnPageComp) LearnPageComp = (await import('./lib/components/LearnPage.svelte')).default;
+      if (routeLoadError?.route === 'Learn') routeLoadError = null;
+    } catch (error) {
+      recordRouteLoadFailure('Learn', error);
+    }
+  }
+
+  async function ensureToolsPage() {
+    try {
+      if (!ToolsPageComp) ToolsPageComp = (await import('./lib/components/ToolsPage.svelte')).default;
+      if (routeLoadError?.route === 'Tools') routeLoadError = null;
+    } catch (error) {
+      recordRouteLoadFailure('Tools', error);
+    }
+  }
 
   function withViewTransition(fn: () => void) {
     const doc = document as Document & { startViewTransition?: (cb: () => void) => void };
@@ -86,9 +121,11 @@
   function changeLang(next: LangCode) {
     lang = next;
     saveLang(next);
+    debugLog.info('language.changed', { language: next });
   }
 
   async function openPlay() {
+    debugLog.info('route.navigation', { route: 'Play', from: window.location.pathname });
     withViewTransition(() => {
       showLearn = false;
       showTools = false;
@@ -97,13 +134,11 @@
     if (typeof window !== 'undefined' && window.location.pathname !== '/play') {
       window.history.pushState({}, '', '/play');
     }
-    if (!PlayPageComp) {
-      const mod = await import('./lib/components/PlayPage.svelte');
-      PlayPageComp = mod.default;
-    }
+    await ensurePlayPage();
   }
 
   function closePlay() {
+    debugLog.info('route.navigation', { route: 'Home', from: 'Play' });
     withViewTransition(() => { showPlay = false; });
     if (typeof window !== 'undefined' && window.location.pathname === '/play') {
       window.history.pushState({}, '', '/');
@@ -111,6 +146,7 @@
   }
 
   async function openLearn(hash = '') {
+    debugLog.info('route.navigation', { route: 'Learn', from: window.location.pathname });
     withViewTransition(() => {
       showPlay = false;
       showTools = false;
@@ -120,13 +156,11 @@
     if (typeof window !== 'undefined') {
       window.history.pushState({}, '', targetUrl);
     }
-    if (!LearnPageComp) {
-      const mod = await import('./lib/components/LearnPage.svelte');
-      LearnPageComp = mod.default;
-    }
+    await ensureLearnPage();
   }
 
   function closeLearn() {
+    debugLog.info('route.navigation', { route: 'Home', from: 'Learn' });
     withViewTransition(() => { showLearn = false; });
     if (typeof window !== 'undefined' && window.location.pathname === '/learn') {
       window.history.pushState({}, '', '/');
@@ -134,6 +168,7 @@
   }
 
   async function openTools() {
+    debugLog.info('route.navigation', { route: 'Tools', from: window.location.pathname });
     withViewTransition(() => {
       showPlay = false;
       showLearn = false;
@@ -142,13 +177,11 @@
     if (typeof window !== 'undefined' && window.location.pathname !== '/tools') {
       window.history.pushState({}, '', '/tools');
     }
-    if (!ToolsPageComp) {
-      const mod = await import('./lib/components/ToolsPage.svelte');
-      ToolsPageComp = mod.default;
-    }
+    await ensureToolsPage();
   }
 
   function closeTools() {
+    debugLog.info('route.navigation', { route: 'Home', from: 'Tools' });
     withViewTransition(() => { showTools = false; });
     if (typeof window !== 'undefined' && window.location.pathname === '/tools') {
       window.history.pushState({}, '', '/');
@@ -229,6 +262,7 @@
     document.documentElement.classList.toggle('dark', dark);
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
     safeSetStorage('weloveipo_theme', dark ? 'dark' : 'light');
+    debugLog.info('theme.changed', { mode: dark ? 'dark' : 'light' });
   }
 
   function toggleTrack(name: string) {
@@ -260,6 +294,7 @@
   async function submitWhatsapp() {
     const digits = waPhone.replace(/\D/g, '');
     if (digits.length < 7 || digits.length > 14) {
+      debugLog.debug('form.validation_failed', { form: 'whatsapp_alerts', reason: 'phone_length' });
       waStatus = { ok: false, text: 'Please enter a valid mobile number.' };
       return;
     }
@@ -282,6 +317,7 @@
         error?: string;
       };
       if (resp.ok && res.ok) {
+        debugLog.info('form.whatsapp_subscription_updated', { status: res.status || 'accepted' });
         waStatus = {
           ok: true,
           text: res.confirmation_sent
@@ -291,9 +327,13 @@
               : 'Subscribed! You will receive Day-3 & allotment WhatsApp alerts.'
         };
       } else {
+        debugLog.warn('form.whatsapp_subscription_rejected', { status: resp.status });
         waStatus = { ok: false, text: res.error || 'Could not update subscription right now.' };
       }
-    } catch {
+    } catch (error) {
+      debugLog.warn('form.whatsapp_subscription_failed', {
+        reason: error instanceof Error && error.name === 'AbortError' ? 'timeout' : 'network'
+      });
       waStatus = { ok: false, text: 'Network error — please try again shortly.' };
     } finally {
       clearTimeout(timeout);
@@ -347,6 +387,7 @@
         }
       }
     } catch (e) {
+      debugLog.warn('feed.refresh_failed', { summary: safeErrorSummary(e) });
       if (data) {
         refreshWarn = 'Data refreshing — showing last verified snapshot.';
         freshness = { ...freshness, status: 'offline' };
@@ -378,10 +419,12 @@
 
     const onRuntimeErr = (ev: ErrorEvent) => {
       if (ev.message && !ev.message.includes('ResizeObserver')) {
+        debugLog.error('runtime.error', { summary: safeErrorSummary(ev.message) });
         fatalError = 'An unexpected interface error occurred. Your saved data is safe.';
       }
     };
     const onUnhandledRej = () => {
+      debugLog.error('runtime.unhandled_rejection');
       refreshWarn = 'A background request failed — showing last verified data.';
     };
     window.addEventListener('error', onRuntimeErr);
@@ -399,6 +442,7 @@
     };
     const onOnline = () => refresh();
     const onKey = (e: KeyboardEvent) => {
+      // Why: Keep palette and dismissal shortcuts consistent without hijacking ordinary typing.
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         paletteOpen = !paletteOpen;
@@ -419,15 +463,9 @@
         activeTip = null;
       }
     };
-    if (showPlay && !PlayPageComp) {
-      import('./lib/components/PlayPage.svelte').then((m) => (PlayPageComp = m.default));
-    }
-    if (showLearn && !LearnPageComp) {
-      import('./lib/components/LearnPage.svelte').then((m) => (LearnPageComp = m.default));
-    }
-    if (showTools && !ToolsPageComp) {
-      import('./lib/components/ToolsPage.svelte').then((m) => (ToolsPageComp = m.default));
-    }
+    if (showPlay) void ensurePlayPage();
+    if (showLearn) void ensureLearnPage();
+    if (showTools) void ensureToolsPage();
     const onPopState = () => {
       const isPlay = window.location.pathname === '/play';
       const isLearn = window.location.pathname === '/learn';
@@ -435,15 +473,11 @@
       showPlay = isPlay;
       showLearn = isLearn;
       showTools = isTools;
-      if (isPlay && !PlayPageComp) {
-        import('./lib/components/PlayPage.svelte').then((m) => (PlayPageComp = m.default));
-      }
-      if (isLearn && !LearnPageComp) {
-        import('./lib/components/LearnPage.svelte').then((m) => (LearnPageComp = m.default));
-      }
-      if (isTools && !ToolsPageComp) {
-        import('./lib/components/ToolsPage.svelte').then((m) => (ToolsPageComp = m.default));
-      }
+      const route = isPlay ? 'Play' : isLearn ? 'Learn' : isTools ? 'Tools' : 'Home';
+      debugLog.info('route.history_navigation', { route });
+      if (isPlay) void ensurePlayPage();
+      if (isLearn) void ensureLearnPage();
+      if (isTools) void ensureToolsPage();
     };
     window.addEventListener('popstate', onPopState);
     document.addEventListener('visibilitychange', onVis);
@@ -607,29 +641,29 @@
 
   <main id="main-content">
   {#if showPlay}
-    {#if PlayPageComp}
-      <RouteErrorBoundary route="Play">
+    <RouteErrorBoundary route="Play" loadError={routeLoadError?.route === 'Play' ? routeLoadError.summary : null}>
+      {#if PlayPageComp}
         <PlayPageComp onExit={closePlay} onOpenLearn={openLearn} />
-      </RouteErrorBoundary>
-    {:else}
-      <div class="glass-panel rounded-2xl p-8 text-center text-xs text-slate-400 animate-pulse">Loading IPO Runner…</div>
-    {/if}
+      {:else if routeLoadError?.route !== 'Play'}
+        <div class="glass-panel rounded-2xl p-8 text-center text-xs text-slate-400 animate-pulse">Loading IPO Runner…</div>
+      {/if}
+    </RouteErrorBoundary>
   {:else if showLearn}
-    {#if LearnPageComp}
-      <RouteErrorBoundary route="Learn">
+    <RouteErrorBoundary route="Learn" loadError={routeLoadError?.route === 'Learn' ? routeLoadError.summary : null}>
+      {#if LearnPageComp}
         <LearnPageComp {lang} onExit={closeLearn} onOpenPlay={openPlay} />
-      </RouteErrorBoundary>
-    {:else}
-      <div class="glass-panel rounded-2xl p-8 text-center text-xs text-slate-400 animate-pulse">Loading IPO Learn Hub…</div>
-    {/if}
+      {:else if routeLoadError?.route !== 'Learn'}
+        <div class="glass-panel rounded-2xl p-8 text-center text-xs text-slate-400 animate-pulse">Loading IPO Learn Hub…</div>
+      {/if}
+    </RouteErrorBoundary>
   {:else if showTools}
-    {#if ToolsPageComp}
-      <RouteErrorBoundary route="Tools">
+    <RouteErrorBoundary route="Tools" loadError={routeLoadError?.route === 'Tools' ? routeLoadError.summary : null}>
+      {#if ToolsPageComp}
         <ToolsPageComp ipos={data?.ipos || []} {trackRecord} onExit={closeTools} onOpenPlay={openPlay} />
-      </RouteErrorBoundary>
-    {:else}
-      <div class="glass-panel rounded-2xl p-8 text-center text-xs text-slate-400 animate-pulse">Loading IPO Tools…</div>
-    {/if}
+      {:else if routeLoadError?.route !== 'Tools'}
+        <div class="glass-panel rounded-2xl p-8 text-center text-xs text-slate-400 animate-pulse">Loading IPO Tools…</div>
+      {/if}
+    </RouteErrorBoundary>
 
     {#if showDiagnostics && DiagnosticsDrawerComp}
       <DiagnosticsDrawerComp {feedFreshness} />

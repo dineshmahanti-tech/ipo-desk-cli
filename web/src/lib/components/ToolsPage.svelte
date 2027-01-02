@@ -1,4 +1,5 @@
 <script lang="ts">
+  /** Present deterministic tools and the user's private, local IPO diary. */
   import { onMount } from 'svelte';
   import { ArrowLeft, Download, ExternalLink, Gamepad2, Plus, Share2, Trash2, Upload } from 'lucide-svelte';
   import type { IpoEntry, TrackRecordEntry } from '../types';
@@ -11,6 +12,7 @@
   import { computeReadinessSummary } from '../../intelligence/readinessProfile';
   import { finiteMetric } from '../ipoMetrics';
   import { formatIstDate, formatIstTimestamp } from '../ipoDates';
+  import { createTraceId, debugLog, safeErrorSummary } from '../../utils/debugLog';
 
   let {
     ipos = [],
@@ -79,7 +81,10 @@
 
   function addDiaryEntry() {
     const clean = newName.trim();
-    if (!clean) return;
+    if (!clean) {
+      debugLog.debug('form.validation_failed', { form: 'diary', reason: 'name_required' });
+      return;
+    }
     const item: DiaryEntry = {
       id: `${Date.now()}`,
       name: clean,
@@ -106,24 +111,31 @@
   }
 
   function clearDiary() {
+    debugLog.info('diary.cleared', { previousEntryCount: entries.length });
     entries = [];
     saveDiary(entries);
     diaryMsg = 'Cleared diary.';
   }
 
   function exportDiary() {
+    const traceId = createTraceId();
+    debugLog.time('export.diary', { traceId });
     const blob = new Blob([JSON.stringify({ exported_at_ist: formatIstTimestamp(), entries }, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = 'weloveipo-diary-backup.json';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    debugLog.timeEnd('export.diary', { entryCount: entries.length }, { traceId });
+    debugLog.info('export.diary_created', { entryCount: entries.length }, { traceId });
   }
 
   function importDiary(ev: Event) {
     const input = ev.target as HTMLInputElement;
     const file = input.files?.[0];
     if (!file) return;
+    const traceId = createTraceId();
+    debugLog.time('import.diary', { traceId });
     file.text().then((txt) => {
       try {
         const parsed = JSON.parse(txt) as { entries?: DiaryEntry[] };
@@ -131,11 +143,22 @@
           entries = parsed.entries.map(sanitizeDiaryEntry).filter((x): x is DiaryEntry => x !== null);
           saveDiary(entries);
           diaryMsg = `Restored ${entries.length} entry(s).`;
+          debugLog.info('import.diary_completed', { entryCount: entries.length }, { traceId });
+        } else {
+          diaryMsg = 'Invalid backup file.';
+          debugLog.warn('import.diary_schema_invalid', {}, { traceId });
         }
       } catch {
         diaryMsg = 'Invalid backup file.';
+        debugLog.warn('import.diary_json_invalid', {}, { traceId });
       }
       input.value = '';
+      debugLog.timeEnd('import.diary', {}, { traceId });
+    }).catch((error: unknown) => {
+      diaryMsg = 'Could not read backup file.';
+      debugLog.warn('import.diary_read_failed', { summary: safeErrorSummary(error) }, { traceId });
+      input.value = '';
+      debugLog.timeEnd('import.diary', { outcome: 'read_failed' }, { traceId });
     });
   }
 

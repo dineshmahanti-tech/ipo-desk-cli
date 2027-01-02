@@ -1,4 +1,5 @@
 <script lang="ts">
+  /** Provide a manually controlled pre-open price-discovery learning simulation. */
   import { onDestroy } from 'svelte';
   import { Play, RotateCcw } from 'lucide-svelte';
 
@@ -25,6 +26,7 @@
     stop();
     const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     idx = 0;
+    // Why: Respect the user's motion preference while leaving manual frame navigation available.
     if (reduced) return;
     playing = true;
     timer = setInterval(() => {

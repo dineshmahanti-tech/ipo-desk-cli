@@ -1,9 +1,11 @@
 <script lang="ts">
+  /** Keep user questions local by default and surface only redacted reasoning/fallback telemetry. */
   import { MessageSquare, Send, Sparkles, X } from 'lucide-svelte';
   import { t, type LangCode } from '../i18n';
   import type { IpoEntry } from '../types';
   import { askWithEdgeBridge } from '../../intelligence/llmBridge';
   import type { ReasoningEffort } from '../../intelligence/ipoBrain';
+  import { createTraceId, debugLog, safeErrorSummary } from '../../utils/debugLog';
 
   let {
     ipos = [],
@@ -38,7 +40,16 @@
 
   async function ask(q?: string) {
     const text = (q ?? question).trim();
-    if (!text) return;
+    if (!text) {
+      debugLog.debug('form.validation_failed', { form: 'ask', reason: 'question_required' });
+      return;
+    }
+    const traceId = createTraceId();
+    debugLog.time('ask.request', { traceId });
+    debugLog.debug('ask.started', {
+      reasoningEffort: selectedEffort,
+      edgeAllowed: allowOnline
+    }, { traceId });
     question = text;
     busy = true;
     answer = '';
@@ -61,11 +72,17 @@
         ? t(lang, 'ask_live_badge')
         : reply.source;
       followUps = reply.followUps;
+      debugLog.info('ask.completed', {
+        mode: reply.mode,
+        reasoningEffort: reply.reasoningEffort,
+        fallbackReason: reply.fallbackReason || null
+      }, { traceId });
     } catch (error) {
-      console.error('Ask Copilot request failed:', error);
+      debugLog.error('ask.failed', { summary: safeErrorSummary(error) }, { traceId });
       askError = 'This lookup could not be completed. Please try again.';
     } finally {
       busy = false;
+      debugLog.timeEnd('ask.request', { outcome: askError ? 'failed' : 'completed' }, { traceId });
     }
   }
 </script>

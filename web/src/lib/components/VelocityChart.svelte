@@ -1,4 +1,5 @@
 <script lang="ts">
+  /** Load and render the live IPO history chart with filters and explicit unavailable states. */
   import { onDestroy, onMount } from 'svelte';
   import type { ECharts } from 'echarts/core';
   import type { LineSeriesOption } from 'echarts/charts';

@@ -1,4 +1,5 @@
 <script lang="ts">
+  /** Render one IPO's evidence, decision state, and user-triggered share or learning actions. */
   import { ArrowRight, CalendarClock, CalendarPlus, ClipboardCopy, Share2, Sparkles, Star, Volume2, VolumeX, Zap } from 'lucide-svelte';
   import type { IpoEntry } from '../types';
   import { parseNum } from '../api';

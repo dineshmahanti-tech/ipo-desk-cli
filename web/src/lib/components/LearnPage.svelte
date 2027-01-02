@@ -1,4 +1,5 @@
 <script lang="ts">
+  /** Present localized IPO lessons, accessible speech readout, and linked learning activities. */
   import { onMount } from 'svelte';
   import { ArrowLeft, ChevronDown, Search, Volume2, VolumeX } from 'lucide-svelte';
   import { LEARN_CATEGORIES, LEARN_ITEMS, type LearnCategory } from '../../data/ipoLearnData';

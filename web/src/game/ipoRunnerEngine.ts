@@ -1,3 +1,4 @@
+/** Deterministic canvas game loop for IPO Runner, with frame-bounded physics and no per-frame telemetry. */
 import {
   ALLOTMENT_BARRIER,
   ALL_DEFS,
@@ -18,6 +19,7 @@ import {
 } from './ipoRunnerConfig';
 import { drawEntityIcon } from './ipoRunnerIcons';
 import { runnerAudio } from './ipoRunnerAudio';
+import { createTraceId, debugLog } from '../utils/debugLog';
 
 export interface HudSnapshot {
   mode: DifficultyMode;
@@ -100,6 +102,7 @@ const PHASE_RGB: Record<MarketPhase, [number, number, number]> = {
 const JUMP_DURATION = 0.92; // generous airtime so jumping barriers feels crisp & fair
 const SIDE_TICKER = ['QIB', 'DRHP', 'ANCHOR', 'FRESH', 'OFS', 'GMP', 'P/E', 'DII', 'CAPEX', 'LISTING'];
 
+/** Own canvas sizing, input state, game physics, drawing, and final run summary callbacks. */
 export class IpoRunnerEngine {
   private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
@@ -107,6 +110,7 @@ export class IpoRunnerEngine {
   private onEnd: (s: RunSummary) => void;
   private raf = 0;
   private lastTs = 0;
+  // Why: Keep the canvas's initial logical width aligned with the supported 390px mobile layout.
   private width = 390;
   private height = 700;
   private reducedMotion = false;
@@ -158,6 +162,10 @@ export class IpoRunnerEngine {
   private scrollOff = 0;
   private hudTick = 0;
   private haloAngle = 0;
+  private runTraceId = createTraceId();
+  private deltaClampCount = 0;
+  private deltaClampScheduled = false;
+  private stateAnomalyReported = false;
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -183,6 +191,7 @@ export class IpoRunnerEngine {
   resize(): void {
     const rect = this.canvas.getBoundingClientRect();
     const dpr = Math.min(2, window.devicePixelRatio || 1);
+    // Why: Scale the backing bitmap by device pixel ratio while keeping game coordinates in CSS pixels.
     this.width = Math.max(300, rect.width || window.innerWidth || 390);
     this.height = Math.max(360, rect.height || window.innerHeight - 100 || 640);
     this.canvas.width = Math.round(this.width * dpr);
@@ -191,6 +200,10 @@ export class IpoRunnerEngine {
   }
 
   start(mode: DifficultyMode = this.mode): void {
+    const isRestart = this.lastTs > 0;
+    this.runTraceId = createTraceId();
+    this.deltaClampCount = 0;
+    this.stateAnomalyReported = false;
     this.mode = mode;
     this.cfg = MODE_CONFIGS[mode];
     this.playerLane = 1;
@@ -234,11 +247,20 @@ export class IpoRunnerEngine {
     this.emitHud();
     cancelAnimationFrame(this.raf);
     this.raf = requestAnimationFrame(this.loop);
+    debugLog.info(isRestart ? 'game.reset' : 'game.started', {
+      mode,
+      viewport: { width: this.width, height: this.height }
+    }, { traceId: this.runTraceId });
   }
 
   stop(): void {
+    const wasRunning = this.running;
     this.running = false;
     cancelAnimationFrame(this.raf);
+    if (wasRunning) {
+      debugLog.info('game.stopped', { paused: this.paused }, { traceId: this.runTraceId });
+      this.flushDeltaClampLog();
+    }
   }
 
   togglePause(): void {
@@ -246,6 +268,7 @@ export class IpoRunnerEngine {
     this.paused = !this.paused;
     this.lastTs = performance.now();
     this.emitHud();
+    debugLog.debug(this.paused ? 'game.paused' : 'game.resumed', {}, { traceId: this.runTraceId });
   }
 
   moveLeft(): void {
@@ -341,7 +364,10 @@ export class IpoRunnerEngine {
 
   private loop = (ts: number): void => {
     if (!this.running) return;
-    const dt = Math.min(0.05, Math.max(0.001, (ts - this.lastTs) / 1000));
+    const rawDt = (ts - this.lastTs) / 1000;
+    const safeDt = Number.isFinite(rawDt) ? rawDt : 0.001;
+    const dt = Math.min(0.05, Math.max(0.001, safeDt));
+    if (!Number.isFinite(rawDt) || rawDt < 0.001 || rawDt > 0.05) this.queueDeltaClampLog(rawDt);
     this.lastTs = ts;
     if (!this.paused && !this.activeGate) {
       this.update(dt);
@@ -441,6 +467,11 @@ export class IpoRunnerEngine {
       .map((pt) => ({ ...pt, x: pt.x + pt.vx * dt, y: pt.y + pt.vy * dt, life: pt.life - dt }))
       .filter((pt) => pt.life > 0);
 
+    if (!this.stateAnomalyReported && ![this.capital, this.peakCapital, this.trust, this.distance].every(Number.isFinite)) {
+      this.stateAnomalyReported = true;
+      this.queueDebugEvent('game.state_anomaly', { mode: this.mode });
+    }
+
     for (const g of MILESTONE_GATES) {
       if (this.capital >= g.capitalThreshold && !this.triggeredGates.has(g.id)) {
         this.triggeredGates.add(g.id);
@@ -452,7 +483,7 @@ export class IpoRunnerEngine {
 
     if (this.capital <= 0 || this.trust <= 0) {
       this.running = false;
-      this.onEnd({
+      const summary: RunSummary = {
         mode: this.mode,
         finalCapital: Math.max(0, Math.round(this.capital)),
         peakCapital: Math.round(this.peakCapital),
@@ -462,7 +493,13 @@ export class IpoRunnerEngine {
         fatalCause: this.lastFatal?.label || 'Capital depleted',
         fatalLesson: this.lastFatal?.lesson || 'Always check QIB demand and fresh-vs-OFS split before applying.',
         encounteredIds: Array.from(this.encountered)
+      };
+      this.queueDebugEvent('game.over', {
+        mode: summary.mode,
+        levelReached: summary.levelReached,
+        fatalEntityPresent: Boolean(this.lastFatal)
       });
+      this.onEnd(summary);
       return;
     }
 
@@ -471,6 +508,28 @@ export class IpoRunnerEngine {
       this.hudTick = 0;
       this.emitHud();
     }
+  }
+
+  private queueDebugEvent(event: string, payload: Record<string, unknown>): void {
+    const traceId = this.runTraceId;
+    setTimeout(() => debugLog.debug(event, payload, { traceId }), 0);
+  }
+
+  private queueDeltaClampLog(rawDt: number): void {
+    this.deltaClampCount += 1;
+    if (this.deltaClampScheduled) return;
+    this.deltaClampScheduled = true;
+    const reason = Number.isFinite(rawDt) ? 'frame_delta_bounds' : 'non_finite_delta';
+    // Why: Defer telemetry out of the animation callback and aggregate nearby frame clamps.
+    setTimeout(() => this.flushDeltaClampLog(reason), 0);
+  }
+
+  private flushDeltaClampLog(reason = 'stopped'): void {
+    if (!this.deltaClampCount) return;
+    const count = this.deltaClampCount;
+    this.deltaClampCount = 0;
+    this.deltaClampScheduled = false;
+    debugLog.debug('game.delta_time_clamped', { count, reason }, { traceId: this.runTraceId });
   }
 
   private getJumpArc(): number {
