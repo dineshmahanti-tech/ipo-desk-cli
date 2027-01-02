@@ -1,11 +1,11 @@
 {
-  "last_run_ist": "02 Jan 2027, 10:25 AM IST",
+  "last_run_ist": "02 Jan 2027, 10:30 AM IST",
   "fetch_status": "ok",
   "source_url": "https://ipoji.com/ipo-subscription-status",
   "error_message": null,
   "invariant_warnings_count": 0,
-  "ai_status": "ok",
-  "ai_last_reason": "",
+  "ai_status": "skipped",
+  "ai_last_reason": "cooldown_active",
   "ai_last_run_ist": "02 Jan 2027, 10:25 AM IST",
   "ai_provider": "gemini:gemini-3.1-flash-lite",
   "ai_top_pick": "None",
@@ -105,7 +105,7 @@
   "ai_last_fingerprint": "8cc37a32b51c79c6",
   "model_used": "gemini-3.1-flash-lite",
   "last_alerted_state": {
-    "ai_status": "ok",
+    "ai_status": "skipped",
     "gmp_zero": false,
     "ipos": {
       "oswal cables": {
@@ -134,7 +134,7 @@
       }
     }
   },
-  "last_alerted_state_hash": "d1a43b77981ed65a",
+  "last_alerted_state_hash": "ad47b7885539ecb5",
   "community_cache": {
     "oswal cables": {
       "bullish": [],
@@ -170,13 +170,13 @@
     }
   },
   "agent_meta": {
-    "last_run_ist": "02 Jan 2027, 10:25 AM IST",
+    "last_run_ist": "02 Jan 2027, 10:30 AM IST",
     "state_hash": "c6c345b3d29ea95f",
     "changed": false,
     "change_reasons": [],
     "budget_cap": 4,
     "calls_used": 0,
-    "tokens_saved_runs": 161,
+    "tokens_saved_runs": 162,
     "provider_used": "gemini:gemini-3.1-flash-lite",
     "model_used": "gemini-3.1-flash-lite",
     "ai_status": "skipped_unchanged",
@@ -207,11 +207,6 @@
           "pillar": "brokerage"
         },
         {
-          "title": "IPO Watch: Oswal Cables IPO Analysis: Apply or Avoid? - ",
-          "url": "https://news.google.com/rss/articles/CBMiYkFVX3lxTE5pYnJKeVFXSnphQkZLRHF6VEJTakdGdEhZYVI2NFZHZU94QlMyOFA2Rk8wSDdtQ0hlcG5tZlQtQTdLbnUwMlZHTkZONndzcG9ZMmxHNFZhaEQyY2lxOXNrRURn?oc=5",
-          "pillar": "brokerage"
-        },
-        {
           "title": "Univest: Oswal Cables IPO Day 2: Subscription Status, ",
           "url": "https://news.google.com/rss/articles/CBMi6gFBVV95cUxOZWphaFRZN2pQLWdvUHJ0N3pEdElpNHYzcVZhUm1uQkRlN2dhbnhNbWxNMWR5SzREWFppTWNYUVFCbnlFcHRPQ2tZOU03UUk3b2JXQ1JNY016dDkxdTJVOWpZdWJYVVRoVlp6d2RwNGMwRTUxenNKWTZuazg2ZEwzdWJzRUJNRGlMMXNSd3l5LUcySWg5YlNiRjJVVUFCc1AxZUlTMjJwQ19GRHJwZ2VkbkZrMnBuR2JvMFdFcXRXcVJMTk54UFh4d1J1bDF3RzZvNGV6U3RFUlhzVWJsbkpHUS03QnJUanZ2Rmc?oc=5",
           "pillar": "brokerage"
@@ -230,16 +225,21 @@
           "title": "YouTube: 3 IPO comparison | shriram food vs Oswal Cabl",
           "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE9YdGM0cmgybkJzVHphUHpBT213bkcyVWRhaXBKZ0xfamZRXzBnVTFfWk82eXgwdVVTMGNJdHBVWUFTUE16Z21nUU9tQ2NWeFh2TmtmSkVB?oc=5",
           "pillar": "youtube"
+        },
+        {
+          "title": "YouTube: Oswal Cables IPO Review | Oswal Cables IPO la",
+          "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE9HaDFFOE1pTUlBN0xDS04zd3VtS1VUblB6c1ZycUZjcDV5SVZoRTBxNmlDc2pjOVd2UHZSaDEwQkZBc3lUWklyLUl4ZlVWOXNIb3RvY0dB?oc=5",
+          "pillar": "youtube"
         }
       ],
-      "summary": "Mixed consensus (25% bullish / 29% cautious) across 4 brokerage note(s), 4 YouTube review(s).",
+      "summary": "Mixed consensus (29% bullish / 33% cautious) across 3 brokerage note(s), 4 YouTube review(s).",
       "consensus": {
-        "bullish_pct": 25,
-        "neutral_pct": 46,
-        "bearish_pct": 29,
+        "bullish_pct": 29,
+        "neutral_pct": 38,
+        "bearish_pct": 33,
         "verdict": "Mixed",
-        "summary": "Mixed consensus (25% bullish / 29% cautious) across 4 brokerage note(s), 4 YouTube review(s).",
-        "total_mentions": 8
+        "summary": "Mixed consensus (29% bullish / 33% cautious) across 3 brokerage note(s), 4 YouTube review(s).",
+        "total_mentions": 7
       },
       "brokerage_reviews": [
         {
@@ -247,13 +247,6 @@
           "url": "https://news.google.com/rss/articles/CBMi3AFBVV95cUxQcXJjLXhGam0yQVVZVlNkbGRncHdBRVZmQ1FjNHVrQ3hVbGdqUlY5Tzk0Z2pPdlRzRl9yU3hmZ1hiMmczOGZBSmFoV1ZlbE9UNENlR0d3YzZsUmZlLVdOb3ZEdm5rQXVIb19JSmI0SXFxUS1FNHBLNUUyR0ZScnI2ejlKalV4a2JPVnVFUkNvRkZhU05SNkpyYlFpUGtVMlVJbTBfUXJVb3NGS0p0Y2RleEhqQU5iM3o4MUFnT1RlVHc1Wm1KT1VTTUx5SWJrOTJselpJM2pNMTJYTnR50gHiAUFVX3lxTE1jeXJlUjhfbnpXcXZSNmNUdFpfMWktVlNYMUx2eXZkRi1iMEJheC1aT2pSMUZObmpNZHQ1ZnVxSHU5QU1nN3BVUXpyMy1aY18tYTV3eG1OdnhieDJ4cFB2anBkSDJncmpnX2xPOXROd0VvVlFnZmljQnlpYUIxZlZVSDF1RE93c0FYRjhQYmlLNXFDSlgyTjhrVXlJQzhGcTMwWDhpV2NNdnBEM0l0RGpZWEZGNlhMNHVxS3NTcWZCT09tM0FBYnQySnNCVnlWSHROVmZFVVdyWFdMLXpZbU5tQlE?oc=5",
           "source": "Business Today",
           "sentiment": "Bearish",
-          "pillar": "brokerage"
-        },
-        {
-          "title": "Oswal Cables IPO Analysis: Apply or Avoid? - IPO Watch",
-          "url": "https://news.google.com/rss/articles/CBMiYkFVX3lxTE5pYnJKeVFXSnphQkZLRHF6VEJTakdGdEhZYVI2NFZHZU94QlMyOFA2Rk8wSDdtQ0hlcG5tZlQtQTdLbnUwMlZHTkZONndzcG9ZMmxHNFZhaEQyY2lxOXNrRURn?oc=5",
-          "source": "IPO Watch",
-          "sentiment": "Neutral",
           "pillar": "brokerage"
         },
         {
@@ -302,8 +295,8 @@
         }
       ],
       "reddit_chatter": [],
-      "fetched_at_ist": "02 Jan 2027, 04:30 AM IST",
-      "fetched_at_iso": "2027-01-02T04:30:20.740321+05:30"
+      "fetched_at_ist": "02 Jan 2027, 10:30 AM IST",
+      "fetched_at_iso": "2027-01-02T10:30:33.050837+05:30"
     },
     "transline technologies": {
       "bullish": [
@@ -320,13 +313,13 @@
           "pillar": "brokerage"
         },
         {
-          "title": "IPO Watch: Transline Technologies IPO Analysis: Apply or",
-          "url": "https://news.google.com/rss/articles/CBMib0FVX3lxTFB6ZzV0UTQxdGZRSk5sOEh0VjlmeW1SakJURm1Xbmwxa2VobG5vQkEzM0JSdTFPNTYwa3BvX3BxMmxyalQtd2hrSDljVW5LN0NYLWpyS29WNXVjbmlsRDcyR2QxR2FBNmw4YlNhanlpNA?oc=5",
+          "title": "Business Today: Transline Technologies IPO opens today: Shoul",
+          "url": "https://news.google.com/rss/articles/CBMi8gFBVV95cUxNbk1ybG12UzlVQjB4ZTBJOEYweTNnUTZleXBLT1BfRkc4Y3FTVDlkLUMycmF0X3JSakQ2blNMR1pUQXJnd0ZXM0ZHN0Z4WmdDTGp0bTZWeGZPenFBVVdLTjZoSkhiRHJqRkVEYmV2UnIzazF5ell6T1NkLVJHblozMzN5WlpFcWVIbUphYy1qSG1zN2VkZkJRZXBoeFd5QVhmNWw1Nk9fd0hIR3h1QnVNQWVDdGQ2d3JUUExHcjQ2OHVXU2NyY2ZJZjk2ZXk5NUVXSTFkczZnR2lscDhfQ3U3ZjB2cXF5S0VJcV96QUk2U09vQdIB9wFBVV95cUxQWE4wMlQ5UVNHaGVWWnJ2VXoxU2p0d0JRNXVseXNXZVE5ZENJY2xvcUFPdnpqMWpvTk5YMGt6WGZpeTZqZW9ZQmFmcTNZdlpZbDVUbW16cFp1ZDhrQVB6Skw5TzVWYm5UU3poMUNxMXBTQmpsZHZrbElXdlgzZHlPM3Y4ZVVSSks1ZDk2RkZrTUtUT3JyUnBXcmZRUk8waTBUVTlwdzU1d3NEZTdaN3JjdGZWMVVLdmNDblNjQXZncFV2OUtXV21oZHFGbXlfallNV2d0SXFKbG8tSHB1d0pTb0REUnZCTGtieUFqaXJYNFppa04yeExv?oc=5",
           "pillar": "brokerage"
         },
         {
-          "title": "Business Today: Transline Technologies IPO opens today: Shoul",
-          "url": "https://news.google.com/rss/articles/CBMi8gFBVV95cUxNbk1ybG12UzlVQjB4ZTBJOEYweTNnUTZleXBLT1BfRkc4Y3FTVDlkLUMycmF0X3JSakQ2blNMR1pUQXJnd0ZXM0ZHN0Z4WmdDTGp0bTZWeGZPenFBVVdLTjZoSkhiRHJqRkVEYmV2UnIzazF5ell6T1NkLVJHblozMzN5WlpFcWVIbUphYy1qSG1zN2VkZkJRZXBoeFd5QVhmNWw1Nk9fd0hIR3h1QnVNQWVDdGQ2d3JUUExHcjQ2OHVXU2NyY2ZJZjk2ZXk5NUVXSTFkczZnR2lscDhfQ3U3ZjB2cXF5S0VJcV96QUk2U09vQdIB9wFBVV95cUxQWE4wMlQ5UVNHaGVWWnJ2VXoxU2p0d0JRNXVseXNXZVE5ZENJY2xvcUFPdnpqMWpvTk5YMGt6WGZpeTZqZW9ZQmFmcTNZdlpZbDVUbW16cFp1ZDhrQVB6Skw5TzVWYm5UU3poMUNxMXBTQmpsZHZrbElXdlgzZHlPM3Y4ZVVSSks1ZDk2RkZrTUtUT3JyUnBXcmZRUk8waTBUVTlwdzU1d3NEZTdaN3JjdGZWMVVLdmNDblNjQXZncFV2OUtXV21oZHFGbXlfallNV2d0SXFKbG8tSHB1d0pTb0REUnZCTGtieUFqaXJYNFppa04yeExv?oc=5",
+          "title": "IPO Watch: Transline Technologies IPO Analysis: Apply or",
+          "url": "https://news.google.com/rss/articles/CBMib0FVX3lxTFB6ZzV0UTQxdGZRSk5sOEh0VjlmeW1SakJURm1Xbmwxa2VobG5vQkEzM0JSdTFPNTYwa3BvX3BxMmxyalQtd2hrSDljVW5LN0NYLWpyS29WNXVjbmlsRDcyR2QxR2FBNmw4YlNhanlpNA?oc=5",
           "pillar": "brokerage"
         },
         {
@@ -363,17 +356,17 @@
           "pillar": "brokerage"
         },
         {
-          "title": "Transline Technologies IPO Analysis: Apply or Avoid? - IPO Watch",
-          "url": "https://news.google.com/rss/articles/CBMib0FVX3lxTFB6ZzV0UTQxdGZRSk5sOEh0VjlmeW1SakJURm1Xbmwxa2VobG5vQkEzM0JSdTFPNTYwa3BvX3BxMmxyalQtd2hrSDljVW5LN0NYLWpyS29WNXVjbmlsRDcyR2QxR2FBNmw4YlNhanlpNA?oc=5",
-          "source": "IPO Watch",
-          "sentiment": "Neutral",
-          "pillar": "brokerage"
-        },
-        {
           "title": "Transline Technologies IPO opens today: Should you subscribe or skip? Rating, reviews & risks - Business Today",
           "url": "https://news.google.com/rss/articles/CBMi8gFBVV95cUxNbk1ybG12UzlVQjB4ZTBJOEYweTNnUTZleXBLT1BfRkc4Y3FTVDlkLUMycmF0X3JSakQ2blNMR1pUQXJnd0ZXM0ZHN0Z4WmdDTGp0bTZWeGZPenFBVVdLTjZoSkhiRHJqRkVEYmV2UnIzazF5ell6T1NkLVJHblozMzN5WlpFcWVIbUphYy1qSG1zN2VkZkJRZXBoeFd5QVhmNWw1Nk9fd0hIR3h1QnVNQWVDdGQ2d3JUUExHcjQ2OHVXU2NyY2ZJZjk2ZXk5NUVXSTFkczZnR2lscDhfQ3U3ZjB2cXF5S0VJcV96QUk2U09vQdIB9wFBVV95cUxQWE4wMlQ5UVNHaGVWWnJ2VXoxU2p0d0JRNXVseXNXZVE5ZENJY2xvcUFPdnpqMWpvTk5YMGt6WGZpeTZqZW9ZQmFmcTNZdlpZbDVUbW16cFp1ZDhrQVB6Skw5TzVWYm5UU3poMUNxMXBTQmpsZHZrbElXdlgzZHlPM3Y4ZVVSSks1ZDk2RkZrTUtUT3JyUnBXcmZRUk8waTBUVTlwdzU1d3NEZTdaN3JjdGZWMVVLdmNDblNjQXZncFV2OUtXV21oZHFGbXlfallNV2d0SXFKbG8tSHB1d0pTb0REUnZCTGtieUFqaXJYNFppa04yeExv?oc=5",
           "source": "Business Today",
           "sentiment": "Bearish",
+          "pillar": "brokerage"
+        },
+        {
+          "title": "Transline Technologies IPO Analysis: Apply or Avoid? - IPO Watch",
+          "url": "https://news.google.com/rss/articles/CBMib0FVX3lxTFB6ZzV0UTQxdGZRSk5sOEh0VjlmeW1SakJURm1Xbmwxa2VobG5vQkEzM0JSdTFPNTYwa3BvX3BxMmxyalQtd2hrSDljVW5LN0NYLWpyS29WNXVjbmlsRDcyR2QxR2FBNmw4YlNhanlpNA?oc=5",
+          "source": "IPO Watch",
+          "sentiment": "Neutral",
           "pillar": "brokerage"
         },
         {
@@ -415,13 +408,14 @@
         }
       ],
       "reddit_chatter": [],
-      "fetched_at_ist": "02 Jan 2027, 04:30 AM IST",
-      "fetched_at_iso": "2027-01-02T04:30:20.740321+05:30"
+      "fetched_at_ist": "02 Jan 2027, 10:30 AM IST",
+      "fetched_at_iso": "2027-01-02T10:30:33.050837+05:30"
     },
     "shriram food industry": {
       "bullish": [
         "[The Economic Times] Shriram Food Industry IPO booked nearly 3x on Day 1. Should you apply? Check price band and other details - The Economic",
-        "[The Economic Times] Shriram Food Industry IPO booked nearly 6x as QIBs drive demand on Day 2. Should you apply? - The Economic Times"
+        "[The Economic Times] Shriram Food Industry IPO booked nearly 6x as QIBs drive demand on Day 2. Should you apply? - The Economic Times",
+        "[Business Today] Oswal Cables Vs Transline Tech Vs Shriram Food: Should You Subscribe Now Or Wait For Listing? - Business Today"
       ],
       "red_flags": [
         "[Business Today] Shriram Food Industry IPO opens: Should you apply or avoid? Check rating, reviews & risks - Business Today"
@@ -438,13 +432,13 @@
           "pillar": "brokerage"
         },
         {
-          "title": "IPO Watch: Shriram Food Industry IPO Analysis: Apply or ",
-          "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTFBTZGw0cnBlbWNOaGs5ZHBGNGlBVHViRnZDU2w3U3pnUEsxanU4cHFVcFZpdjcyTm5WTXJuSkl4SC16Y3htU281UXI4RjdRQ1NmWktHMzZBdWFRQkFieEI3YXpNaEI2MWJfZENLbnZR?oc=5",
+          "title": "The Economic Times: Shriram Food Industry IPO booked nearly 6x as",
+          "url": "https://news.google.com/rss/articles/CBMi3gFBVV95cUxOYzZfSkY0blJJN3FjZ3hSbWxzWFZJMkxZRHdmXzRRTE92MUs3ZFB5dkVRY0wxUGUzdm9iYWt5RHFWUUNmRUFpdS1kWmlTU185X3VBTHFEMnZoeXZPZ1VFaktCMFdKMFpCUE55VUVIWnhseHd0TXFoQnJMbUpLZmtCQzVuOC01Y2J4TjBmbDBna3JGR0dyTzZyTHp4dlNVUFQzaTJydUdsZFY3Q25YbEptX3c4T3h5YXdhbDZ5T00yaUxxcmRpSktZRHZvR2VseDdQN3Mtd041VXZvZ1psRnfSAeMBQVVfeXFMTndaME5BRlhXaFFQSzNkcW0za1ZlTDYtWHg1cmI1eW9PSE9MUk1wTnQ0X0JxRE50MEo5YlpyNFR0a01yQ1lIWThXWkc1MEk3NGtmTGl1VHNBVVRHZjgxOFB6aEJSMmhKN3hsRHJuRnU0QmsyR3ZhdXUyUklnRnJJRW5mbGlsQnMtTGNmOEJzWU9Lei1va2NYMjl4UmhsVno1c3JXQTNvZ3RzT0JTYWV4cmZOcmx0dW9NR0k2V2l6bGpWV0Y2QlpCazg5V25XelNpUDlnTlVRWUpldHBTRG5IaGNOSFk?oc=5",
           "pillar": "brokerage"
         },
         {
-          "title": "The Economic Times: Shriram Food Industry IPO booked nearly 6x as",
-          "url": "https://news.google.com/rss/articles/CBMi3gFBVV95cUxOYzZfSkY0blJJN3FjZ3hSbWxzWFZJMkxZRHdmXzRRTE92MUs3ZFB5dkVRY0wxUGUzdm9iYWt5RHFWUUNmRUFpdS1kWmlTU185X3VBTHFEMnZoeXZPZ1VFaktCMFdKMFpCUE55VUVIWnhseHd0TXFoQnJMbUpLZmtCQzVuOC01Y2J4TjBmbDBna3JGR0dyTzZyTHp4dlNVUFQzaTJydUdsZFY3Q25YbEptX3c4T3h5YXdhbDZ5T00yaUxxcmRpSktZRHZvR2VseDdQN3Mtd041VXZvZ1psRnfSAeMBQVVfeXFMTndaME5BRlhXaFFQSzNkcW0za1ZlTDYtWHg1cmI1eW9PSE9MUk1wTnQ0X0JxRE50MEo5YlpyNFR0a01yQ1lIWThXWkc1MEk3NGtmTGl1VHNBVVRHZjgxOFB6aEJSMmhKN3hsRHJuRnU0QmsyR3ZhdXUyUklnRnJJRW5mbGlsQnMtTGNmOEJzWU9Lei1va2NYMjl4UmhsVno1c3JXQTNvZ3RzT0JTYWV4cmZOcmx0dW9NR0k2V2l6bGpWV0Y2QlpCazg5V25XelNpUDlnTlVRWUpldHBTRG5IaGNOSFk?oc=5",
+          "title": "Business Today: Oswal Cables Vs Transline Tech Vs Shriram Foo",
+          "url": "https://news.google.com/rss/articles/CBMi9gFBVV95cUxNMHdaYzE5US15d3dxQnY5NnR3WFYxaHFBaGJ3MU9oeVB3ZnpYTVZfUHdCZVpYME0zMXE4NTlkZm1PbGhkNEFEbklHTnJlT1ItY0Q3WE9hd0VQRko0S1hPM3FtQ29DUFNXamU2UHNqOXQ0enJwM1NELTVzdGNvZWF1TFU3dFhBSDZxRUcyOVRtYks3dnhFQnRhQUxjRFhvWnloeHNpYUUzQWlhQ3lnc21pWVhUWFNEcWNEdGl5ZjQ1RFpPQkF6RWo1cnlNQldBb0hTbWlPaVFmcGtPcEVNbFBqMnk4UGRYVUNyTDJiOTFSYWlFMG5NbEHSAfsBQVVfeXFMUFZGSnBCcDRhUzMzY0pock5xOTlyQzdRTjFLRTlEQWVCZGd5eUYxbFVXdWxjUEhYMGRQb1JQbFRIN0o1a1l0MXJGQjZhMU1TQmVucnBVaW5RdUhaSUhmeDR4YTF3VXVYS2dsNC1neFVGUmlZMnNMRTBLRDdLSl9GVWs1YTlHZlJrV2psV1BpUFVWQWRQWHBQdUF3SUx0eVVOeS1iLXBEazhYbDBDU2FWeVFPUTR0VEdNQlZKdTJ1Q2d2cWxOT2FWV29fNGRWX1pGZnRvWm1FV2lqWHB6d3JoakZVUTNyYThteDdzVEd3MExNT2dmRm9EY3lpN0U?oc=5",
           "pillar": "brokerage"
         },
         {
@@ -458,13 +452,13 @@
           "pillar": "youtube"
         }
       ],
-      "summary": "Mixed consensus (29% bullish / 14% cautious) across 4 brokerage note(s), 4 YouTube review(s).",
+      "summary": "Mixed consensus (43% bullish / 14% cautious) across 4 brokerage note(s), 4 YouTube review(s).",
       "consensus": {
-        "bullish_pct": 29,
-        "neutral_pct": 57,
+        "bullish_pct": 43,
+        "neutral_pct": 43,
         "bearish_pct": 14,
         "verdict": "Mixed",
-        "summary": "Mixed consensus (29% bullish / 14% cautious) across 4 brokerage note(s), 4 YouTube review(s).",
+        "summary": "Mixed consensus (43% bullish / 14% cautious) across 4 brokerage note(s), 4 YouTube review(s).",
         "total_mentions": 8
       },
       "brokerage_reviews": [
@@ -483,16 +477,16 @@
           "pillar": "brokerage"
         },
         {
-          "title": "Shriram Food Industry IPO Analysis: Apply or Avoid? - IPO Watch",
-          "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTFBTZGw0cnBlbWNOaGs5ZHBGNGlBVHViRnZDU2w3U3pnUEsxanU4cHFVcFZpdjcyTm5WTXJuSkl4SC16Y3htU281UXI4RjdRQ1NmWktHMzZBdWFRQkFieEI3YXpNaEI2MWJfZENLbnZR?oc=5",
-          "source": "IPO Watch",
-          "sentiment": "Neutral",
-          "pillar": "brokerage"
-        },
-        {
           "title": "Shriram Food Industry IPO booked nearly 6x as QIBs drive demand on Day 2. Should you apply? - The Economic Times",
           "url": "https://news.google.com/rss/articles/CBMi3gFBVV95cUxOYzZfSkY0blJJN3FjZ3hSbWxzWFZJMkxZRHdmXzRRTE92MUs3ZFB5dkVRY0wxUGUzdm9iYWt5RHFWUUNmRUFpdS1kWmlTU185X3VBTHFEMnZoeXZPZ1VFaktCMFdKMFpCUE55VUVIWnhseHd0TXFoQnJMbUpLZmtCQzVuOC01Y2J4TjBmbDBna3JGR0dyTzZyTHp4dlNVUFQzaTJydUdsZFY3Q25YbEptX3c4T3h5YXdhbDZ5T00yaUxxcmRpSktZRHZvR2VseDdQN3Mtd041VXZvZ1psRnfSAeMBQVVfeXFMTndaME5BRlhXaFFQSzNkcW0za1ZlTDYtWHg1cmI1eW9PSE9MUk1wTnQ0X0JxRE50MEo5YlpyNFR0a01yQ1lIWThXWkc1MEk3NGtmTGl1VHNBVVRHZjgxOFB6aEJSMmhKN3hsRHJuRnU0QmsyR3ZhdXUyUklnRnJJRW5mbGlsQnMtTGNmOEJzWU9Lei1va2NYMjl4UmhsVno1c3JXQTNvZ3RzT0JTYWV4cmZOcmx0dW9NR0k2V2l6bGpWV0Y2QlpCazg5V25XelNpUDlnTlVRWUpldHBTRG5IaGNOSFk?oc=5",
           "source": "The Economic Times",
+          "sentiment": "Bullish",
+          "pillar": "brokerage"
+        },
+        {
+          "title": "Oswal Cables Vs Transline Tech Vs Shriram Food: Should You Subscribe Now Or Wait For Listing? - Business Today",
+          "url": "https://news.google.com/rss/articles/CBMi9gFBVV95cUxNMHdaYzE5US15d3dxQnY5NnR3WFYxaHFBaGJ3MU9oeVB3ZnpYTVZfUHdCZVpYME0zMXE4NTlkZm1PbGhkNEFEbklHTnJlT1ItY0Q3WE9hd0VQRko0S1hPM3FtQ29DUFNXamU2UHNqOXQ0enJwM1NELTVzdGNvZWF1TFU3dFhBSDZxRUcyOVRtYks3dnhFQnRhQUxjRFhvWnloeHNpYUUzQWlhQ3lnc21pWVhUWFNEcWNEdGl5ZjQ1RFpPQkF6RWo1cnlNQldBb0hTbWlPaVFmcGtPcEVNbFBqMnk4UGRYVUNyTDJiOTFSYWlFMG5NbEHSAfsBQVVfeXFMUFZGSnBCcDRhUzMzY0pock5xOTlyQzdRTjFLRTlEQWVCZGd5eUYxbFVXdWxjUEhYMGRQb1JQbFRIN0o1a1l0MXJGQjZhMU1TQmVucnBVaW5RdUhaSUhmeDR4YTF3VXVYS2dsNC1neFVGUmlZMnNMRTBLRDdLSl9GVWs1YTlHZlJrV2psV1BpUFVWQWRQWHBQdUF3SUx0eVVOeS1iLXBEazhYbDBDU2FWeVFPUTR0VEdNQlZKdTJ1Q2d2cWxOT2FWV29fNGRWX1pGZnRvWm1FV2lqWHB6d3JoakZVUTNyYThteDdzVEd3MExNT2dmRm9EY3lpN0U?oc=5",
+          "source": "Business Today",
           "sentiment": "Bullish",
           "pillar": "brokerage"
         }
@@ -528,8 +522,8 @@
         }
       ],
       "reddit_chatter": [],
-      "fetched_at_ist": "02 Jan 2027, 04:30 AM IST",
-      "fetched_at_iso": "2027-01-02T04:30:20.740321+05:30"
+      "fetched_at_ist": "02 Jan 2027, 10:30 AM IST",
+      "fetched_at_iso": "2027-01-02T10:30:33.050837+05:30"
     },
     "conceptia technologies": {
       "bullish": [],
@@ -585,8 +579,8 @@
         }
       ],
       "reddit_chatter": [],
-      "fetched_at_ist": "02 Jan 2027, 04:30 AM IST",
-      "fetched_at_iso": "2027-01-02T04:30:20.740321+05:30"
+      "fetched_at_ist": "02 Jan 2027, 10:30 AM IST",
+      "fetched_at_iso": "2027-01-02T10:30:33.050837+05:30"
     }
   },
   "whatsapp_health": {
@@ -595,7 +589,7 @@
     "sent_count": 0,
     "failed_count": 0,
     "suppressed_duplicates": 0,
-    "last_checked_ist": "02 Jan 2027, 10:25 AM IST",
+    "last_checked_ist": "02 Jan 2027, 10:30 AM IST",
     "error": ""
   }
 }
