@@ -17,6 +17,16 @@
 
   let panel = $state<HTMLElement | null>(null);
   let confirmReset = $state(false);
+  let lastFocused: HTMLElement | null = null;
+
+  $effect(() => {
+    if (!open) return;
+    lastFocused = document.activeElement as HTMLElement | null;
+    panel?.focus();
+    return () => {
+      lastFocused?.focus?.();
+    };
+  });
 
   const tabs: { id: TrustTab; label: string }[] = [
     { id: 'disclaimer', label: 'Disclaimer' },
