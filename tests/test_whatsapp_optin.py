@@ -17,11 +17,12 @@ def test_worker_has_whatsapp_optin_and_meta_cloud_api_routes():
     assert "sendWhatsappText" in worker
 
 
-def test_web_alerts_modal_has_whatsapp_optin_without_secrets():
+def test_web_alerts_modal_uses_ntfy_and_whatsapp_placeholder():
     app = Path("web/src/App.svelte").read_text(encoding="utf-8")
-    assert "/subscribe-whatsapp" in app
+    assert "/subscribe-whatsapp" not in app
     assert "/unsubscribe-whatsapp" not in app
-    assert "STOP" in app
+    assert "Coming Soon" in app
+    assert "No phone number or account stored on this site." in app
     assert "WHATSAPP_CLOUD_TOKEN" not in app
     assert "WHATSAPP_PHONE_NUMBER_ID" not in app
     assert "TRIGGER_SECRET" not in app

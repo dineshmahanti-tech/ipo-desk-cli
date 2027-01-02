@@ -124,7 +124,7 @@
       <button
         type="button"
         onclick={onOpenAlerts}
-        aria-label="Mobile Push Alerts"
+        aria-label="IPO Alerts"
         class="w-9 h-9 rounded-xl bg-slate-100/80 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.07] hover:border-emerald-400/50 flex items-center justify-center pill-ease cursor-pointer"
         title="Alerts"
       >

@@ -27,6 +27,8 @@ This handover is the operational summary for the next AI session. Universal rule
 | Feature | Status | Evidence |
 |---|---|---|
 | `/` live IPO terminal | ✅ Done | `web/src/App.svelte`, `IpoCard.svelte`, `IpoDrawer.svelte`, `api.ts` |
+| Mobile push alerts (ntfy) | ✅ Done | `web/src/App.svelte` (inline IPO Alerts modal) |
+| WhatsApp direct opt-in | 🕒 Planned / Coming Soon | Inline placeholder in `web/src/App.svelte`; no phone input, storage, or submit path |
 | `/play` lazy runner | ✅ Done | `web/src/lib/components/PlayPage.svelte`, `web/src/game/**` |
 | `/learn` lazy learning hub | ✅ Done | `web/src/lib/components/LearnPage.svelte`, `ipoLearnData.ts` |
 | `/tools` lazy tools and diary | ✅ Done | `web/src/lib/components/ToolsPage.svelte` |
@@ -72,6 +74,7 @@ This handover is the operational summary for the next AI session. Universal rule
 - QR/copy-paste sync: payload export/import is wired in `/tools`; the payload uses compact versioned base64 encoding.
 - Live divergence badge: the public API snippet fetches `docs/data.json` directly; missing fields stay unavailable.
 - Rich TUI: `ipo-desk-cli watch`/`odds --pans` is optional and not yet implemented.
+- WhatsApp direct opt-in: 🕒 Planned / Coming Soon UI placeholder inside the IPO Alerts modal in `web/src/App.svelte` (inline, not a separate component). No phone input, storage, or client submit path.
 
 No route should render an empty placeholder. If unfinished UI is temporarily needed, show a deliberate `Coming Soon` state with a one-line description and working navigation.
 

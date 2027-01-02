@@ -1,9 +1,9 @@
 <script lang="ts">
   /** Root dashboard shell for live IPO state, lazy routes, and user-controlled preferences. */
   import { onMount } from 'svelte';
-  import { Activity, BookOpen, Calculator, Calendar, Copy, ExternalLink, Flame, Gamepad2, Info, X } from 'lucide-svelte';
+  import { Activity, BookOpen, Calculator, Calendar, ExternalLink, Flame, Gamepad2, Info, X } from 'lucide-svelte';
   import { formatAgeIst, formatAgeMs, isEveningAllotmentIst, loadDeskBundle, validateSchemaVersion } from './lib/api';
-  import { NTFY_TOPIC, NTFY_URL, getRefreshWorkerUrl } from './lib/config';
+  import { NTFY_TOPIC, NTFY_URL } from './lib/config';
   import { finiteMetric, formatCurrencyMetric } from './lib/ipoMetrics';
   import { readStringArray, safeGetStorage, safeSetStorage, sanitizeAllStorage } from './utils/storageGuard';
   import { debugLog, safeErrorSummary } from './utils/debugLog';
@@ -51,15 +51,21 @@
   let refreshWarn = $state('');
   let nowMs = $state(Date.now());
   let activeTip = $state<string | null>(null);
-  let copiedTopic = $state(false);
-  let waCode = $state('+91');
-  let waPhone = $state('');
-  let waBusy = $state(false);
-  let waStatus = $state<{ ok: boolean; text: string } | null>(null);
 
   let selectedIpo = $state<IpoEntry | null>(null);
   let quickCheckIpo = $state<IpoEntry | null>(null);
   let alertsOpen = $state(false);
+  let alertsPanel = $state<HTMLElement | null>(null);
+  let alertsTrigger: HTMLElement | null = null;
+
+  $effect(() => {
+    if (!alertsOpen) return;
+    alertsTrigger = document.activeElement as HTMLElement | null;
+    alertsPanel?.focus();
+    return () => {
+      alertsTrigger?.focus?.();
+    };
+  });
   let trustOpen = $state(false);
   let trustTab = $state<TrustTab>('disclaimer');
   let showPlay = $state(typeof window !== 'undefined' && window.location.pathname === '/play');
@@ -277,63 +283,6 @@
   function gainBarWidth(actualGain: string | undefined): number {
     const n = parseFloat(String(actualGain || '0').replace(/[^0-9.-]/g, '')) || 0;
     return Math.min(100, Math.max(6, Math.abs(n)));
-  }
-
-  function copyNtfyTopic() {
-    navigator.clipboard?.writeText(NTFY_TOPIC).then(() => {
-      copiedTopic = true;
-      setTimeout(() => (copiedTopic = false), 1800);
-    });
-  }
-
-  async function submitWhatsapp() {
-    const digits = waPhone.replace(/\D/g, '');
-    if (digits.length < 7 || digits.length > 14) {
-      debugLog.debug('form.validation_failed', { form: 'whatsapp_alerts', reason: 'phone_length' });
-      waStatus = { ok: false, text: 'Please enter a valid mobile number.' };
-      return;
-    }
-    const phone = `${waCode}${digits}`;
-    waBusy = true;
-    waStatus = null;
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 10000);
-    try {
-      const resp = await fetch(`${getRefreshWorkerUrl()}/subscribe-whatsapp`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone }),
-        signal: controller.signal
-      });
-      const res = (await resp.json().catch(() => ({}))) as {
-        ok?: boolean;
-        status?: string;
-        confirmation_sent?: boolean;
-        error?: string;
-      };
-      if (resp.ok && res.ok) {
-        debugLog.info('form.whatsapp_subscription_updated', { status: res.status || 'accepted' });
-        waStatus = {
-          ok: true,
-          text: res.confirmation_sent
-            ? 'Subscribed! Check your WhatsApp for a welcome message.'
-            : res.status === 'already_subscribed'
-              ? 'You are already subscribed to WhatsApp alerts.'
-              : 'Subscribed! You will receive Day-3 & allotment WhatsApp alerts.'
-        };
-      } else {
-        debugLog.warn('form.whatsapp_subscription_rejected', { status: resp.status });
-        waStatus = { ok: false, text: res.error || 'Could not update subscription right now.' };
-      }
-    } catch (error) {
-      debugLog.warn('form.whatsapp_subscription_failed', {
-        reason: error instanceof Error && error.name === 'AbortError' ? 'timeout' : 'network'
-      });
-      waStatus = { ok: false, text: 'Network error — please try again shortly.' };
-    } finally {
-      clearTimeout(timeout);
-      waBusy = false;
-    }
   }
 
   async function refresh() {
@@ -913,71 +862,78 @@
 {#if alertsOpen}
   <!-- svelte-ignore a11y_click_events_have_key_events -->
   <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div onclick={() => (alertsOpen = false)} class="fixed inset-0 z-50 bg-slate-950/80 flex items-center justify-center p-4">
-    <div onclick={(e) => e.stopPropagation()} class="sheet-rise glass-panel rounded-3xl max-w-md w-full p-5 space-y-3 text-xs relative">
-      <button type="button" onclick={() => (alertsOpen = false)} aria-label="Close alerts dialog" class="absolute top-4 right-4 cursor-pointer"><X class="w-4 h-4" /></button>
-      <h3 class="text-base font-extrabold">Mobile Push Alerts</h3>
-      <p class="text-slate-700 dark:text-slate-300">Get instant pings for <strong>Day-3 spikes, closing reminders, allotment &amp; listing-day alerts</strong>.</p>
-      <div class="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 space-y-2.5">
-        <div class="font-bold text-emerald-700 dark:text-emerald-300">WhatsApp Alerts (Opt-In)</div>
-        <div class="flex gap-1.5">
-          <select
-            bind:value={waCode}
-            aria-label="Country code"
-            class="px-2 py-2 rounded-xl bg-white dark:bg-black/30 border border-slate-300 dark:border-white/15 font-mono text-xs cursor-pointer"
-          >
-            <option value="+91">+91</option>
-            <option value="+1">+1</option>
-            <option value="+44">+44</option>
-            <option value="+971">+971</option>
-            <option value="+65">+65</option>
-          </select>
-          <input
-            type="tel"
-            bind:value={waPhone}
-            aria-label="WhatsApp mobile number"
-            placeholder="9876543210"
-            class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-white dark:bg-black/30 border border-slate-300 dark:border-white/15 font-mono text-xs outline-none focus:border-emerald-400"
-          />
+  <div
+    class="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/70 p-0 sm:items-center sm:p-4"
+    onclick={() => (alertsOpen = false)}
+  >
+    <div
+      bind:this={alertsPanel}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="alerts-title"
+      tabindex="-1"
+      onclick={(e) => e.stopPropagation()}
+      class="sheet-rise flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-3xl border border-slate-200 bg-white text-slate-900 shadow-2xl sm:rounded-3xl dark:border-white/10 dark:bg-black dark:text-slate-100"
+    >
+      <div class="flex items-start justify-between gap-3 border-b border-slate-200 px-4 py-3 dark:border-white/10 sm:px-5">
+        <div class="min-w-0">
+          <h2 id="alerts-title" class="text-lg font-extrabold tracking-tight">IPO Alerts</h2>
+          <p class="mt-0.5 text-[11px] leading-relaxed text-slate-600 dark:text-slate-400">
+            Day-3 spikes, closing reminders, allotment &amp; listing pings.
+          </p>
         </div>
-        <div class="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            disabled={waBusy}
-            onclick={submitWhatsapp}
-            class="px-3.5 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold cursor-pointer disabled:opacity-50"
-          >
-            {waBusy ? 'Saving...' : 'Subscribe'}
-          </button>
-          <span class="text-[10px] text-slate-400">Reply <strong>STOP</strong> on WhatsApp anytime to unsubscribe.</span>
-        </div>
-        {#if waStatus}
-          <p class="text-[11px] {waStatus.ok ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}">{waStatus.text}</p>
-        {/if}
+        <button
+          type="button"
+          onclick={() => (alertsOpen = false)}
+          aria-label="Close alerts dialog"
+          class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition hover:border-emerald-400/60 hover:text-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 dark:border-white/10 dark:text-slate-300 dark:hover:text-emerald-300"
+        >
+          <X class="h-4 w-4" />
+        </button>
       </div>
 
-      <div class="p-3.5 rounded-2xl bg-slate-100 dark:bg-white/[0.04] border border-slate-200 dark:border-white/10 space-y-2.5">
-        <div class="font-bold text-slate-900 dark:text-slate-200">2-Step Free Push (ntfy App)</div>
-        <p>1. Install the free <strong>ntfy</strong> app on Android or iOS.</p>
-        <p>2. Subscribe to topic <code class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-black/30 font-mono text-emerald-700 dark:text-emerald-300">{NTFY_TOPIC}</code>:</p>
-        <div class="flex flex-wrap gap-2 pt-1">
-          <button
-            type="button"
-            onclick={copyNtfyTopic}
-            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/20 border border-slate-300 dark:border-white/15 font-bold cursor-pointer"
-          >
-            <Copy class="w-3.5 h-3.5" /> {copiedTopic ? 'Copied!' : 'Copy Topic'}
-          </button>
+      <div class="flex gap-1.5 overflow-x-auto px-3.5 py-2.5 sm:px-4" role="group" aria-label="Alert types">
+        {#each ['Day-3 Spikes', 'Closing', 'Allotment', 'Listing'] as chip (chip)}
+          <span class="shrink-0 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-bold text-slate-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300">{chip}</span>
+        {/each}
+      </div>
+
+      <div class="space-y-3 overflow-y-auto px-3.5 pb-3.5 sm:px-4">
+        <section class="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="font-black text-emerald-900 dark:text-emerald-200">Free Push · ntfy</div>
+            <span class="shrink-0 rounded-full bg-emerald-500 px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-slate-950">Ready</span>
+          </div>
+          <p class="mt-1 text-[11px] leading-relaxed text-slate-700 dark:text-slate-300">
+            Instant push notifications via the free ntfy app on Android &amp; iOS.
+          </p>
+          <p class="mt-2 truncate rounded-lg bg-white/70 px-2.5 py-1.5 font-mono text-[11px] text-slate-700 dark:bg-black/20 dark:text-slate-200" title={NTFY_TOPIC}>
+            {NTFY_TOPIC}
+          </p>
           <a
             href={NTFY_URL}
             target="_blank"
             rel="noopener noreferrer"
-            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold"
+            class="mt-2.5 flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-500 px-3 text-[11px] font-black text-slate-950 transition hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60"
           >
-            Open in ntfy <ExternalLink class="w-3.5 h-3.5" />
+            Open in ntfy <ExternalLink class="h-3.5 w-3.5" />
           </a>
-        </div>
+        </section>
+
+        <section class="rounded-2xl border border-slate-200 bg-slate-50/60 p-3.5 dark:border-white/10 dark:bg-white/[0.03]">
+          <div class="flex items-center justify-between gap-2">
+            <div class="font-black text-slate-800 dark:text-slate-200">WhatsApp Alerts</div>
+            <span class="shrink-0 rounded-full border border-slate-300 px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-slate-500 dark:border-white/15 dark:text-slate-400">Coming Soon</span>
+          </div>
+          <p class="mt-1 text-[11px] leading-relaxed text-slate-600 dark:text-slate-400">
+            Direct WhatsApp opt-in pings are planned for a future update. Use ntfy above for instant free alerts today.
+          </p>
+        </section>
       </div>
+
+      <p class="border-t border-slate-200 px-3.5 py-2 text-[10px] text-slate-500 dark:border-white/10 dark:text-slate-500 sm:px-4">
+        No phone number or account stored on this site.
+      </p>
     </div>
   </div>
 {/if}
