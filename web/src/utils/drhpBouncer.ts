@@ -1,3 +1,4 @@
+/** Evidence-based issue-mix, demand, and anchor-lock-in summaries for IPO review surfaces. */
 import type { IpoEntry } from '../lib/types';
 import { finiteMetric } from '../lib/ipoMetrics';
 import ipoHeuristics from '../lib/ipoPolicy';
@@ -10,6 +11,7 @@ export interface XraySummary {
   buyerTone: 'green' | 'amber' | 'red';
 }
 
+/** Summarize available issue-mix and demand evidence without inferring missing values. */
 export function buildXray(ipo: IpoEntry): XraySummary {
   const fresh = finiteMetric(ipo.fresh_pct);
   const ofs = finiteMetric(ipo.ofs_pct);
@@ -42,6 +44,7 @@ export function buildXray(ipo: IpoEntry): XraySummary {
   return { good, catchLine, buyerBadge, buyerTone };
 }
 
+/** Flag configured hype patterns only when both supporting metrics are available. */
 export function detectFomoHype(ipo: IpoEntry): { hyped: boolean; reason: string } {
   const gmp = finiteMetric(ipo.gmp_pct);
   const qib = finiteMetric(ipo.sub_qib);
@@ -67,9 +70,11 @@ export interface LockinBadge {
   urgent: boolean;
 }
 
+/** Derive anchor lock-in timing from an explicit listing date and the configured policy. */
 export function getAnchorLockinBadge(listingDateStr: string | undefined, now: Date = new Date()): LockinBadge | null {
   const listingDate = parseExplicitIpoDate(listingDateStr);
   if (!listingDate) return null;
+  // Why: Shift both instants to IST before comparing calendar dates at the UTC day boundary.
   const daysSince = Math.floor((now.getTime() + 19800000) / 86400000) -
     Math.floor((listingDate.getTime() + 19800000) / 86400000);
   if (daysSince < 0) return null;

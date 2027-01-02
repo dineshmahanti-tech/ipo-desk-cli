@@ -1,3 +1,4 @@
+/** Load live IPO feeds with bounded retries, explicit freshness, and last-known-good fallback. */
 import type { AnalyticsPayload, DashboardPayload, DeskBundle, FeedFreshness, HealthPayload, HistorySnapshot, MetaPayload, TrackRecordEntry } from './types';
 import {
   PAGES_FALLBACK_BASE,
@@ -6,6 +7,7 @@ import {
   getCustomDataBaseUrl
 } from './config';
 import { loadLastGoodSnapshot, saveLastGoodSnapshot } from '../utils/storageGuard';
+import { createTraceId, debugLog } from '../utils/debugLog';
 
 export { SUPPORTED_SCHEMA_MAJOR };
 
@@ -34,6 +36,7 @@ function getDataCandidates(file: string, stamp: number): string[] {
   return urls;
 }
 
+/** Determine whether the current IST wall clock is in the evening allotment window. */
 export function isEveningAllotmentIst(now: Date = new Date()): boolean {
   try {
     const parts = new Intl.DateTimeFormat('en-GB', {
@@ -48,6 +51,7 @@ export function isEveningAllotmentIst(now: Date = new Date()): boolean {
   }
 }
 
+/** Validate the dashboard payload's required shape and supported schema major. */
 export function validateSchemaVersion(data: DashboardPayload | null): string | null {
   if (!data || !Array.isArray(data.ipos)) {
     return 'Invalid data.json structure — unable to parse IPO list.';
@@ -62,6 +66,7 @@ export function validateSchemaVersion(data: DashboardPayload | null): string | n
 const FETCH_TIMEOUT_MS = 8000;
 const MAX_RETRIES = 2;
 const MAX_RETRY_DELAY_MS = 4000;
+// Why: A stale snapshot is useful for offline reading but must not be presented as current feed data.
 const SNAPSHOT_FRESH_TTL_MS = 45 * 60 * 1000;
 let inFlightBundle: Promise<DeskBundle> | null = null;
 
@@ -77,7 +82,7 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function fetchUrlWithRetry(url: string): Promise<Response | null> {
+async function fetchUrlWithRetry(url: string, traceId: string): Promise<Response | null> {
   for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
     const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
     const timer = ctrl ? setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS) : null;
@@ -88,6 +93,7 @@ async function fetchUrlWithRetry(url: string): Promise<Response | null> {
       if (resp.status === 404 || resp.status === 403) return null;
       if (resp.status !== 429 && resp.status < 500) return null;
       if (attempt < MAX_RETRIES) {
+        debugLog.debug('feed.retry_scheduled', { attempt: attempt + 1, status: resp.status }, { traceId });
         const retryAfter = resp.headers.get('Retry-After');
         const retryAfterSeconds = retryAfter ? Number(retryAfter) : NaN;
         const retryAfterDate = retryAfter ? Date.parse(retryAfter) : NaN;
@@ -96,13 +102,18 @@ async function fetchUrlWithRetry(url: string): Promise<Response | null> {
           : Number.isFinite(retryAfterDate)
             ? retryAfterDate - Date.now()
             : NaN;
+        // Why: Prefer the origin's bounded Retry-After window, then use jittered backoff to avoid synchronized retries.
         retryDelay = Number.isFinite(serverDelay)
           ? Math.min(MAX_RETRY_DELAY_MS, Math.max(0, serverDelay))
           : Math.min(MAX_RETRY_DELAY_MS, 500 * (2 ** attempt)) + Math.floor(Math.random() * 250);
       }
-    } catch {
+    } catch (error) {
+      const timedOut = error instanceof Error && error.name === 'AbortError';
+      debugLog.debug(timedOut ? 'feed.request_timeout' : 'feed.request_failed', { attempt: attempt + 1 }, { traceId });
       // Transient timeout / network blip — retry with short exponential backoff.
       if (attempt < MAX_RETRIES) {
+        // Why: A short jitter keeps transient network recovery from creating a thundering herd.
+        debugLog.debug('feed.retry_scheduled', { attempt: attempt + 1, reason: timedOut ? 'timeout' : 'network' }, { traceId });
         retryDelay = Math.min(MAX_RETRY_DELAY_MS, 500 * (2 ** attempt)) + Math.floor(Math.random() * 250);
       }
     } finally {
@@ -115,30 +126,50 @@ async function fetchUrlWithRetry(url: string): Promise<Response | null> {
 
 async function fetchJsonWithMeta<T>(
   file: string,
-  isValid?: (val: unknown) => boolean
+  isValid: ((val: unknown) => boolean) | undefined,
+  traceId: string
 ): Promise<{ data: T | null; swCache: string; fetchedAt: number | null; source: string | null }> {
   const stamp = Date.now();
   const candidates = getDataCandidates(file, stamp);
-  for (const url of candidates) {
+  for (const [candidateIndex, url] of candidates.entries()) {
     try {
-      const resp = await fetchUrlWithRetry(url);
-      if (!resp) continue;
+      const resp = await fetchUrlWithRetry(url, traceId);
+      if (!resp) {
+        debugLog.debug('feed.candidate_unavailable', { file, candidateIndex }, { traceId });
+        continue;
+      }
       // Skip Cloudflare/SPA HTML fallbacks (text/html served with 200 OK for missing local files).
       const ctype = (resp.headers.get('content-type') || '').toLowerCase();
-      if (ctype.includes('text/html')) continue;
+      if (ctype.includes('text/html')) {
+        debugLog.debug('feed.candidate_html_rejected', { file, candidateIndex }, { traceId });
+        continue;
+      }
       const text = await resp.text();
-      if (text.trimStart().startsWith('<')) continue;
+      if (text.trimStart().startsWith('<')) {
+        debugLog.debug('feed.candidate_html_rejected', { file, candidateIndex }, { traceId });
+        continue;
+      }
       const parsed = JSON.parse(text) as T;
-      if (isValid && !isValid(parsed)) continue;
+      if (isValid && !isValid(parsed)) {
+        debugLog.debug('feed.candidate_schema_rejected', { file, candidateIndex }, { traceId });
+        continue;
+      }
       // Read either header so both legacy `docs/sw.js` and `web/public/sw.js` signal stale offline fallbacks.
       const swCache = resp.headers.get('X-WeLoveIPO-Cache') || resp.headers.get('X-SW-Cache') || '';
       const cacheTimestamp = Number(resp.headers.get('X-WeLoveIPO-Cached-At'));
       const fetchedAt = Number.isFinite(cacheTimestamp) && cacheTimestamp > 0 ? cacheTimestamp : Date.now();
+      debugLog.debug('feed.candidate_loaded', {
+        file,
+        candidateIndex,
+        ageMs: Math.max(0, Date.now() - fetchedAt)
+      }, { traceId });
       return { data: parsed, swCache, fetchedAt, source: new URL(url).origin };
     } catch {
+      debugLog.debug('feed.candidate_parse_failed', { file, candidateIndex }, { traceId });
       // try next candidate
     }
   }
+  debugLog.debug('feed.live_candidates_exhausted', { file, candidateCount: candidates.length }, { traceId });
   return { data: null, swCache: 'offline', fetchedAt: null, source: null };
 }
 
@@ -150,13 +181,15 @@ interface CachedFeed<T> {
 
 async function loadJsonWithSnapshot<T>(
   file: string,
-  isValid: (value: unknown) => value is T
+  isValid: (value: unknown) => value is T,
+  traceId: string
 ): Promise<CachedFeed<T>> {
-  const live = await fetchJsonWithMeta<T>(file, isValid);
+  const live = await fetchJsonWithMeta<T>(file, isValid, traceId);
   if (live.data !== null && live.fetchedAt !== null && live.source) {
     const payload = live.data as T & { schema_version?: unknown; status?: unknown; fetch_status?: unknown };
     const pipelineStale = payload.status === 'stale' || payload.fetch_status === 'failed';
     const cacheExpired = Date.now() - live.fetchedAt > SNAPSHOT_FRESH_TTL_MS;
+    if (cacheExpired) debugLog.debug('cache.feed_ttl_expired', { file, ageMs: Date.now() - live.fetchedAt }, { traceId });
     const isServiceWorkerCache = live.swCache === 'stale';
     const status = isServiceWorkerCache
       ? (cacheExpired ? 'offline' : 'cached')
@@ -169,6 +202,11 @@ async function loadJsonWithSnapshot<T>(
         schemaVersion: typeof payload.schema_version === 'string' ? payload.schema_version : null
       });
     }
+    debugLog.debug('feed.fallback_tier', {
+      file,
+      tier: status === 'live' ? 'live' : status === 'cached' ? 'cache' : 'snapshot',
+      ageMs: Math.max(0, Date.now() - live.fetchedAt)
+    }, { traceId });
     return {
       data: live.data,
       swCache: status === 'live' ? live.swCache : status,
@@ -178,12 +216,18 @@ async function loadJsonWithSnapshot<T>(
 
   const snapshot = loadLastGoodSnapshot(file, isValid);
   if (!snapshot) {
+    debugLog.debug('feed.fallback_tier', { file, tier: 'empty', ageMs: null }, { traceId });
     return {
       data: null,
       swCache: 'offline',
       freshness: { status: 'offline', fetchedAt: null, source: null }
     };
   }
+  debugLog.debug('feed.fallback_tier', {
+    file,
+    tier: 'snapshot',
+    ageMs: Math.max(0, Date.now() - snapshot.fetchedAt)
+  }, { traceId });
   return {
     data: snapshot.data,
     swCache: 'offline',
@@ -191,20 +235,27 @@ async function loadJsonWithSnapshot<T>(
   };
 }
 
+/** Load one coalesced dashboard bundle and preserve per-feed freshness metadata. */
 export async function loadDeskBundle(): Promise<DeskBundle> {
   // Coalesce overlapping refreshes (visibilitychange + timer + online) into one shared fetch.
-  if (inFlightBundle) return inFlightBundle;
+  if (inFlightBundle) {
+    debugLog.debug('feed.bundle_coalesced');
+    return inFlightBundle;
+  }
+  const traceId = createTraceId();
+  debugLog.time('feed.bundle', { traceId });
   inFlightBundle = (async () => {
     const settled = await Promise.allSettled([
       loadJsonWithSnapshot<DashboardPayload>(
         'data.json',
-        isValidDashboard
+        isValidDashboard,
+        traceId
       ),
-      loadJsonWithSnapshot<MetaPayload>('meta.json', (v): v is MetaPayload => Boolean(v && typeof v === 'object' && !Array.isArray(v))),
-      loadJsonWithSnapshot<HistorySnapshot[]>('history.json', (v): v is HistorySnapshot[] => Array.isArray(v)),
-      loadJsonWithSnapshot<AnalyticsPayload>('analytics.json', (v): v is AnalyticsPayload => Boolean(v && typeof v === 'object' && !Array.isArray(v))),
-      loadJsonWithSnapshot<HealthPayload>('health.json', (v): v is HealthPayload => Boolean(v && typeof v === 'object' && !Array.isArray(v))),
-      loadJsonWithSnapshot<TrackRecordEntry[]>('track_record.json', (v): v is TrackRecordEntry[] => Array.isArray(v))
+      loadJsonWithSnapshot<MetaPayload>('meta.json', (v): v is MetaPayload => Boolean(v && typeof v === 'object' && !Array.isArray(v)), traceId),
+      loadJsonWithSnapshot<HistorySnapshot[]>('history.json', (v): v is HistorySnapshot[] => Array.isArray(v), traceId),
+      loadJsonWithSnapshot<AnalyticsPayload>('analytics.json', (v): v is AnalyticsPayload => Boolean(v && typeof v === 'object' && !Array.isArray(v)), traceId),
+      loadJsonWithSnapshot<HealthPayload>('health.json', (v): v is HealthPayload => Boolean(v && typeof v === 'object' && !Array.isArray(v)), traceId),
+      loadJsonWithSnapshot<TrackRecordEntry[]>('track_record.json', (v): v is TrackRecordEntry[] => Array.isArray(v), traceId)
     ]);
 
     const emptyFeed: CachedFeed<never> = {
@@ -223,6 +274,7 @@ export async function loadDeskBundle(): Promise<DeskBundle> {
     const swCache = dataRes.swCache;
     const schemaWarn = validateSchemaVersion(data);
     if (!data || !Array.isArray(data.ipos)) {
+      debugLog.warn('feed.dashboard_unavailable', { traceId, schemaWarning: schemaWarn || 'unavailable' });
       throw new Error(schemaWarn || 'Data refreshing — unable to reach live feed right now.');
     }
     return {
@@ -246,16 +298,19 @@ export async function loadDeskBundle(): Promise<DeskBundle> {
     };
   })().finally(() => {
     inFlightBundle = null;
+    debugLog.timeEnd('feed.bundle', { feedCount: 6 }, { traceId });
   });
   return inFlightBundle;
 }
 
+/** Parse a finite numeric metric from number or formatted string input. */
 export function parseNum(v: unknown): number {
   if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
   const m = String(v ?? '').replace(/,/g, '').match(/-?\d+(?:\.\d+)?/);
   return m ? parseFloat(m[0]) : 0;
 }
 
+/** Format an explicit IST update timestamp as a relative freshness label. */
 export function formatAgeIst(
   lastUpdatedStr: string | undefined,
   nowMs: number = Date.now()
@@ -270,13 +325,16 @@ export function formatAgeIst(
   return { label, level: 'fresh' };
 }
 
+/** Format an epoch timestamp as a relative age or an unavailable label. */
 export function formatAgeMs(timestampMs: number | null, nowMs: number = Date.now()): string {
   if (timestampMs === null || !Number.isFinite(timestampMs) || timestampMs <= 0) return 'age unavailable';
   const mins = Math.max(0, Math.floor((nowMs - timestampMs) / 60000));
   return mins < 60 ? `${mins}m ago` : `${Math.floor(mins / 60)}h ${mins % 60}m ago`;
 }
 
+/** Render and download a square IPO decision card from the supplied snapshot values. */
 export function downloadPngCard(name: string, board: string, verdict: string, score: string, accent: string, stats: Array<[string, string]>, updatedIst: string): void {
+  // Why: Fixed square coordinates keep exported cards consistent across screen sizes.
   const c = document.createElement('canvas');
   c.width = 1080;
   c.height = 1080;

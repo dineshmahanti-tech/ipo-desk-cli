@@ -1,18 +1,22 @@
+/** Generate user-triggered calendar reminders from explicit IPO lifecycle dates. */
 import type { IpoEntry } from '../lib/types';
 import { APP_ORIGIN } from '../lib/config';
 import { parseExplicitIpoDate } from '../lib/ipoDates';
+import { debugLog } from './debugLog';
 
 function toIcsUtc(dateStr: string | null | undefined, hourIst: number, minIst: number): string | null {
   const d = parseExplicitIpoDate(dateStr);
   if (!d) return null;
-  // Convert IST (UTC+05:30) wall time into UTC timestamp for RFC-5545 DTSTART/DTEND
+  // Why: RFC-5545 UTC values must preserve the intended IST wall-clock reminder time.
   const utc = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), hourIst - 5, minIst - 30, 0);
   const pad = (n: number) => String(n).padStart(2, '0');
   const u = new Date(utc);
   return `${u.getUTCFullYear()}${pad(u.getUTCMonth() + 1)}${pad(u.getUTCDate())}T${pad(u.getUTCHours())}${pad(u.getUTCMinutes())}00Z`;
 }
 
+/** Generate an iCalendar file in UTC from the supplied dates expressed as IST wall times. */
 export function downloadSmartIcs(ipo: IpoEntry): void {
+  const traceId = debugLog.time('export.ics');
   const events: string[] = [];
   const pushEvent = (uidSuffix: string, start: string | null, summary: string, desc: string) => {
     if (!start) return;
@@ -47,7 +51,11 @@ export function downloadSmartIcs(ipo: IpoEntry): void {
     'Watch equilibrium opening price discovery before 10:00 AM IST'
   );
 
-  if (events.length === 0) return;
+  if (events.length === 0) {
+    debugLog.timeEnd('export.ics', { eventCount: 0 }, { traceId });
+    debugLog.debug('export.ics_skipped', { reason: 'no_valid_dates' }, { traceId });
+    return;
+  }
 
   const ics = [
     'BEGIN:VCALENDAR',
@@ -63,4 +71,6 @@ export function downloadSmartIcs(ipo: IpoEntry): void {
   a.download = `weloveipo-${String(ipo.name).toLowerCase().replace(/[^a-z0-9]+/g, '-')}.ics`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  debugLog.timeEnd('export.ics', { eventCount: events.length }, { traceId });
+  debugLog.info('export.ics_created', { eventCount: events.length }, { traceId });
 }

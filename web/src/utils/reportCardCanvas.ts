@@ -1,13 +1,22 @@
+/** Render and share a report card using only the provided IPO snapshot. */
 import type { IpoEntry } from '../lib/types';
 import { APP_ORIGIN } from '../lib/config';
 import { formatCurrencyMetric, formatMetric } from '../lib/ipoMetrics';
+import { debugLog } from './debugLog';
 
+/** Render a report-card PNG blob; return null when the browser cannot create a canvas or image. */
 export async function generateReportCardBlob(ipo: IpoEntry): Promise<Blob | null> {
+  const traceId = debugLog.time('export.report_card_render');
+  // Why: Fixed square coordinates keep downloaded cards independent of the user's viewport size.
   const c = document.createElement('canvas');
   c.width = 1080;
   c.height = 1080;
   const ctx = c.getContext('2d');
-  if (!ctx) return null;
+  if (!ctx) {
+    debugLog.timeEnd('export.report_card_render', { outcome: 'canvas_unavailable' }, { traceId });
+    debugLog.warn('export.report_card_canvas_unavailable', {}, { traceId });
+    return null;
+  }
 
   // Pure OLED black backdrop
   ctx.fillStyle = '#000000';
@@ -95,12 +104,20 @@ export async function generateReportCardBlob(ipo: IpoEntry): Promise<Blob | null
   ctx.font = '700 20px system-ui, sans-serif';
   ctx.fillText(`${new URL(APP_ORIGIN).host}  ·  Educational only — not SEBI advice.`, 96, 982);
 
-  return new Promise((resolve) => c.toBlob((blob) => resolve(blob), 'image/png'));
+  const blob = await new Promise<Blob | null>((resolve) => c.toBlob((result) => resolve(result), 'image/png'));
+  debugLog.timeEnd('export.report_card_render', { outcome: blob ? 'created' : 'blob_unavailable' }, { traceId });
+  if (!blob) debugLog.warn('export.report_card_blob_unavailable', {}, { traceId });
+  return blob;
 }
 
+/** Share the rendered report card when supported, otherwise download it locally. */
 export async function shareOrDownloadReportCard(ipo: IpoEntry): Promise<'shared' | 'downloaded'> {
+  const traceId = debugLog.time('export.report_card');
   const blob = await generateReportCardBlob(ipo);
-  if (!blob) return 'downloaded';
+  if (!blob) {
+    debugLog.timeEnd('export.report_card', { outcome: 'render_failed' }, { traceId });
+    return 'downloaded';
+  }
   const slug = String(ipo.name || 'ipo').toLowerCase().replace(/[^a-z0-9]+/g, '-');
   const fileName = `weloveipo-${slug}.png`;
 
@@ -113,6 +130,8 @@ export async function shareOrDownloadReportCard(ipo: IpoEntry): Promise<'shared'
           title: `${ipo.name} — WeLoveIPO Report Card`,
           text: `${ipo.name} (${ipo.verdict}) · Check live stats: ${APP_ORIGIN}`
         });
+        debugLog.timeEnd('export.report_card', { outcome: 'shared' }, { traceId });
+        debugLog.info('export.report_card_completed', { outcome: 'shared' }, { traceId });
         return 'shared';
       }
     } catch {
@@ -127,5 +146,7 @@ export async function shareOrDownloadReportCard(ipo: IpoEntry): Promise<'shared'
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1500);
   navigator.clipboard?.writeText(`${ipo.name} (${ipo.verdict}) — ${APP_ORIGIN}`).catch(() => {});
+  debugLog.timeEnd('export.report_card', { outcome: 'downloaded' }, { traceId });
+  debugLog.info('export.report_card_completed', { outcome: 'downloaded' }, { traceId });
   return 'downloaded';
 }

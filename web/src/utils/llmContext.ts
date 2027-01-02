@@ -1,10 +1,11 @@
-/* Formats verified live IPO metrics into a clean plain-text prompt for external LLMs (Gemini/ChatGPT). */
+/** Build a plain-text educational context from the supplied IPO snapshot and evidence analysis. */
 import type { IpoEntry } from '../lib/types';
 import { APP_ORIGIN } from '../lib/config';
 import { formatCurrencyMetric, formatMetric } from '../lib/ipoMetrics';
 import { buildXray } from './drhpBouncer';
 import { analyzeIpoBrain, type BrainAnalysisOptions } from '../intelligence/ipoBrain';
 
+/** Format current IPO evidence for a user-initiated external analysis copy action. */
 export function buildLlmContext(ipo: IpoEntry, context: BrainAnalysisOptions = {}): string {
   const xray = buildXray(ipo);
   const brain = analyzeIpoBrain(ipo, { ...context, reasoningEffort: 'deep' });
@@ -42,6 +43,7 @@ export function buildLlmContext(ipo: IpoEntry, context: BrainAnalysisOptions = {
   return lines.join('\n');
 }
 
+/** Copy the generated context using the Clipboard API with a restricted-context fallback. */
 export async function copyLlmContext(ipo: IpoEntry, context: BrainAnalysisOptions = {}): Promise<boolean> {
   const text = buildLlmContext(ipo, context);
   try {

@@ -1,10 +1,11 @@
-/* Local behavioral guardrails to encourage deliberate, evidence-aware decisions. */
+/** Apply local evidence, freshness, and diary-pattern checks as educational decision nudges. */
 import type { IpoEntry } from '../lib/types';
 import { formatAgeIst } from '../lib/api';
 import { finiteMetric } from '../lib/ipoMetrics';
 import ipoHeuristics from '../lib/ipoPolicy';
 import { parseExplicitIpoDate } from '../lib/ipoDates';
 import { loadDiary, type DiaryEntry } from '../utils/ipoDiaryStore';
+import { debugLog } from '../utils/debugLog';
 
 export const EDUCATIONAL_FRAMEWORK_DISCLAIMER = 'Educational framework only — not SEBI investment advice.';
 
@@ -38,19 +39,24 @@ function median(values: number[]): number {
   return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
 }
 
+/** Detect a recent diary outcome that is unusually large relative to earlier logged outcomes. */
 export function detectDiaryRecencyBias(entries: DiaryEntry[]): string | null {
-  const outcomes = entries
+  const parsedOutcomes = entries
     .filter((entry) => entry.status === 'Exited' && entry.amountBlocked > 0 && Number.isFinite(entry.realizedPnl))
     .map((entry) => ({
       at: Date.parse(entry.loggedAt),
       returnPct: (entry.realizedPnl / entry.amountBlocked) * 100
-    }))
-    .filter((entry) => Number.isFinite(entry.at) && Number.isFinite(entry.returnPct))
+    }));
+  const outcomes = parsedOutcomes.filter((entry) => Number.isFinite(entry.at) && Number.isFinite(entry.returnPct))
     .sort((a, b) => a.at - b.at);
+  if (outcomes.length < parsedOutcomes.length) {
+    debugLog.debug('analytics.diary_invalid_date_or_return', { rejected: parsedOutcomes.length - outcomes.length });
+  }
   if (outcomes.length < 4) return null;
 
   const previousReturns = outcomes.slice(0, -1).map((entry) => entry.returnPct);
   const baseline = median(previousReturns);
+  // Why: Median absolute deviation limits the influence of earlier outlier outcomes.
   const mad = median(previousReturns.map((value) => Math.abs(value - baseline)));
   const latest = outcomes[outcomes.length - 1].returnPct;
   if (latest <= baseline || latest - baseline < Math.max(5, mad * 2.5)) return null;
@@ -87,6 +93,7 @@ function snapshotFreshness(context: HumanMindContext): 'fresh' | 'warn' | 'stale
   return 'fresh';
 }
 
+/** Evaluate the supplied IPO against freshness and configured behavioral-risk signals. */
 export function detectIpoBias(
   ipo: IpoEntry,
   riskAppetite: 'safe' | 'balanced' | 'aggressive' = 'balanced',
@@ -160,6 +167,7 @@ export function detectIpoBias(
   return { bias, severity, cooldownSec, message, warnings, disclaimer: EDUCATIONAL_FRAMEWORK_DISCLAIMER };
 }
 
+/** Summarize repeated diary patterns as a non-predictive local discipline mirror. */
 export function computeBiasMirror(entries: DiaryEntry[]): BiasMirrorSummary {
   if (!entries.length) {
     return {

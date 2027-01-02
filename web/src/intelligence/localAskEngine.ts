@@ -1,4 +1,4 @@
-/* Local evidence-grounded retrieval over the current IPO feed and learning data. */
+/** Answer educational questions from current IPO evidence, learning material, and local profile data. */
 import type { IpoEntry } from '../lib/types';
 import { LEARN_ITEMS } from '../data/ipoLearnData';
 import { formatAgeIst } from '../lib/api';
@@ -97,6 +97,7 @@ function hasMetric(ipo: IpoEntry, field: string): boolean {
   }
 }
 
+/** Resolve a question locally and label the evidence used or missing instead of guessing. */
 export function answerLocally(question: string, ipos: IpoEntry[], context: LocalAskContext = {}): LocalAskReply {
   const q = question.trim().toLowerCase();
   const tokens = tokenize(q);

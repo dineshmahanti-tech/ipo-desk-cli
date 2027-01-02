@@ -1,4 +1,4 @@
-/* Deterministic, evidence-grounded analysis for WeLoveIPO. */
+/** Deterministic IPO analysis with explicit evidence coverage, freshness, uncertainty, and trace steps. */
 import type { IpoEntry } from '../lib/types';
 import { formatAgeIst } from '../lib/api';
 import { finiteMetric } from '../lib/ipoMetrics';
@@ -63,6 +63,7 @@ function parseFreshOfs(ipo: IpoEntry): {
     };
   }
   const text = `${String(ipo.issue_size || '')} ${String(ipo.fresh_issue || '')} ${String(ipo.ofs || '')}`.toLowerCase();
+  // Why: source text is a fallback only when numeric issue-mix fields are absent.
   const ofsMatch = text.match(/ofs[^0-9]{0,8}(\d{1,3})\s*%/);
   const freshMatch = text.match(/fresh[^0-9]{0,8}(\d{1,3})\s*%/);
   const ofsPct = ofsMatch ? Number(ofsMatch[1]) : null;
@@ -82,6 +83,7 @@ function getFreshness(options: BrainAnalysisOptions): BrainFreshness {
   return 'fresh';
 }
 
+/** Score the supplied IPO using the selected reasoning tier without filling missing evidence. */
 export function analyzeIpoBrain(ipo: IpoEntry, options: BrainAnalysisOptions = {}): BrainAssessment {
   const reasoningEffort = options.reasoningEffort || 'balanced';
   const qib = finiteMetric(ipo.sub_qib);
@@ -229,6 +231,7 @@ export function analyzeIpoBrain(ipo: IpoEntry, options: BrainAnalysisOptions = {
   }
 
   const availableCore = [qib, nii, retail, gmpPct, freshPct, ofsPct, pe].filter((value) => value !== null).length;
+  // Why: Confidence is evidence coverage plus freshness credit; stale feeds cap confidence before scoring a stance.
   const freshnessCredit = freshness === 'fresh' ? 28 : freshness === 'warn' ? 18 : 5;
   let confidencePct = Math.round((availableCore / 7) * 72 + freshnessCredit);
   if (freshness === 'stale') confidencePct = Math.min(confidencePct, 35);

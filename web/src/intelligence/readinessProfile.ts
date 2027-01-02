@@ -1,10 +1,8 @@
-/* Telemetry-free cross-module Investor Readiness Profile (100% localStorage).
- * Connects /learn terms viewed, /play game progress, and /tools diary outcomes
- * to personalize educational suggestions without any tracking or server calls.
- */
+/** Keep the investor readiness profile local while joining learning, game, and diary signals. */
 import { LEARN_ITEMS } from '../data/ipoLearnData';
 import { STORAGE_KEY as RUNNER_STORAGE_KEY } from '../game/ipoRunnerConfig';
 import { getStorageHealth, safeGetStorage, safeSetStorage } from '../utils/storageGuard';
+import { debugLog } from '../utils/debugLog';
 import type { DiaryEntry } from '../utils/ipoDiaryStore';
 
 const PROFILE_KEY = 'weloveipo_readiness_v1';
@@ -62,16 +60,24 @@ function loadProfile(): ReadinessProfile {
       source.quickChecksRun !== quickChecksRun ||
       source.lastUpdatedAt !== lastUpdatedAt
     ) {
+      // Why: Normalize older profile shapes on read so every later writer can rely on the current schema.
       safeSetStorage(PROFILE_KEY, JSON.stringify(repaired));
+      debugLog.info('storage.readiness_profile_repaired', {
+        schemaChanged: source.schemaVersion !== PROFILE_SCHEMA_VERSION,
+        fieldsRepaired: !keysMatch || JSON.stringify(source.learnedIds) !== JSON.stringify(learnedIds)
+          || source.quickChecksRun !== quickChecksRun || source.lastUpdatedAt !== lastUpdatedAt
+      });
     }
     return repaired;
   } catch {
     const repaired = { schemaVersion: PROFILE_SCHEMA_VERSION, learnedIds: [], quickChecksRun: 0, lastUpdatedAt: Date.now() };
     safeSetStorage(PROFILE_KEY, JSON.stringify(repaired));
+    debugLog.warn('storage.readiness_profile_invalid', { store: 'readiness_profile' });
     return repaired;
   }
 }
 
+/** Record a valid learning term once in the local readiness profile. */
 export function recordLearnTermViewed(termId: string): void {
   if (!VALID_TERM_IDS.has(termId)) return;
   const p = loadProfile();
@@ -82,6 +88,7 @@ export function recordLearnTermViewed(termId: string): void {
   }
 }
 
+/** Increment the local readiness count when the user opens a quick check. */
 export function recordQuickCheckOpened(): void {
   const p = loadProfile();
   p.quickChecksRun += 1;
@@ -89,6 +96,7 @@ export function recordQuickCheckOpened(): void {
   safeSetStorage(PROFILE_KEY, JSON.stringify(p));
 }
 
+/** Combine local learning, game, and diary signals into a bounded readiness summary. */
 export function computeReadinessSummary(diaryEntries: DiaryEntry[]): ReadinessSummary {
   const profile = loadProfile();
   const totalLearnTerms = LEARN_ITEMS.length;
@@ -111,7 +119,7 @@ export function computeReadinessSummary(diaryEntries: DiaryEntry[]): ReadinessSu
         }
       }
     } catch {
-      // Ignore malformed runner save.
+      debugLog.debug('storage.runner_profile_invalid', { store: 'runner_progress' });
     }
   }
 

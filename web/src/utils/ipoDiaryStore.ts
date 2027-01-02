@@ -1,3 +1,5 @@
+/** Validate and persist the user's IPO diary in localStorage without transmitting personal entries. */
+import { debugLog } from './debugLog';
 import { safeGetStorage, safeSetStorage } from './storageGuard';
 
 export type DiaryStatus = 'Applied' | 'Allotted' | 'Not Allotted' | 'Exited' | 'Holding';
@@ -15,7 +17,7 @@ export interface DiaryEntry {
 const KEY = 'weloveipo_diary_v1';
 const VALID_STATUSES = new Set<DiaryStatus>(['Applied', 'Allotted', 'Not Allotted', 'Exited', 'Holding']);
 
-/** Sanitize untrusted JSON entries (from localStorage or backup import) against NaN/schema drift. */
+/** Sanitize one untrusted diary record, clamping invalid numbers without changing valid entries. */
 export function sanitizeDiaryEntry(raw: unknown): DiaryEntry | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const r = raw as Record<string, unknown>;
@@ -36,6 +38,7 @@ export function sanitizeDiaryEntry(raw: unknown): DiaryEntry | null {
   };
 }
 
+/** Load the local diary and repair malformed or outdated entries without logging their contents. */
 export function loadDiary(): DiaryEntry[] {
   const rawValue = safeGetStorage(KEY);
   if (rawValue === null) return [];
@@ -43,21 +46,28 @@ export function loadDiary(): DiaryEntry[] {
     const raw: unknown = JSON.parse(rawValue);
     if (!Array.isArray(raw)) {
       safeSetStorage(KEY, '[]');
+      debugLog.warn('storage.diary_schema_invalid', { store: 'diary' });
       return [];
     }
     const clean = raw.map(sanitizeDiaryEntry).filter((x): x is DiaryEntry => x !== null);
-    if (clean.length !== raw.length) safeSetStorage(KEY, JSON.stringify(clean));
+    if (clean.length !== raw.length) {
+      safeSetStorage(KEY, JSON.stringify(clean));
+      debugLog.info('storage.diary_entries_repaired', { removed: raw.length - clean.length });
+    }
     return clean;
   } catch {
     safeSetStorage(KEY, '[]');
+    debugLog.warn('storage.diary_json_invalid', { store: 'diary' });
     return [];
   }
 }
 
+/** Persist diary entries using the guarded browser-storage writer. */
 export function saveDiary(entries: DiaryEntry[]): void {
   safeSetStorage(KEY, JSON.stringify(entries));
 }
 
+/** Summarize application outcomes from the supplied diary entries. */
 export function summarizeDiary(entries: DiaryEntry[]): {
   applied: number;
   allotted: number;

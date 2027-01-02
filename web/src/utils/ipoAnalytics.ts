@@ -1,7 +1,10 @@
+/** Pure calculations for diary analytics and live-feed sector summaries. */
 import type { DiaryEntry } from './ipoDiaryStore';
 import type { IpoEntry } from '../lib/types';
 import { finiteMetric } from '../lib/ipoMetrics';
+import { debugLog } from './debugLog';
 
+/** Compare a supplied IPO return with a simple annualized benchmark estimate. */
 export function calcOpportunityCost(
   ipoGainPct: number,
   lotCost: number,
@@ -9,19 +12,27 @@ export function calcOpportunityCost(
   holdingDays: number
 ): { ipoRs: number | null; benchPct: number | null; benchRs: number | null; diffRs: number | null } {
   if (![ipoGainPct, lotCost, benchmarkAnnualPct, holdingDays].every(Number.isFinite) || lotCost <= 0 || holdingDays < 0) {
+    // Why: Invalid numeric inputs must remain unavailable rather than turn into plausible zero-return analytics.
+    debugLog.debug('analytics.invalid_opportunity_cost_input');
     return { ipoRs: null, benchPct: null, benchRs: null, diffRs: null };
   }
   const ipoRs = Math.round((lotCost * ipoGainPct) / 100);
+  // Why: Use elapsed holding days to express the annual benchmark on the same simple-return basis.
   const benchPct = Number(((benchmarkAnnualPct * holdingDays) / 365).toFixed(2));
   const benchRs = Math.round((lotCost * benchPct) / 100);
   if (![ipoRs, benchPct, benchRs].every(Number.isFinite)) {
+    debugLog.debug('analytics.non_finite_opportunity_cost');
     return { ipoRs: null, benchPct: null, benchRs: null, diffRs: null };
   }
   const diffRs = ipoRs - benchRs;
-  if (!Number.isFinite(diffRs)) return { ipoRs: null, benchPct: null, benchRs: null, diffRs: null };
+  if (!Number.isFinite(diffRs)) {
+    debugLog.debug('analytics.non_finite_opportunity_difference');
+    return { ipoRs: null, benchPct: null, benchRs: null, diffRs: null };
+  }
   return { ipoRs, benchPct, benchRs, diffRs };
 }
 
+/** Calculate current and longest consecutive non-allotment runs and their estimated likelihood. */
 export function calcLuckStreak(
   entries: DiaryEntry[],
   avgRetailSub: number
@@ -74,6 +85,7 @@ export const BINGO_SQUARES = [
   'Legal / Audit Flags'
 ];
 
+/** Mark configured risk patterns in the supplied IPO's current metrics and flags. */
 export function autoFlagBingo(ipo: IpoEntry): boolean[] {
   const ofs = finiteMetric(ipo.ofs_pct);
   const gmp = finiteMetric(ipo.gmp_pct);
@@ -100,6 +112,7 @@ const WIN_LINES = [
   [0, 4, 8], [2, 4, 6]
 ];
 
+/** Return whether the supplied 3×3 bingo state contains any winning line. */
 export function checkBingoWin(state: boolean[]): boolean {
   return WIN_LINES.some(([a, b, c]) => Boolean(state[a] && state[b] && state[c]));
 }
@@ -112,6 +125,7 @@ export interface SectorTile {
   items: Array<{ name: string; gainPct: number }>;
 }
 
+/** Group listing outcomes by their matching IPO sector and compute average gain and hit rate. */
 export function groupBySector(
   ipos: IpoEntry[],
   records: Array<{ name: string; actual: number }>

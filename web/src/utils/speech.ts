@@ -1,9 +1,11 @@
-/* Zero-cost browser Web Speech API readout helper for hands-free IPO summaries. */
+/** Thin capability-checked wrapper around the browser speech synthesis API. */
 
+/** Return whether speech synthesis is available in the current browser. */
 export function canSpeak(): boolean {
   return typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
 }
 
+/** Stop active speech when the browser exposes the synthesis API. */
 export function stopSpeaking(): void {
   if (!canSpeak()) return;
   try {
@@ -13,6 +15,7 @@ export function stopSpeaking(): void {
   }
 }
 
+/** Speak a non-empty summary and return false when the capability or request is unavailable. */
 export function speakText(text: string, locale = 'en-IN', onEnd?: () => void): boolean {
   if (!canSpeak() || !text.trim()) return false;
   try {

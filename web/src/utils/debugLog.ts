@@ -1,3 +1,4 @@
+/** Redacted, opt-in structured logging and diagnostic snapshots for browser runtime failures. */
 export const DEFAULT_LOG_CAPACITY = 50;
 
 export interface RuntimeMetadata {
@@ -15,7 +16,7 @@ export interface LogEvent {
   payload: Record<string, unknown>;
 }
 
-interface LogContext {
+export interface LogContext {
   traceId?: string;
 }
 
@@ -35,7 +36,7 @@ export const runtimeMetadata: RuntimeMetadata = Object.freeze({
   buildTimestamp: import.meta.env.WLI_BUILD_TIMESTAMP
 });
 
-const sensitiveKey = /pan|e-?mail|phone|mobile|authorization|bearer|token|api[_-]?key|secret|password|credential|prompt|raw[_-]?(?:input|dump|user)|user[_-]?(?:dump|content|message)/i;
+const sensitiveKey = /pan|e-?mail|phone|mobile|authorization|bearer|token|api[_-]?key|secret|password|credential|prompt|question|query|transcript|content|message|input|raw|user[_-]?(?:dump|content|message|input|prompt|query|text)/i;
 // Why: diagnostics keep useful event context while removing common identity and credential formats.
 const panPattern = /\b[A-Z]{5}\d{4}[A-Z]\b/gi;
 const emailPattern = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi;
@@ -43,7 +44,7 @@ const phonePattern = /(?<!\d)(?:\+?91[\s-]?)?[6-9]\d{9}(?!\d)/g;
 const bearerPattern = /\bBearer\s+[A-Z0-9._~+/-]+=*/gi;
 const apiKeyPattern = /\b(?:sk|pk|ghp|gho|github_pat|AIza|AKIA)[-_A-Z0-9]{12,}\b/gi;
 const logBuffer: LogEvent[] = [];
-const timers = new Map<string, { startedAt: number; traceId: string }>();
+const timers = new Map<string, { label: string; startedAt: number; traceId: string }>();
 
 function redactString(value: string): string {
   return value
@@ -71,6 +72,7 @@ function redactValue(value: unknown, depth = 0): unknown {
   return String(value);
 }
 
+/** Create a per-operation trace identifier; callers pass it through async boundaries. */
 export function createTraceId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID();
@@ -78,6 +80,7 @@ export function createTraceId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 }
 
+/** Report whether development or an explicit user opt-in enables debug/info output. */
 export function isDebugEnabled(): boolean {
   if (import.meta.env.DEV) return true;
   if (typeof window === 'undefined') return false;
@@ -109,6 +112,7 @@ function writeLog(level: LogEvent['level'], event: string, payload: Record<strin
   else console.error('[WeLoveIPO]', output);
 }
 
+/** Structured log methods and lightweight duration helpers; debug/info are opt-in in production. */
 export const debugLog = Object.freeze({
   debug: (event: string, payload?: Record<string, unknown>, context?: LogContext) => writeLog('debug', event, payload, context),
   info: (event: string, payload?: Record<string, unknown>, context?: LogContext) => writeLog('info', event, payload, context),
@@ -116,23 +120,30 @@ export const debugLog = Object.freeze({
   error: (event: string, payload?: Record<string, unknown>, context?: LogContext) => writeLog('error', event, payload, context),
   time: (label: string, context: LogContext = {}) => {
     const traceId = context.traceId || createTraceId();
-    timers.set(label, { startedAt: performance.now(), traceId });
+    timers.set(`${label}:${traceId}`, { label, startedAt: performance.now(), traceId });
     return traceId;
   },
-  timeEnd: (label: string, payload: Record<string, unknown> = {}) => {
-    const timer = timers.get(label);
+  timeEnd: (label: string, payload: Record<string, unknown> = {}, context: LogContext = {}) => {
+    let timerKey = context.traceId ? `${label}:${context.traceId}` : label;
+    let timer = timers.get(timerKey);
+    if (!timer && !context.traceId) {
+      const match = [...timers.entries()].reverse().find(([, value]) => value.label === label);
+      if (match) [timerKey, timer] = match;
+    }
     if (!timer) return null;
-    timers.delete(label);
+    timers.delete(timerKey);
     const durationMs = Math.max(0, performance.now() - timer.startedAt);
     writeLog('info', `${label}.duration`, { ...payload, durationMs }, { traceId: timer.traceId });
     return durationMs;
   }
 });
 
+/** Return a detached copy of the redacted in-memory ring buffer. */
 export function getLogEvents(): LogEvent[] {
   return logBuffer.map((entry) => redactValue(entry) as LogEvent);
 }
 
+/** Serialize runtime metadata and recent events after redacting supplied diagnostics. */
 export function createRedactedDiagnostics(extra: Record<string, unknown> = {}): string {
   return JSON.stringify(redactValue({
     metadata: runtimeMetadata,
@@ -142,6 +153,7 @@ export function createRedactedDiagnostics(extra: Record<string, unknown> = {}): 
   }), null, 2);
 }
 
+/** Copy the redacted diagnostic snapshot; report clipboard failure without exposing payloads. */
 export async function copyRedactedDiagnostics(extra: Record<string, unknown> = {}): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(createRedactedDiagnostics(extra));
@@ -152,6 +164,7 @@ export async function copyRedactedDiagnostics(extra: Record<string, unknown> = {
   }
 }
 
+/** Reduce an unknown error to a short, redacted message with no stack trace. */
 export function safeErrorSummary(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error);
   const safeMessage = redactString(message).replace(/\s+/g, ' ').trim();

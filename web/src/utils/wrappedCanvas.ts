@@ -1,6 +1,8 @@
+/** Render a local diary summary card and use the platform share sheet when it supports files. */
 import type { DiaryEntry } from './ipoDiaryStore';
 import { summarizeDiary } from './ipoDiaryStore';
 import { APP_ORIGIN } from '../lib/config';
+import { debugLog } from './debugLog';
 
 function getPersona(hitRatePct: number, netPnl: number, applied: number): string {
   if (applied === 0) return 'The Disciplined Observer';
@@ -10,7 +12,9 @@ function getPersona(hitRatePct: number, netPnl: number, applied: number): string
   return 'The QIB Shadow';
 }
 
+/** Create a diary image without transmitting entries; fall back to a local download. */
 export async function shareOrDownloadWrapped(entries: DiaryEntry[]): Promise<'shared' | 'downloaded'> {
+  const traceId = debugLog.time('export.wrapped');
   const s = summarizeDiary(entries);
   const totalBlocked = entries.reduce((acc, e) => acc + Number(e.amountBlocked || 0), 0);
   const sortedByPnl = [...entries].sort((a, b) => (b.realizedPnl || 0) - (a.realizedPnl || 0));
@@ -18,11 +22,16 @@ export async function shareOrDownloadWrapped(entries: DiaryEntry[]): Promise<'sh
   const worst = sortedByPnl[sortedByPnl.length - 1];
   const persona = getPersona(s.hitRatePct, s.netPnl, s.applied);
 
+  // Why: Fixed square coordinates keep downloaded cards independent of the user's viewport size.
   const c = document.createElement('canvas');
   c.width = 1080;
   c.height = 1080;
   const ctx = c.getContext('2d');
-  if (!ctx) return 'downloaded';
+  if (!ctx) {
+    debugLog.timeEnd('export.wrapped', { outcome: 'canvas_unavailable' }, { traceId });
+    debugLog.warn('export.wrapped_canvas_unavailable', {}, { traceId });
+    return 'downloaded';
+  }
 
   ctx.fillStyle = '#000000';
   ctx.fillRect(0, 0, 1080, 1080);
@@ -92,7 +101,11 @@ export async function shareOrDownloadWrapped(entries: DiaryEntry[]): Promise<'sh
   ctx.fillText('Choose smarter. Invest better.  ·  Not SEBI investment advice.', 96, 984);
 
   const blob: Blob | null = await new Promise((resolve) => c.toBlob((b) => resolve(b), 'image/png'));
-  if (!blob) return 'downloaded';
+  if (!blob) {
+    debugLog.timeEnd('export.wrapped', { outcome: 'blob_unavailable' }, { traceId });
+    debugLog.warn('export.wrapped_blob_unavailable', {}, { traceId });
+    return 'downloaded';
+  }
 
   if (typeof navigator !== 'undefined' && navigator.share && navigator.canShare) {
     try {
@@ -103,6 +116,8 @@ export async function shareOrDownloadWrapped(entries: DiaryEntry[]): Promise<'sh
           title: 'My IPO Wrapped — WeLoveIPO',
           text: `My IPO Wrapped persona: ${persona} (${s.hitRatePct}% hit rate). Track yours: ${APP_ORIGIN}/tools`
         });
+        debugLog.timeEnd('export.wrapped', { outcome: 'shared' }, { traceId });
+        debugLog.info('export.wrapped_completed', { outcome: 'shared' }, { traceId });
         return 'shared';
       }
     } catch {
@@ -116,5 +131,7 @@ export async function shareOrDownloadWrapped(entries: DiaryEntry[]): Promise<'sh
   a.download = 'weloveipo-wrapped.png';
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1500);
+  debugLog.timeEnd('export.wrapped', { outcome: 'downloaded' }, { traceId });
+  debugLog.info('export.wrapped_completed', { outcome: 'downloaded' }, { traceId });
   return 'downloaded';
 }

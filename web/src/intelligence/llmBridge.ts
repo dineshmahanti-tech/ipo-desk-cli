@@ -1,9 +1,10 @@
-/* Optional, provider-agnostic edge bridge with a verified local fallback. */
+/** Route eligible factual questions through the verified edge bridge with deterministic local fallback. */
 import { getAskWorkerUrl } from '../lib/config';
 import { formatAgeIst } from '../lib/api';
 import type { IpoEntry } from '../lib/types';
 import { answerLocally, type LocalAskContext } from './localAskEngine';
 import type { ReasoningEffort } from './ipoBrain';
+import { createTraceId, debugLog } from '../utils/debugLog';
 
 export type LlmReasoningEffort = 'low' | 'medium' | 'high';
 
@@ -41,10 +42,12 @@ const RESPONSE_CACHE_LIMIT = 24;
 let lastAskAt = 0;
 const responseCache = new Map<string, BridgeReply>();
 
+/** Normalize prompt whitespace and bound its size before local or edge processing. */
 export function trimPromptInput(raw: string): string {
   return raw.trim().replace(/\s+/g, ' ').slice(0, MAX_QUESTION_CHARS);
 }
 
+/** Check whether the configured request cooldown is still active. */
 export function isBridgeCooldownActive(nowMs = Date.now()): boolean {
   return nowMs - lastAskAt < RATE_LIMIT_COOLDOWN_MS;
 }
@@ -139,11 +142,13 @@ function fallbackReply(
   };
 }
 
+/** Answer locally first, optionally request verified edge evidence, and expose explicit fallback causes. */
 export async function askWithEdgeBridge(
   rawQuestion: string,
   ipos: IpoEntry[],
   options: BridgeOptions = {}
 ): Promise<BridgeReply> {
+  const traceId = createTraceId();
   const question = trimPromptInput(rawQuestion);
   const localContext: LocalAskContext = {
     snapshotUpdatedIst: options.snapshotUpdatedIst,
@@ -153,20 +158,38 @@ export async function askWithEdgeBridge(
   };
   const local = answerLocally(question, ipos, localContext);
   const effort = options.reasoningEffort || local.reasoningEffort;
+  debugLog.debug('intelligence.local_answer', {
+    intent: local.intent,
+    reasoningEffort: effort,
+    fieldsUsed: local.fieldsUsed.length,
+    fieldsMissing: local.fieldsMissing,
+    freshness: options.snapshotStatus || 'Unavailable'
+  }, { traceId });
   if (!question) return fallbackReply(local, options, 'unconfigured');
-  if (!options.allowEdge || local.intent !== 'fact') return fallbackReply(local, options, 'local_only');
+  if (!options.allowEdge || local.intent !== 'fact') {
+    debugLog.debug('llm.edge_skipped', { reason: 'local_only', intent: local.intent }, { traceId });
+    return fallbackReply(local, options, 'local_only');
+  }
 
   const cached = cachedReply(question, effort, options);
   if (cached) {
+    debugLog.debug('llm.response_cache_hit', { reasoningEffort: effort }, { traceId });
     options.onToken?.(cached.answer);
     return cached;
   }
-  if (isBridgeCooldownActive()) return fallbackReply(local, options, 'cooldown');
+  if (isBridgeCooldownActive()) {
+    debugLog.debug('llm.edge_skipped', { reason: 'cooldown' }, { traceId });
+    return fallbackReply(local, options, 'cooldown');
+  }
 
   const workerUrl = getAskWorkerUrl();
-  if (!workerUrl) return fallbackReply(local, options, 'unconfigured');
+  if (!workerUrl) {
+    debugLog.debug('llm.edge_skipped', { reason: 'unconfigured' }, { traceId });
+    return fallbackReply(local, options, 'unconfigured');
+  }
 
   lastAskAt = Date.now();
+  debugLog.time('llm.edge_request', { traceId });
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
   const timer = controller ? setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS) : null;
   let fallbackReason: BridgeReply['fallbackReason'] = 'offline';
@@ -215,6 +238,8 @@ export async function askWithEdgeBridge(
         };
         storeReply(question, effort, options, reply);
         options.onToken?.(reply.answer);
+        debugLog.timeEnd('llm.edge_request', { outcome: 'verified' }, { traceId });
+        debugLog.debug('llm.edge_verified', { reasoningEffort: effort, evidenceCount: evidence.length }, { traceId });
         return reply;
       } else {
         fallbackReason = 'unverified';
@@ -226,11 +251,14 @@ export async function askWithEdgeBridge(
     }
   } catch (error) {
     fallbackReason = error instanceof Error && error.name === 'AbortError' ? 'timeout' : 'offline';
+    debugLog.debug(fallbackReason === 'timeout' ? 'llm.edge_timeout' : 'llm.edge_request_failed', { reason: fallbackReason }, { traceId });
   } finally {
     if (timer) clearTimeout(timer);
   }
 
   const fallback = fallbackReply(local, options, fallbackReason);
+  debugLog.timeEnd('llm.edge_request', { outcome: fallbackReason }, { traceId });
+  debugLog.debug('llm.local_fallback', { reason: fallbackReason, reasoningEffort: effort }, { traceId });
   options.onToken?.(fallback.answer);
   return fallback;
 }
