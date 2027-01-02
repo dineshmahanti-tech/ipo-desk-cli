@@ -1,7 +1,7 @@
 {
   "schema_version": "2.0",
-  "last_updated_ist": "02 Jan 2027, 05:20 PM IST",
-  "generated_at_ist": "02 Jan 2027, 05:20 PM IST",
+  "last_updated_ist": "02 Jan 2027, 05:25 PM IST",
+  "generated_at_ist": "02 Jan 2027, 05:25 PM IST",
   "status": "live",
   "fetch_status": "ok",
   "source_url": "https://ipoji.com/ipo-subscription-status",
@@ -91,13 +91,13 @@
     }
   ],
   "agent_meta": {
-    "last_run_ist": "02 Jan 2027, 05:20 PM IST",
+    "last_run_ist": "02 Jan 2027, 05:25 PM IST",
     "state_hash": "c6c345b3d29ea95f",
     "changed": false,
     "change_reasons": [],
     "budget_cap": 4,
     "calls_used": 0,
-    "tokens_saved_runs": 250,
+    "tokens_saved_runs": 251,
     "provider_used": "gemini:gemini-3.1-flash-lite",
     "model_used": "gemini-3.1-flash-lite",
     "ai_status": "skipped_unchanged",
@@ -169,9 +169,9 @@
       "gmp_warning": "Very low extra profit right now. Wait for big buyers today.",
       "gmp_spread_rs": 0.0,
       "field_freshness": {
-        "subscription": "02 Jan 2027, 05:20 PM IST",
-        "gmp": "02 Jan 2027, 05:20 PM IST",
-        "calendar": "02 Jan 2027, 05:20 PM IST"
+        "subscription": "02 Jan 2027, 05:25 PM IST",
+        "gmp": "02 Jan 2027, 05:25 PM IST",
+        "calendar": "02 Jan 2027, 05:25 PM IST"
       },
       "pros": [
         "Last 6 months profit (₹44.2 Cr) already beat full year 2026 (₹28.9 Cr)",
@@ -187,21 +187,12 @@
       "data_warnings": [],
       "data_confidence": "medium",
       "source_conflicts": [],
-      "crowd_mood": "Mixed (2 mentions)",
+      "crowd_mood": "Neutral (0 mentions)",
       "sentiment_data": {
-        "mood": "Mixed",
-        "mentions": 2,
-        "sources": [
-          {
-            "title": "Oswal Cables Ltd IPO - Date, Price, GMP, Details - Value Research",
-            "url": "https://news.google.com/rss/articles/CBMickFVX3lxTE9sQ2J4R09YemNnZUM3bzg0aEZtZGJUeExHbnRfUWh1WXdGaVN2SF9EM3RwUXc3eW1Yak54TWZzcDlpUWRyVzRVcTdBbkxkMENkX3hzR0hQNlNFZGtQQ1MxY082RmJBbkRvb2dQalhsX1IzZw?oc=5"
-          },
-          {
-            "title": "Oswal Cables IPO Price Band Rs 100-106: Dates, Lot Size, GMP, Review - Univest",
-            "url": "https://news.google.com/rss/articles/CBMi4wFBVV95cUxNYzd4TXZQUFhLVFh6M0tKQlZiU19RcnRFTjN2Q0x6WWVGRlF0anU3aWFpNlNNa3ZhUXhtb3hadUR6R0l1Sl9mRGdJdG1TVjQtZjNacmRfSVBVZW1QSlpPSGR4TjNOQU5lMHo3RXhQb05vY2c2WFJZQXhNVTRlcWhrNGdxeUxwWTZza2dlOGZCeW9DeXRSN0NMWnJySmNNU3lVc21sWlBsbEFheUJoNmFseWdGZWJWcG90QUtNdEFrcHlva3F4SWlORlNXcGgxcWVvanhQQXJETG04NkZOZ19iLVRFaw?oc=5"
-          }
-        ],
-        "summary": "Opinions are divided; investors are weighing growth potential against pricing risks."
+        "mood": "Neutral",
+        "mentions": 0,
+        "sources": [],
+        "summary": "No recent chatter found — awaiting broader market discussion."
       },
       "score_out_of_5": "2.7/5",
       "score_num": 2.7,
@@ -211,7 +202,7 @@
         "qib": 0.15,
         "nii": 0.97,
         "retail": 1.0,
-        "sentiment": 0.5
+        "sentiment": 0.45
       },
       "exit_guidance": "Thin/flat listing buffer: prioritize capital protection and exit quickly if below issue price.",
       "ai_bull_case": "Decent QIB participation suggests institutional interest in the cable manufacturing sector.",
@@ -365,11 +356,11 @@
         },
         "lessons_applied": "Past accuracy 75.0% (APPLY 100.0%), avg GMP error ±4.2%.",
         "provider_used": "deterministic",
-        "generated_at_ist": "02 Jan 2027, 05:20 PM IST"
+        "generated_at_ist": "02 Jan 2027, 05:25 PM IST"
       },
       "qib_velocity_per_hr": 0.01,
       "is_late_surge": false,
-      "fetched_at_ist": "02 Jan 2027, 05:20 PM IST",
+      "fetched_at_ist": "02 Jan 2027, 05:25 PM IST",
       "source_url": "https://ipoji.com/ipo-subscription-status",
       "fetch_status": "ok"
     },
@@ -436,9 +427,9 @@
       "gmp_warning": "Falling from ₹18 down to ₹4 — risk is higher than reward.",
       "gmp_spread_rs": 0.0,
       "field_freshness": {
-        "subscription": "02 Jan 2027, 05:20 PM IST",
-        "gmp": "02 Jan 2027, 05:20 PM IST",
-        "calendar": "02 Jan 2027, 05:20 PM IST"
+        "subscription": "02 Jan 2027, 05:25 PM IST",
+        "gmp": "02 Jan 2027, 05:25 PM IST",
+        "calendar": "02 Jan 2027, 05:25 PM IST"
       },
       "pros": [
         "Profit grew steadily from ₹35 Cr to ₹70 Cr (2024 to 2026)",
@@ -456,31 +447,22 @@
       "data_warnings": [],
       "data_confidence": "medium",
       "source_conflicts": [],
-      "crowd_mood": "Cautious (2 mentions)",
+      "crowd_mood": "Neutral (0 mentions)",
       "sentiment_data": {
-        "mood": "Cautious",
-        "mentions": 2,
-        "sources": [
-          {
-            "title": "Transline Technologies IPO Price Band Rs 252-265: Date, Lot Size, GMP - Univest",
-            "url": "https://news.google.com/rss/articles/CBMi2AFBVV95cUxPWDJRTVdSaGVaRzJEdEFDZURoVUEzMThaeDNQVWQ5c3FjRzFFaGpoM19sdzN6VURpQlVKYjFwLUJsUVJ6U25pNGQ1S2VtTWtYS2hUdkVhZE9FN3lKaTA3ZTYtUmpTTnNITUhmTUw4Zms3X3BZZk02b1VlTF90emNrcVJYSjFqRjZhVjdIc3pzeUc4eldpZkpHSV9ZRXJ1T3g1Y1FVSWVMSTkwQU9nYVFkNmNWTnZpNzNMaW1jY2xjSHAzSUlRR3A5NVdMZnZHeUdWSWJDa1c2QmQ?oc=5"
-          },
-          {
-            "title": "Transline Technologies IPO Day 2: Subscription Status, Price Band Rs 252 to Rs 265, Lot Size, Financials and Risks - Univest",
-            "url": "https://news.google.com/rss/articles/CBMi9gFBVV95cUxQYXlFZWgxZEU5VzlmdUYyS3h5TjZKa3BlS29ucHRtdTFlVzhLQ1lQZEFqUVNsZEpnNTVxSmpTYlZrS3puRkRSb0xoWnl1VG5Uc2Nsc2VnVlZOSEQ2LS1scUUyZUNVeGVVcnRiN09zQndCN0dZNE83am5nQXFRSTVKcl9tUHA2TFBrMUZrVHRuUnVDdURiQ0VDbzl6MkxjamoyalpOaWJuTEtqemFyLTVBekhaeThQRFBKZzR0RnhxZVJzaUZpU3g2Z1JIazI1aTZhNEZXSGVFT1BKMTVrZF9GYTlVbkswVWdSMFhsS21vS25VOTJWdnc?oc=5"
-          }
-        ],
-        "summary": "Discussions highlight valuation concerns or sluggish grey market momentum."
+        "mood": "Neutral",
+        "mentions": 0,
+        "sources": [],
+        "summary": "No recent chatter found — awaiting broader market discussion."
       },
-      "score_out_of_5": "2.2/5",
-      "score_num": 2.2,
+      "score_out_of_5": "2.3/5",
+      "score_num": 2.3,
       "confidence_reason": "Low QIB + flat GMP + 100% OFS",
       "breakdown": {
         "gmp": 0.0,
         "qib": 0.16,
         "nii": 1.0,
         "retail": 1.0,
-        "sentiment": 0.0
+        "sentiment": 0.1
       },
       "exit_guidance": "Thin/flat listing buffer: prioritize capital protection and exit quickly if below issue price.",
       "ai_bull_case": "Strong NII subscription indicates speculative interest from high-net-worth individuals.",
@@ -650,11 +632,11 @@
         },
         "lessons_applied": "Past accuracy 75.0% (APPLY 100.0%), avg GMP error ±4.2%.",
         "provider_used": "deterministic",
-        "generated_at_ist": "02 Jan 2027, 05:20 PM IST"
+        "generated_at_ist": "02 Jan 2027, 05:25 PM IST"
       },
       "qib_velocity_per_hr": 0.01,
       "is_late_surge": false,
-      "fetched_at_ist": "02 Jan 2027, 05:20 PM IST",
+      "fetched_at_ist": "02 Jan 2027, 05:25 PM IST",
       "source_url": "https://ipoji.com/ipo-subscription-status",
       "fetch_status": "ok"
     },
@@ -721,9 +703,9 @@
       "gmp_warning": "Mainboard issue below ₹250 Cr carries a narrow 5% Day-1 circuit cap; flat GMP offers no buffer.",
       "gmp_spread_rs": 0.0,
       "field_freshness": {
-        "subscription": "02 Jan 2027, 05:20 PM IST",
-        "gmp": "02 Jan 2027, 05:20 PM IST",
-        "calendar": "02 Jan 2027, 05:20 PM IST"
+        "subscription": "02 Jan 2027, 05:25 PM IST",
+        "gmp": "02 Jan 2027, 05:25 PM IST",
+        "calendar": "02 Jan 2027, 05:25 PM IST"
       },
       "pros": [
         "100% fresh issue — proceeds go into the business",
@@ -740,27 +722,22 @@
       "data_warnings": [],
       "data_confidence": "medium",
       "source_conflicts": [],
-      "crowd_mood": "Mixed (1 mentions)",
+      "crowd_mood": "Neutral (0 mentions)",
       "sentiment_data": {
-        "mood": "Mixed",
-        "mentions": 1,
-        "sources": [
-          {
-            "title": "Shriram Food Industry Limited IPO draws 2.82x demand - Multibagg AI",
-            "url": "https://news.google.com/rss/articles/CBMigAFBVV95cUxNbXZFYlFMS2tmaWJuR09YckdIeW93ME9nekxKaEh5N29ueEFRTFJTaFdRd1pDTC1sYkFleGFyOUVNa2d3b1BucUk3LUxOVG03dmUwSld4VlBFck95T2FyejV6bHNseEIyV0ZJVHdqa19XMFhhajNrMVZKS2s5LWtTWQ?oc=5"
-          }
-        ],
-        "summary": "Opinions are divided; investors are weighing growth potential against pricing risks."
+        "mood": "Neutral",
+        "mentions": 0,
+        "sources": [],
+        "summary": "No recent chatter found — awaiting broader market discussion."
       },
-      "score_out_of_5": "3.3/5",
-      "score_num": 3.3,
+      "score_out_of_5": "3.2/5",
+      "score_num": 3.2,
       "confidence_reason": "Strong QIB + flat GMP + 5% circuit",
       "breakdown": {
         "gmp": 0.0,
         "qib": 1.0,
         "nii": 1.0,
         "retail": 1.0,
-        "sentiment": 0.3
+        "sentiment": 0.25
       },
       "exit_guidance": "Small issue (<₹250 Cr) with 5% circuit cap: monitor order book closely on Day 1.",
       "ai_bull_case": "High subscription levels across all categories show strong retail and institutional demand.",
@@ -932,11 +909,11 @@
         },
         "lessons_applied": "Past accuracy 75.0% (APPLY 100.0%), avg GMP error ±4.2%.",
         "provider_used": "deterministic",
-        "generated_at_ist": "02 Jan 2027, 05:20 PM IST"
+        "generated_at_ist": "02 Jan 2027, 05:25 PM IST"
       },
       "qib_velocity_per_hr": 0.1,
       "is_late_surge": false,
-      "fetched_at_ist": "02 Jan 2027, 05:20 PM IST",
+      "fetched_at_ist": "02 Jan 2027, 05:25 PM IST",
       "source_url": "https://ipoji.com/ipo-subscription-status",
       "fetch_status": "ok"
     },
@@ -1003,9 +980,9 @@
       "gmp_warning": "",
       "gmp_spread_rs": 0.0,
       "field_freshness": {
-        "subscription": "02 Jan 2027, 05:20 PM IST",
-        "gmp": "02 Jan 2027, 05:20 PM IST",
-        "calendar": "02 Jan 2027, 05:20 PM IST"
+        "subscription": "02 Jan 2027, 05:25 PM IST",
+        "gmp": "02 Jan 2027, 05:25 PM IST",
+        "calendar": "02 Jan 2027, 05:25 PM IST"
       },
       "pros": [],
       "cons": [],
@@ -1019,31 +996,22 @@
       "source_conflicts": [
         "Board mismatch (Mainboard vs SME) across sources — verify RHP/exchange"
       ],
-      "crowd_mood": "Mixed (2 mentions)",
+      "crowd_mood": "Neutral (0 mentions)",
       "sentiment_data": {
-        "mood": "Mixed",
-        "mentions": 2,
-        "sources": [
-          {
-            "title": "Indian IPO GMP Updates Put Conceptia at ₹50 Premium Today - Multibagg AI",
-            "url": "https://news.google.com/rss/articles/CBMihAFBVV95cUxOSWxuZ3UzaGloVlNZdXFTcjVSd2pMdlJEY3RtbmRiVC1FdW9vbjB5NTQ4eHlyNU04bXFOdWxuWEtrSTQyb2Y2YVhBamt6QnVWRUdNQTRlQjliOFBVZ0V0Wk9Ia0xORk1vcnZhR2NsdFZvaHpsaXlwMGJwYnowMnh2SS1IUFc?oc=5"
-          },
-          {
-            "title": "Conceptia Technologies IPO Price Band Rs 77-81: Date, Lot, GMP - Univest",
-            "url": "https://news.google.com/rss/articles/CBMizgFBVV95cUxQRzVPTG0xc2RzTDRuWTlvX0ZnVWRsV2xjQ1gxRWZ6Y3czQ2cyclBKV2VWX3lLQUVSWVFpaGRpUkRsaW1OVW5YbXhOUTBYSDUzMjByaFYzd0RGN1hfTlB3Z1dFLXJGVjYzaHZIbjRwMktBV0FGbWkyZU9ieTZqZjY4cUpDaU5UcE5tUGVwYVhVS2JwVVRuSjZZWndEU1Rhbk1nR2xRbTVCNWp2ZUJwMXdPdk1hLVdWMnZ6Wm1GWXVBbWIyajhhOVFqS2lkdFZfQQ?oc=5"
-          }
-        ],
-        "summary": "Opinions are divided; investors are weighing growth potential against pricing risks."
+        "mood": "Neutral",
+        "mentions": 0,
+        "sources": [],
+        "summary": "No recent chatter found — awaiting broader market discussion."
       },
-      "score_out_of_5": "3.8/5",
-      "score_num": 3.8,
+      "score_out_of_5": "3.7/5",
+      "score_num": 3.7,
       "confidence_reason": "Strong QIB + healthy GMP",
       "breakdown": {
         "gmp": 1.0,
         "qib": 0.7,
         "nii": 1.0,
         "retail": 0.55,
-        "sentiment": 0.5
+        "sentiment": 0.45
       },
       "exit_guidance": "SME high-beta: book partial/full on listing spike if volume thins; watch 5% circuit lock.",
       "ai_bull_case": "Massive oversubscription and high GMP indicate significant speculative demand for this SME IPO.",
@@ -1154,11 +1122,11 @@
         },
         "lessons_applied": "Past accuracy 75.0% (APPLY 100.0%), avg GMP error ±4.2%.",
         "provider_used": "deterministic",
-        "generated_at_ist": "02 Jan 2027, 05:20 PM IST"
+        "generated_at_ist": "02 Jan 2027, 05:25 PM IST"
       },
       "qib_velocity_per_hr": 0.0,
       "is_late_surge": false,
-      "fetched_at_ist": "02 Jan 2027, 05:20 PM IST",
+      "fetched_at_ist": "02 Jan 2027, 05:25 PM IST",
       "source_url": "https://ipoji.com/ipo-subscription-status",
       "fetch_status": "ok"
     }
