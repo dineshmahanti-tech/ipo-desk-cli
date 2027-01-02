@@ -1,5 +1,5 @@
 {
-  "last_run_ist": "02 Jan 2027, 12:30 PM IST",
+  "last_run_ist": "02 Jan 2027, 12:35 PM IST",
   "fetch_status": "ok",
   "source_url": "https://ipoji.com/ipo-subscription-status",
   "error_message": null,
@@ -141,42 +141,42 @@
       "red_flags": [],
       "sources": [],
       "summary": "Brokerage reviews & Reddit chatter typically pick up 1–2 days before bidding opens.",
-      "fetched_at_ist": "01 Jan 2027, 12:30 PM IST",
-      "fetched_at_iso": "2027-01-01T12:30:26.924419+05:30"
+      "fetched_at_ist": "02 Jan 2027, 12:35 PM IST",
+      "fetched_at_iso": "2027-01-02T12:35:25.155989+05:30"
     },
     "transline technologies": {
       "bullish": [],
       "red_flags": [],
       "sources": [],
       "summary": "Brokerage reviews & Reddit chatter typically pick up 1–2 days before bidding opens.",
-      "fetched_at_ist": "01 Jan 2027, 12:30 PM IST",
-      "fetched_at_iso": "2027-01-01T12:30:26.924419+05:30"
+      "fetched_at_ist": "02 Jan 2027, 12:35 PM IST",
+      "fetched_at_iso": "2027-01-02T12:35:25.155989+05:30"
     },
     "shriram food industry": {
       "bullish": [],
       "red_flags": [],
       "sources": [],
       "summary": "Brokerage reviews & Reddit chatter typically pick up 1–2 days before bidding opens.",
-      "fetched_at_ist": "01 Jan 2027, 12:30 PM IST",
-      "fetched_at_iso": "2027-01-01T12:30:26.924419+05:30"
+      "fetched_at_ist": "02 Jan 2027, 12:35 PM IST",
+      "fetched_at_iso": "2027-01-02T12:35:25.155989+05:30"
     },
     "conceptia technologies": {
       "bullish": [],
       "red_flags": [],
       "sources": [],
       "summary": "Brokerage reviews & Reddit chatter typically pick up 1–2 days before bidding opens.",
-      "fetched_at_ist": "01 Jan 2027, 12:30 PM IST",
-      "fetched_at_iso": "2027-01-01T12:30:26.924419+05:30"
+      "fetched_at_ist": "02 Jan 2027, 12:35 PM IST",
+      "fetched_at_iso": "2027-01-02T12:35:25.155989+05:30"
     }
   },
   "agent_meta": {
-    "last_run_ist": "02 Jan 2027, 12:30 PM IST",
+    "last_run_ist": "02 Jan 2027, 12:35 PM IST",
     "state_hash": "c6c345b3d29ea95f",
     "changed": false,
     "change_reasons": [],
     "budget_cap": 4,
     "calls_used": 0,
-    "tokens_saved_runs": 188,
+    "tokens_saved_runs": 189,
     "provider_used": "gemini:gemini-3.1-flash-lite",
     "model_used": "gemini-3.1-flash-lite",
     "ai_status": "skipped_unchanged",
@@ -589,7 +589,7 @@
     "sent_count": 0,
     "failed_count": 0,
     "suppressed_duplicates": 0,
-    "last_checked_ist": "02 Jan 2027, 12:30 PM IST",
+    "last_checked_ist": "02 Jan 2027, 12:35 PM IST",
     "error": ""
   }
 }
