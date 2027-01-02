@@ -1,48 +1,90 @@
-# AGENTS.md — `WeLoveIPO` (`ipo-desk-cli`)
+# AGENTS.md — Universal Repository Instructions
 
-## Mission
-End-to-end Indian **Mainboard & SME IPO** analysis (`We❤️IPO` — **Choose smarter. Invest better.**), dynamic Apply/Wait/Skip scoring, allotment/refund tracking, and listing-day exit desk.
-- **Live Svelte 5 App (Cloudflare Pages):** `https://weloveipo.pages.dev` (built from `web/` → `web/dist/`)
-- **Data Feed & Legacy Mirror (GitHub Pages):** `https://dineshmahanti-tech.github.io/ipo-desk-cli/` (`docs/`)
+This file is the single source of truth for GitHub Copilot, Gemini, Claude, Cursor, Cline, Aider, OpenCode, and other AI tools working in `ipo-desk-cli`.
 
-## Hard Guardrails (Never Violate)
-1. **Zero Hardcoding:** Never hardcode IPO names, fixed dates, GMPs, subscriptions, or mock fixtures in production code (`src/`, `update_data.py`, `web/`, `docs/index.html`). Keep fixtures strictly inside `tests/fixtures/`.
-2. **Strict IST Provenance:** All timestamps must use `Asia/Kolkata` (`UTC+05:30`, IST) with explicit `source_url`, `fetched_at_ist`, and `fetch_status`.
-3. **Non-Destructive Writes:** Never swallow scrape/API errors or overwrite valid `docs/data.json`, `docs/history.json`, or `docs/track_record.json` with empty payloads. Always write JSON via `src/rollback.py` (`save_backup`, `atomic_write_json`/`atomic_write_text`, `should_reject_wipe`).
-4. **Network-First PWA & Live Data:** `docs/sw.js` must stay strictly network-first (`cache: "no-store"`) for `*.json` files. `web/src/lib/api.ts` must reject `text/html` SPA fallbacks when fetching JSON.
-5. **Lifecycle-Aware Copy & Cache Invalidation:** Never emit intraday `"before 4:15 PM"` / waiting copy on `allotment_pending`, `allotment_out`, or `listed` IPOs. Regenerate `summary_en`/`summary_te`/`summary_hi` via `src/summary_gen.py` whenever `lifecycle_stage` changes or material deltas hit (`QIB >= 0.25x`, `total_sub >= 0.5x`, `GMP >= 2%`).
-6. **Multi-Source Review Schema Discipline:** Keep `community_buzz` (`brokerage_reviews`, `youtube_reviews`, `reddit_chatter`, `consensus`, plus legacy `bullish`/`red_flags`/`sources`/`summary`) tolerant of empty/rate-limited feeds with graceful fallback messaging.
-7. **AI Isolation & No Retired Models:** `src/ai_analyst.py` may only produce qualitative insights—never mutate numeric IPO fields. Do not hardcode deprecated Gemini model IDs (`gemini-1.5-flash`, `gemini-2.0-flash`, `gemini-2.5-flash`) in runtime code; use 24h cached dynamic discovery (`rules.yaml` + `ListModels`).
-8. **Zero Secrets & Zero Dev Jargon in UI:** Never commit API keys, tokens, `.env`, webhook URLs, or GitHub PATs. Never expose GitHub Secret names or developer setup dumps inside `web/` or `docs/index.html` user-facing modals — keep them strictly in `README.md`.
+## Project Identity
 
-## Architecture Principles — Polyglot / Best-Tool-for-the-Job
-- **Data Ingestion / Math / Consensus:** Python (`src/`, `update_data.py`).
-- **Edge Scheduling / Webhooks / Refresh Proxy:** Cloudflare Workers (`infra/cloudflare-worker-cron/`).
-- **Frontend / PWA:** Svelte 5 + TypeScript + Tailwind v4 (`web/`), with `docs/index.html` kept as legacy mirror.
-- **Automation / Hooks:** PowerShell (`.ps1`), GitHub Actions YAML, Python scripts.
+- Project: **WeLoveIPO** (`ipo-desk-cli`)
+- Live app: `https://weloveipo.pages.dev`
+- Legacy/public JSON mirror: `https://dineshmahanti-tech.github.io/ipo-desk-cli/`
+- Purpose: Indian Mainboard and SME IPO education, deterministic analysis, allotment/refund tracking, and listing-day awareness.
+- Scope is educational, not SEBI-registered investment advice. Never fabricate probabilities or present deterministic rules as statistical guarantees.
 
-## Standard Verification Commands
-- `python scripts/check_ci.py` — check GitHub Actions status of the latest non-bot commit on `main`
-- `python -m pytest -v` — full offline test suite
-- `python scripts/guard_checks.py --all` — secret, JSON syntax, sentinel-date, and deprecated-model scan
-- `python scripts/desk_ops.py --validate-schemas` — strict contract checks on `docs/*.json`
-- `python -m src.cli doctor` — invariant & data-integrity check
-- `cd web && npm run build` — Svelte 5 production build check (zero errors/warnings)
+## Real Architecture
 
-## STRICT CI & PUSH GATE (MANDATORY FOR EVERY COMMIT/PUSH)
-1. **Before starting new work or pushing:** Check the status of the latest non-bot commit on `main` using `python scripts/check_ci.py` (or `gh run list --branch main --limit 3` / `gh run view`).
-2. **If ANY check is red/failing (`failure`, `timed_out`, `action_required`, `startup_failure`):**
-   - STOP pushing new feature commits immediately.
-   - Read the failing job logs, identify the root cause, debug, and fix it cleanly.
-   - Re-run local checks (`npm run build` in `web/`, `python scripts/guard_checks.py --all`, and relevant `pytest` tests).
-   - Push the fix and **wait/verify** that the new commit passes ALL checks before starting or pushing anything else.
-3. **After every push:** Verify the remote CI checks for that exact commit finish **100% green** (ignore `[skip ci]` bot commits only if no code changed; never ignore failures on your own commits).
-4. **Never skip checks** with `--no-verify` or `[skip ci]` to hide a failure.
+- `web/`: Svelte 5, Vite, TypeScript, and Tailwind CSS v4 static PWA.
+- `src/`: Python ingestion, validation, scoring, alerts, AI orchestration, and atomic JSON writes.
+- `scripts/`: Python guards, schema checks, badge generation, doctor, and CI helpers.
+- `docs/`: Generated static JSON feeds, legacy mirror, API documentation, and public status assets.
+- `infra/cloudflare-worker-cron/`: Cloudflare Worker cron and edge endpoints.
+- `.github/workflows/`: GitHub Actions CI, deploy, live sync, and weekly audit.
+- `tests/`: Python pytest suite.
+- Key web entry points:
+  - `web/src/App.svelte`
+  - `web/src/lib/components/IpoCard.svelte`
+  - `web/src/lib/components/IpoDrawer.svelte`
+  - `web/src/lib/components/ToolsPage.svelte`
+  - `web/src/lib/components/LearnPage.svelte`
+  - `web/src/lib/components/PlayPage.svelte`
+  - `web/src/lib/api.ts`
+  - `web/src/utils/debugLog.ts`
 
-## Reusable Skills (`.agent/skills/`)
-- `ipo-desk-qa` — overarching dynamic maintenance & invariant guardrails
-- `ipo-source-debug` — broken scrapers, HTTP 403/404/429s, `gmp: partial (0 rows)`
-- `ipo-scoring-audit` — flat/clamped scores, tiny QIB bucket trap, OFS, ±5% circuit risk
-- `ai-model-health` — dynamic Gemini discovery, failover chain, sanitized telemetry
-- `ui-sync-qa` — `web/` + `docs/index.html` + `docs/sw.js`, Live Data Age, AllotHub, mobile QA
-- `release-preflight` — tests, schemas, secret scan, diff summary before push
+Do not rewrite the Svelte application as React or introduce a database/login/backend service for user state.
+
+## Product and UI Invariants
+
+- Use WeLoveIPO branding and never retain legacy product names or domains.
+- Preserve pure OLED dark mode (`#000000` page background) and the crisp light theme.
+- Optimize mobile-first layouts at `390px`; preserve keyboard and focus states.
+- Keep `/play`, `/learn`, and `/tools` lazy-loaded.
+- Use browser `localStorage` only for user preferences and private diary data. Never transmit PAN, email, phone, or other PII.
+- Render missing or TBA live fields as `Unavailable` or `TBA`. Never guess IPO names, dates, prices, GMP, subscription values, or probabilities.
+- Use a clean OLED placeholder state for unfinished routes/tabs/cards: a clear `Coming Soon` label, one-line scope description, and a link back to a working area.
+- Honest statuses:
+  - `✅ Done`: implemented, wired, and locally verified.
+  - `🟡 Partial / Beta`: core path works; document exact missing pieces.
+  - `🕒 Planned / Coming Soon`: placeholder or future work only.
+  - `⚪ Skipped / Out of Scope`: explicitly excluded.
+
+## Data, Privacy, and Safety Invariants
+
+- Zero secrets in source or documentation; never commit `.env` values, GitHub PATs, API keys, PANs, emails, or phone numbers.
+- Never hardcode live IPO names, fixed dates, GMP values, subscriptions, or production fixtures in `web/src/**`, `src/**`, or `update_data.py`. Fixtures belong in tests.
+- Use IST (`Asia/Kolkata`, `+05:30`) for timestamps and include source/fetch status provenance where feeds expose it.
+- Never overwrite valid `docs/data.json`, `docs/history.json`, or `docs/track_record.json` with empty/broken payloads.
+- Use `src/rollback.py` and the existing atomic write/rollback helpers for data writes.
+- Preserve network-first JSON behavior and `cache: "no-store"` for JSON feed requests.
+- Reject `text/html` SPA fallbacks in `web/src/lib/api.ts`.
+- Never expose developer setup dumps or secret names in user-facing UI.
+- LLM/AI code may explain data only; it must not mutate numeric IPO fields or fabricate evidence.
+
+## Engineering and Observability
+
+- Prefer surgical edits and existing patterns. Do not rewrite unrelated features.
+- Reuse `web/src/utils/debugLog.ts` for structured boundary logging.
+- Guard numeric and date calculations against `NaN`, `Infinity`, invalid dates, and missing fields.
+- Use concise JSDoc and `// Why:` comments for non-obvious math, thresholds, and date behavior.
+- Keep static hosting and data feeds free of login, database, paid API requirements, and server-side PII.
+
+## Verification and Git Workflow
+
+Run the smallest relevant checks, then the repository gate:
+
+```powershell
+Set-Location web
+npm.cmd run build
+Set-Location ..
+python scripts/guard_checks.py --all
+python scripts/desk_ops.py --validate-schemas
+python -m pytest -v
+python scripts/check_ci.py
+```
+
+Before committing, inspect:
+
+```powershell
+git diff --stat
+git diff --check
+```
+
+Never use `--no-verify` or `[skip ci]` to hide failures. Check CI before starting or pushing, stop on red CI, fix root causes, and verify the exact pushed commit is green.

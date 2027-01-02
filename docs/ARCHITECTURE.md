@@ -1,36 +1,53 @@
-# WeLoveIPO — Architecture Overview
+# WeLoveIPO — Architecture
 
 ## Repository Layout
+
 ```text
 ipo-desk-cli/
-├── web/                          # Svelte 5 + TypeScript + Tailwind v4 SPA (Cloudflare Pages)
-│   ├── public/                   # _headers, sw.js, theme-init.js, manifest.webmanifest, SEO assets
+├── web/                          # Svelte 5 + Vite + TypeScript PWA
+│   ├── public/                   # PWA shell, redirects, headers, theme init
 │   └── src/
-│       ├── intelligence/         # Deterministic ipoBrain, humanMind, localAskEngine, llmBridge, readinessProfile
-│       ├── game/                 # Pure Canvas 2D IPO Runner (config, icons, audio, engine)
-│       ├── data/                 # Visual learning hub content (ipoLearnData.ts)
-│       ├── utils/                # storageGuard, decisionEngine, analytics, DRHP X-Ray, Canvas PNGs, .ics, speech, llmContext, Diary
-│       └── lib/components/       # UI components, CommandPalette, & lazy-loaded /play, /learn, /tools pages
-├── src/                          # Python ingestion, scoring, AI router, verifier, alerts, rollback
-├── infra/cloudflare-worker-cron/ # Cloudflare Worker cron dispatcher, /ask, /why, WhatsApp KV routes
-├── config/                       # Shared public URLs and browser/Worker heuristic thresholds
-├── status-site/                  # Standalone zero-bloat noindex status page (mirrored at docs/status.html)
-├── docs/                         # Generated schema v2.0 JSON feeds & project documentation
-├── scripts/                      # guard_checks.py, desk_ops.py, badge generator
-├── tests/                        # Offline pytest suite
-└── .github/workflows/            # update-ipo.yml, ci.yml, deploy-web.yml, deploy-worker.yml
+│       ├── lib/components/       # App routes and UI components
+│       ├── intelligence/         # Deterministic and local intelligence modules
+│       ├── game/                 # IPO runner
+│       ├── data/                 # Static learning content
+│       └── utils/                # Storage, diary, speech, analytics, date and math helpers
+├── src/                          # Python ingestion, scoring, AI, alerts, rollback
+├── scripts/                      # Guards, schemas, CI, badges, doctor and QA
+├── docs/                         # Static JSON feeds, legacy mirror and documentation
+├── infra/cloudflare-worker-cron/ # Cloudflare Worker cron and edge endpoints
+├── config/                       # Public URLs and heuristic configuration
+├── status-site/                  # Static noindex status page
+└── .github/workflows/            # CI and deployment workflows
 ```
 
-## Data Flow
-1. **Trigger:** Cloudflare Worker cron dispatches `update-ipo.yml`; IST scheduling and throttling are derived from the current clock rather than fixed annual holiday dates.
-2. **Ingestion & Validation:** Parallel Python scrapers with per-host `Semaphore(2)`, jittered backoff, and 6h circuit breakers write validated `docs/*.json` atomically (`src/rollback.py`).
-3. **AI & Alerts:** Change-gated LLM summaries (0 tokens when unchanged) with multi-provider failover and Fact-Packet numeric verification. Unavailable metrics remain unavailable rather than being substituted with zero. Alerts deduplicate under `_ALERT_DEDUP_LOCK`.
-4. **Frontend:** Shared public URLs and heuristic thresholds live in `config/public_urls.json` and `config/ipo_heuristics.json`. `web/src/lib/api.ts` fetches JSON via `Promise.allSettled` + `AbortController` (`cache: "no-store"`), falling back cleanly across `raw.githubusercontent.com` → GitHub Pages → offline `sw.js` snapshot. UI calculations validate finite inputs and label missing live metrics.
+## Frontend
 
-## Lazy-Loading Strategy
-- Secondary routes (`/play`, `/learn`, `/tools`) and ECharts (`VelocityChart.svelte`) use dynamic `import()` so initial `/` stays fast and lightweight.
+- Primary routes are `/`, `/play`, `/learn`, and `/tools`.
+- `/play`, `/learn`, and `/tools` use dynamic imports to keep initial `/` output smaller.
+- `web/src/lib/api.ts` rejects HTML fallbacks, uses bounded retries, and can fall back to guarded local snapshots.
+- `web/src/utils/debugLog.ts` is the structured browser observability boundary.
+- Dark mode uses pure OLED `#000000` for the page. Light mode uses its existing crisp neutral palette.
 
-## Theming Rules (`OLED #000000` & Light Mode)
-- `web/src/app.css` declares `@custom-variant dark (&:where(.dark, .dark *));` so phone OS dark mode never overrides the user's Light toggle.
-- `web/public/theme-init.js` applies `.dark` / `data-theme` synchronously in `<head>` (CSP-safe `script-src 'self'`) to avoid flashing dark on load.
-- Dark mode uses pure OLED `#000000` page background, `#0b0b0b` cards, `#121212` surfaces, `#222222` borders, `#f1f5f9` primary text, and `#94a3b8` muted text.
+## Data Pipeline
+
+1. GitHub Actions or Cloudflare Worker triggers `update-ipo.yml`.
+2. Python ingestion validates and reconciles sources.
+3. Numeric and AI fields are guarded and change-gated.
+4. Writes use rollback/atomic helpers and update `docs/*.json`.
+5. The web app fetches static JSON first, with last-known-good browser snapshots as fallback.
+
+## JSON and Cache Rules
+
+- Static feeds remain network-first with `cache: "no-store"`.
+- Service workers must not cache JSON as a stale long-lived authority.
+- HTML SPA responses returned for missing JSON paths must be rejected.
+- Missing fields remain `Unavailable` or `TBA`.
+- Critical payloads must never be replaced with empty lists or broken JSON.
+
+## Deployment
+
+- Cloudflare Pages builds `web/` and serves `web/dist/`.
+- GitHub Pages mirrors `docs/`.
+- GitHub Actions runs CI and live sync.
+- Cloudflare Workers dispatch live refresh and optional edge routes.
