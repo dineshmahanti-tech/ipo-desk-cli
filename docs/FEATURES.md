@@ -25,9 +25,9 @@ Status labels: `✅ Done`, `🟡 Partial / Beta`, `🕒 Planned / Coming Soon`, 
 | 60-second Web Speech brief | ✅ Done | `speech.ts`, `IpoDrawer.svelte` |
 | Behavioral diary patterns | ✅ Done | `ipoAnalytics.ts`, `ToolsPage.svelte` |
 | Local IPO diary JSON backup | ✅ Done | `ipoDiaryStore.ts`, `ToolsPage.svelte` |
-| Historical replay | 🟡 Partial / Beta | Existing static learning data only; outcome replay dataset and reveal UI remain |
-| QR/compressed diary sync | 🟡 Partial / Beta | JSON export/import exists; QR/compressed merge UX remains |
-| Live embeddable divergence badge | 🕒 Planned / Coming Soon | Static accuracy badge exists; live HTML/SVG embed remains |
+| Historical replay | 🟡 Partial / Beta | Static `track_record.json` replay exists; 30-day outcome uses available/latest tracked fields or `Unavailable` |
+| QR/copy-paste diary sync | ✅ Done | Versioned sync string, QR generation, strict schema preview, duplicate detection, and safe merge |
+| Live embeddable divergence badge | ✅ Done | `docs/API.md` contains a dependency-free self-contained HTML/JS badge snippet |
 | Push login/account system | ⚪ Skipped / Out of Scope | Static app has no login or database |
 
 ## Browser Storage
@@ -52,7 +52,7 @@ PAN values, if entered, remain browser-local and must be masked in UI. No PAN is
 |---|---|---|
 | Live pipeline | ✅ Done | `update_data.py`, `src/ingest.py`, `src/rollback.py` |
 | Scoring and alerts | ✅ Done | `src/analyzer.py`, `src/ipo_agent.py`, `src/alerts.py` |
-| CLI status/briefing/ev/compare/export/doctor | ✅ Done | `src/cli.py` |
+| CLI status/briefing/ev/compare/watch/odds/export/doctor | ✅ Done | `src/cli.py` |
 | Rich/text TUI | 🕒 Planned / Coming Soon | Optional future command in `src/cli.py` |
 
 ## Data and CI

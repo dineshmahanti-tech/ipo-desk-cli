@@ -8,7 +8,11 @@ This handover is the operational summary for the next AI session. Universal rule
 - Branch: `main`
 - Live app: `https://weloveipo.pages.dev`
 - Public JSON mirror: `https://dineshmahanti-tech.github.io/ipo-desk-cli/`
-- Latest audit commit context: `756edbc` (`feat(tools): phase 1 capital rotation timeline & registrar 1-tap helper`)
+- Latest completed implementation commits:
+  - `756edbc` — Phase 1 capital rotation and registrar helper
+  - `dca3ac5` — Phase 2 momentum, peer valuation, speech, and diary profiler
+  - `28e436d` — Phase 3 replay and zero-server diary sync
+- Phase 4 CLI/API work is verified locally and ready for this commit.
 - Architecture: static Svelte 5/Vite/TypeScript PWA, Python ingestion and CLI, Cloudflare Pages/Workers, GitHub Pages/static JSON.
 - The working tree may contain verified local source changes awaiting the repository's next commit sequence. Do not assume every uncommitted file is complete.
 - Local web build status: Phase 2 changes were verified by `npm.cmd run build` with exit 0.
@@ -38,9 +42,9 @@ This handover is the operational summary for the next AI session. Universal rule
 | Feature | Status | Missing or remaining scope |
 |---|---|---|
 | Allotment odds and waiting room | ✅ Done | Uses live/cached feed fields; no fake probabilities |
-| Historical time-machine replay | 🟡 Partial / Beta | Static simulator concepts exist; dedicated historical snapshot picker and 30-day reveal remain |
-| Compressed QR/copy-paste diary sync | 🟡 Partial / Beta | Versioned JSON export/import exists; compressed payload and QR UI remain |
-| Embeddable live divergence badge | 🟡 Partial / Beta | Static accuracy SVG exists; embed HTML/SVG live divergence snippet remains |
+| Historical time-machine replay | 🟡 Partial / Beta | Static track-record replay is wired; unavailable 30-day fields stay explicit |
+| QR/copy-paste diary sync | ✅ Done | Versioned sync string, QR export, strict preview, duplicate detection, safe merge |
+| Embeddable live divergence badge | ✅ Done | Dependency-free snippet documented in `docs/API.md` |
 
 ### Python pipelines and CLI
 
@@ -63,21 +67,20 @@ This handover is the operational summary for the next AI session. Universal rule
 
 ## Active Placeholder / Incomplete States
 
-- Historical replay: no dedicated static outcome snapshot implementation is yet present. The `/learn` route is complete, but a replay dataset/choice/reveal panel remains future work.
-- QR/copy-paste sync: only JSON file import/export and wrapped export exist; add compression and QR UI only after strict schema merge preview is implemented.
-- Live divergence badge: no embeddable live QIB/GMP badge is currently wired to `docs/*.json`.
+- Historical replay: static track-record replay is available under `/learn`; 30-day outcomes remain `Unavailable` when the feed does not expose them.
+- QR/copy-paste sync: payload export/import is wired in `/tools`; the payload uses compact versioned base64 encoding.
+- Live divergence badge: the public API snippet fetches `docs/data.json` directly; missing fields stay unavailable.
 - Rich TUI: `ipo-desk-cli watch`/`odds --pans` is optional and not yet implemented.
 
 No route should render an empty placeholder. If unfinished UI is temporarily needed, show a deliberate `Coming Soon` state with a one-line description and working navigation.
 
 ## Pending and Next Priorities
 
-1. Complete historical replay with static, clearly labeled Day-3 snapshots and 30-day outcomes.
-2. Add versioned compressed diary sync plus preview diff and safe merge.
-3. Add a self-contained live divergence HTML/SVG badge backed only by static JSON.
-4. Optionally add guarded Rich/Textual CLI commands; keep dependencies optional.
-5. Add focused frontend tests for capital allocation, IST dates, peer thresholds, diary merge, and speech capability fallback.
-6. Fix any remaining ready-to-run storage/readiness mismatches only after direct code verification.
+1. Improve replay coverage by adding explicit static 30-day outcomes where a provenance-backed source exists.
+2. Optionally add actual compression-stream encoding to diary sync while retaining base64 compatibility.
+3. Optionally add guarded Rich/Textual CLI commands; keep dependencies optional.
+4. Add focused frontend tests for capital allocation, IST dates, peer thresholds, diary merge, and speech capability fallback.
+5. Fix any remaining storage/readiness mismatches only after direct code verification.
 
 ## Hard Invariants
 

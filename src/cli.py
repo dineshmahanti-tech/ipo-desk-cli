@@ -150,6 +150,46 @@ def cmd_export_csv(data: Dict[str, Any], out_path: Path) -> int:
     return 0
 
 
+def cmd_watch(data: Dict[str, Any]) -> int:
+    """Print a compact read-only live watch dashboard."""
+    print(f"WeLoveIPO Watch | Sync: {data.get('last_updated_ist', 'Unavailable')} | Mood: {data.get('market_mood', 'Unavailable')}")
+    print("-" * 96)
+    for ipo in data.get("ipos", []):
+        if ipo.get("lifecycle_stage") not in ("open", "closing_today", "allotment_pending", "allotment_out"):
+            continue
+        qib = ipo.get("sub_qib")
+        gmp = ipo.get("gmp_pct")
+        print(
+            f"{str(ipo.get('name', 'Unavailable'))[:24]:<24} "
+            f"{str(ipo.get('lifecycle_stage', 'Unavailable')):<18} "
+            f"QIB {str(qib if qib is not None else 'Unavailable'):>10}  "
+            f"GMP {str(gmp if gmp is not None else 'Unavailable'):>8}%"
+        )
+    return 0
+
+
+def cmd_odds(data: Dict[str, Any], pans: int) -> int:
+    """Reuse the CLI EV/lot math to show a capped per-PAN application view."""
+    pans = max(1, pans)
+    print(f"WeLoveIPO Odds | PANs: {pans}")
+    print("-" * 72)
+    for ipo in data.get("ipos", []):
+        lot_cost = ipo.get("lot_cost_num")
+        retail_sub = ipo.get("sub_retail")
+        if not isinstance(lot_cost, (int, float)) or lot_cost <= 0:
+            continue
+        if not isinstance(retail_sub, (int, float)) or retail_sub <= 0:
+            print(f"{str(ipo.get('name', 'Unavailable'))[:30]:<30} Subscription: Unavailable")
+            continue
+        probability = max(0.0, 1.0 - (1.0 - 1.0 / retail_sub) ** pans)
+        print(
+            f"{str(ipo.get('name', 'Unavailable'))[:30]:<30} "
+            f"Lot INR {int(lot_cost):,} | "
+            f"~{probability * 100:.1f}% >= 1 lot"
+        )
+    return 0
+
+
 def main(argv: List[str] | None = None) -> int:
     """CLI entrypoint for status, briefing, ev, compare, export, and doctor commands."""
     parser = argparse.ArgumentParser(prog="ipo-desk-cli", description="Indian Mainboard & SME IPO research CLI")
@@ -163,6 +203,9 @@ def main(argv: List[str] | None = None) -> int:
     cmp_p.add_argument("names", nargs="+")
     exp_p = sub.add_parser("export", help="Export IPOs to CSV")
     exp_p.add_argument("--csv", dest="csv_path", default="ipo_export.csv")
+    sub.add_parser("watch", help="Show a compact read-only watch dashboard")
+    odds_p = sub.add_parser("odds", help="Show deterministic retail odds across feed data")
+    odds_p.add_argument("--pans", type=int, default=1)
     sub.add_parser("doctor", help="Validate JSON integrity & financial invariants")
 
     args = parser.parse_args(argv)
@@ -179,6 +222,10 @@ def main(argv: List[str] | None = None) -> int:
         return cmd_compare(data, args.names)
     if args.command == "export":
         return cmd_export_csv(data, Path(args.csv_path))
+    if args.command == "watch":
+        return cmd_watch(data)
+    if args.command == "odds":
+        return cmd_odds(data, args.pans)
     return 1
 
 

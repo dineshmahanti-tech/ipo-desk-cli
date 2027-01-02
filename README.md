@@ -43,10 +43,11 @@ flowchart LR
 | Diary behavioral patterns | ✅ Done | Only renders factual patterns after enough local entries exist |
 | My IPO Diary | ✅ Done | Local-only add/update/remove/export/import, streak and bias summaries |
 | Static PWA | ✅ Done | OLED/light themes, offline shell, 390px mobile layout, lazy routes |
-| Python CLI | 🟡 Partial / Beta | `status`, `briefing`, `ev`, `compare`, `export`, and `doctor`; richer watch/odds TUI is optional |
-| Historical replay | 🟡 Partial / Beta | Static learning/simulator concepts exist; a dedicated outcome replay dataset is not yet complete |
-| Compressed QR diary sync | 🟡 Partial / Beta | JSON export/import exists; compressed string and QR workflows are not complete |
-| Public API badge/snippet | 🟡 Partial / Beta | Static JSON API and accuracy SVG exist; embeddable live divergence badge is pending |
+| Python CLI | ✅ Done | `status`, `briefing`, `ev`, `compare`, `watch`, `odds --pans`, `export`, and `doctor`; Rich/Textual TUI is optional |
+| Historical replay | 🟡 Partial / Beta | Static track-record replay is available; 30-day facts remain unavailable where the feed lacks them |
+| QR/copy-paste diary sync | ✅ Done | Versioned sync string, QR export, strict preview, duplicate detection, and safe merge |
+| Public API badge/snippet | ✅ Done | Static JSON API docs include a dependency-free live divergence badge snippet |
+| Rich/text CLI | 🟡 Partial / Beta | Existing text CLI is complete; optional Rich/Textual TUI remains unimplemented |
 
 ## Architecture
 

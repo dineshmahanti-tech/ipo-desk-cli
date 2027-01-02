@@ -58,9 +58,28 @@ Consumers must treat missing, null, `TBA`, `TBD`, and unknown values as unavaila
 - Append `?v=<timestamp>` only for diagnostic cache bypasses.
 - PWA/service-worker JSON rules must remain network-first.
 
-## Embeddable Badge Status
+## Embeddable Live QIB/GMP Divergence Badge
 
-The existing `accuracy-badge.svg` is a static historical accuracy badge. An embeddable live QIB/GMP divergence badge is planned but is not yet implemented. Do not mark a placeholder as live.
+This dependency-free snippet fetches the static JSON feed and renders a live/cached data-label:
+
+```html
+<div id="weloveipo-badge">Loading WeLoveIPO divergence…</div>
+<script>
+  fetch("https://dineshmahanti-tech.github.io/ipo-desk-cli/data.json", { cache: "no-store" })
+    .then((response) => response.ok ? response.json() : Promise.reject(new Error("Feed unavailable")))
+    .then((payload) => {
+      const ipos = Array.isArray(payload.ipos) ? payload.ipos : [];
+      const first = ipos.find((ipo) => ipo.sub_qib != null || ipo.gmp_pct != null) || null;
+      const qib = first && first.sub_qib != null ? `${first.sub_qib}x` : "Unavailable";
+      const gmp = first && first.gmp_pct != null ? `${first.gmp_pct}%` : "Unavailable";
+      document.getElementById("weloveipo-badge").textContent =
+        `${first ? first.name : "No active IPO"} · QIB ${qib} · GMP ${gmp}`;
+    })
+    .catch(() => {
+      document.getElementById("weloveipo-badge").textContent = "WeLoveIPO · data unavailable";
+    });
+</script>
+```
 
 ## Disclaimer
 
