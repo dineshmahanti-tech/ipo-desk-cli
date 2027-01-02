@@ -15,6 +15,8 @@
   import { finiteMetric } from '../ipoMetrics';
   import { formatIstDate, formatIstTimestamp } from '../ipoDates';
   import { createTraceId, debugLog, safeErrorSummary } from '../../utils/debugLog';
+  import { createDiarySyncPayload, encodeDiarySyncPayload, decodeDiarySyncPayload, previewDiaryMerge } from '../../utils/diarySync';
+  import QRCode from 'qrcode';
 
   let {
     ipos = [],
@@ -28,7 +30,7 @@
     onOpenPlay?: () => void;
   } = $props();
 
-  let subTab = $state<'odds' | 'capital' | 'reality' | 'wait' | 'diary'>('odds');
+  let subTab = $state<'odds' | 'capital' | 'reality' | 'wait' | 'diary' | 'sync'>('odds');
   let rewindIdx = $state(0);
   let benchAnnualPct = $state(12);
   let benchmarkLotCost = $state(15000);
@@ -109,6 +111,11 @@
   let newStatus = $state<DiaryStatus>('Applied');
   let newPnl = $state(0);
   let diaryMsg = $state('');
+  let syncString = $state('');
+  let syncImport = $state('');
+  let qrDataUrl = $state('');
+  let syncPreview = $state<{ newEntries: DiaryEntry[]; duplicateIds: number } | null>(null);
+  let syncError = $state('');
 
   const summary = $derived(summarizeDiary(entries));
   const luck = $derived(calcLuckStreak(entries, retailSub));
@@ -169,6 +176,49 @@
     debugLog.info('export.diary_created', { entryCount: entries.length }, { traceId });
   }
 
+  async function generateDiarySync() {
+    const payload = createDiarySyncPayload(entries, formatIstTimestamp());
+    syncString = encodeDiarySyncPayload(payload);
+    try {
+      qrDataUrl = await QRCode.toDataURL(syncString, { width: 320, margin: 2, errorCorrectionLevel: 'M' });
+      debugLog.info('diary.sync_qr_created', { entryCount: entries.length });
+    } catch (error) {
+      qrDataUrl = '';
+      syncError = 'QR generation is unavailable in this browser.';
+      debugLog.warn('diary.sync_qr_failed', { summary: safeErrorSummary(error) });
+    }
+  }
+
+  function copyDiarySync() {
+    if (!syncString) return;
+    navigator.clipboard?.writeText(syncString).then(() => {
+      syncError = 'Sync string copied.';
+    });
+  }
+
+  function previewDiarySync() {
+    const payload = decodeDiarySyncPayload(syncImport);
+    if (!payload) {
+      syncPreview = null;
+      syncError = 'Invalid or unsupported sync string.';
+      return;
+    }
+    syncPreview = previewDiaryMerge(entries, payload.entries);
+    syncError = `${payload.entries.length} imported entry(s) · strict schema v1.`;
+  }
+
+  function mergeDiarySync() {
+    if (!syncPreview) return;
+    const mergedCount = syncPreview.newEntries.length;
+    const existingIds = new Set(entries.map((entry) => entry.id));
+    const merged = [...syncPreview.newEntries.filter((entry) => !existingIds.has(entry.id)), ...entries];
+    entries = merged;
+    saveDiary(entries);
+    syncPreview = null;
+    syncImport = '';
+    syncError = `Merged ${mergedCount} new entry(s); existing entries were preserved.`;
+  }
+
   function importDiary(ev: Event) {
     const input = ev.target as HTMLInputElement;
     const file = input.files?.[0];
@@ -223,7 +273,7 @@
 
   <!-- Tool Sub-Tabs -->
   <div class="flex flex-wrap gap-1.5 text-xs font-bold">
-    {#each [['odds', 'Odds Calculator'], ['capital', 'Capital Rotation'], ['reality', 'GMP Reality Check'], ['wait', 'Allotment Wait-Room'], ['diary', 'My IPO Diary']] as [id, lbl] (id)}
+    {#each [['odds', 'Odds Calculator'], ['capital', 'Capital Rotation'], ['reality', 'GMP Reality Check'], ['wait', 'Allotment Wait-Room'], ['diary', 'My IPO Diary'], ['sync', 'Device Sync']] as [id, lbl] (id)}
       <button
         type="button"
         onclick={() => (subTab = id as typeof subTab)}
@@ -544,7 +594,42 @@
         {/each}
       </div>
     </section>
-  {:else}
+  {:else if subTab === 'sync'}
+    <section class="glass-panel rounded-2xl p-4 sm:p-6 space-y-4 text-xs">
+      <div>
+        <h3 class="text-base font-extrabold">Zero-Server Diary Sync</h3>
+        <p class="text-slate-600 dark:text-slate-400 mt-0.5">Export a versioned sync payload or copy-paste it between devices. No server or account is used.</p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="rounded-2xl p-3 bg-slate-100 dark:bg-[#121212] border border-slate-200 dark:border-[#222222] space-y-2">
+          <strong>1. Export this device</strong>
+          <button type="button" onclick={generateDiarySync} class="block px-3 py-2 rounded-xl bg-emerald-500 text-slate-950 font-black">Generate Sync String + QR</button>
+          {#if syncString}
+            <textarea readonly value={syncString} aria-label="Diary sync string" class="w-full min-h-24 px-3 py-2 rounded-xl bg-white dark:bg-black border border-slate-300 dark:border-[#222222] text-[9px] break-all"></textarea>
+            <button type="button" onclick={copyDiarySync} class="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-[#222222] font-bold">Copy Sync String</button>
+          {/if}
+          {#if qrDataUrl}
+            <img src={qrDataUrl} alt="Diary sync QR code" class="w-full max-w-[320px] mx-auto rounded-xl bg-white p-2" />
+          {/if}
+        </div>
+
+        <div class="rounded-2xl p-3 bg-slate-100 dark:bg-[#121212] border border-slate-200 dark:border-[#222222] space-y-2">
+          <strong>2. Import another device</strong>
+          <textarea bind:value={syncImport} placeholder="Paste WLIPO1 sync string…" class="w-full min-h-24 px-3 py-2 rounded-xl bg-white dark:bg-black border border-slate-300 dark:border-[#222222] text-[9px] break-all"></textarea>
+          <button type="button" onclick={previewDiarySync} class="px-3 py-2 rounded-xl border border-sky-500/40 text-sky-700 dark:text-sky-300 font-black">Preview Merge</button>
+          {#if syncPreview}
+            <div class="rounded-xl p-2.5 border border-emerald-500/25 bg-emerald-500/10">
+              <strong>{syncPreview.newEntries.length} new entries found</strong>
+              <div class="text-[10px] text-slate-600 dark:text-slate-400">{syncPreview.duplicateIds} duplicate(s) skipped. Existing diary entries are preserved.</div>
+              <button type="button" onclick={mergeDiarySync} class="mt-2 px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-black">Merge Safely</button>
+            </div>
+          {/if}
+        </div>
+      </div>
+      {#if syncError}<p class="text-[10px] text-slate-600 dark:text-slate-400">{syncError}</p>{/if}
+    </section>
+  {:else if subTab === 'diary'}
     <section class="glass-panel rounded-2xl p-4 sm:p-6 space-y-4 text-xs">
       <div class="rounded-2xl p-3 bg-emerald-500/10 border border-emerald-500/25 space-y-1">
         <div class="flex items-center justify-between gap-2">

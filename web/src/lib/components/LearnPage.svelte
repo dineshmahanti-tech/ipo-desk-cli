@@ -9,8 +9,20 @@
   import ipoHeuristics from '../ipoPolicy';
   import LearnVisuals from './LearnVisuals.svelte';
   import PreOpenSimulator from './PreOpenSimulator.svelte';
+  import HistoricalReplay from './HistoricalReplay.svelte';
+  import type { TrackRecordEntry } from '../types';
 
-  let { lang = 'en', onExit, onOpenPlay }: { lang?: LangCode; onExit: () => void; onOpenPlay: () => void } = $props();
+  let {
+    lang = 'en',
+    trackRecord = [],
+    onExit,
+    onOpenPlay
+  }: {
+    lang?: LangCode;
+    trackRecord?: TrackRecordEntry[];
+    onExit: () => void;
+    onOpenPlay: () => void;
+  } = $props();
   let speakingId = $state<string | null>(null);
 
   function toggleSpeak(id: string, title: string, meaning: string, example: string) {
@@ -135,6 +147,8 @@
   </section>
 
   <PreOpenSimulator />
+
+  <HistoricalReplay records={trackRecord} />
 
   <!-- Search + Category Filter Pills -->
   <div class="space-y-2.5">

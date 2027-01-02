@@ -651,7 +651,7 @@
   {:else if showLearn}
     <RouteErrorBoundary route="Learn" loadError={routeLoadError?.route === 'Learn' ? routeLoadError.summary : null}>
       {#if LearnPageComp}
-        <LearnPageComp {lang} onExit={closeLearn} onOpenPlay={openPlay} />
+        <LearnPageComp {lang} {trackRecord} onExit={closeLearn} onOpenPlay={openPlay} />
       {:else if routeLoadError?.route !== 'Learn'}
         <div class="glass-panel rounded-2xl p-8 text-center text-xs text-slate-400 animate-pulse">Loading IPO Learn Hub…</div>
       {/if}
