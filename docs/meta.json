@@ -1,5 +1,5 @@
 {
-  "last_run_ist": "02 Jan 2027, 04:30 PM IST",
+  "last_run_ist": "02 Jan 2027, 04:35 PM IST",
   "fetch_status": "ok",
   "source_url": "https://ipoji.com/ipo-subscription-status",
   "error_message": null,
@@ -170,13 +170,13 @@
     }
   },
   "agent_meta": {
-    "last_run_ist": "02 Jan 2027, 04:30 PM IST",
+    "last_run_ist": "02 Jan 2027, 04:35 PM IST",
     "state_hash": "c6c345b3d29ea95f",
     "changed": false,
     "change_reasons": [],
     "budget_cap": 4,
     "calls_used": 0,
-    "tokens_saved_runs": 239,
+    "tokens_saved_runs": 240,
     "provider_used": "gemini:gemini-3.1-flash-lite",
     "model_used": "gemini-3.1-flash-lite",
     "ai_status": "skipped_unchanged",
@@ -197,18 +197,12 @@
         "[YouTube] Oswal Cables IPO Review || Should You Apply? || Paryan Sharma - YouTube"
       ],
       "red_flags": [
-        "[Business Today] Oswal Cables IPO: Should you subscribe or skip? Check rating, reviews & risks - Business Today",
-        "[Univest] Oswal Cables IPO Day 2: Subscription Status, Price Band Rs 100 to Rs 106, Lot Size, Financials and Risks - Univest"
+        "[Business Today] Oswal Cables IPO: Should you subscribe or skip? Check rating, reviews & risks - Business Today"
       ],
       "sources": [
         {
           "title": "Business Today: Oswal Cables IPO: Should you subscribe or ski",
           "url": "https://news.google.com/rss/articles/CBMi3AFBVV95cUxQcXJjLXhGam0yQVVZVlNkbGRncHdBRVZmQ1FjNHVrQ3hVbGdqUlY5Tzk0Z2pPdlRzRl9yU3hmZ1hiMmczOGZBSmFoV1ZlbE9UNENlR0d3YzZsUmZlLVdOb3ZEdm5rQXVIb19JSmI0SXFxUS1FNHBLNUUyR0ZScnI2ejlKalV4a2JPVnVFUkNvRkZhU05SNkpyYlFpUGtVMlVJbTBfUXJVb3NGS0p0Y2RleEhqQU5iM3o4MUFnT1RlVHc1Wm1KT1VTTUx5SWJrOTJselpJM2pNMTJYTnR50gHiAUFVX3lxTE1jeXJlUjhfbnpXcXZSNmNUdFpfMWktVlNYMUx2eXZkRi1iMEJheC1aT2pSMUZObmpNZHQ1ZnVxSHU5QU1nN3BVUXpyMy1aY18tYTV3eG1OdnhieDJ4cFB2anBkSDJncmpnX2xPOXROd0VvVlFnZmljQnlpYUIxZlZVSDF1RE93c0FYRjhQYmlLNXFDSlgyTjhrVXlJQzhGcTMwWDhpV2NNdnBEM0l0RGpZWEZGNlhMNHVxS3NTcWZCT09tM0FBYnQySnNCVnlWSHROVmZFVVdyWFdMLXpZbU5tQlE?oc=5",
-          "pillar": "brokerage"
-        },
-        {
-          "title": "Univest: Oswal Cables IPO Day 2: Subscription Status, ",
-          "url": "https://news.google.com/rss/articles/CBMi6gFBVV95cUxOZWphaFRZN2pQLWdvUHJ0N3pEdElpNHYzcVZhUm1uQkRlN2dhbnhNbWxNMWR5SzREWFppTWNYUVFCbnlFcHRPQ2tZOU03UUk3b2JXQ1JNY016dDkxdTJVOWpZdWJYVVRoVlp6d2RwNGMwRTUxenNKWTZuazg2ZEwzdWJzRUJNRGlMMXNSd3l5LUcySWg5YlNiRjJVVUFCc1AxZUlTMjJwQ19GRHJwZ2VkbkZrMnBuR2JvMFdFcXRXcVJMTk54UFh4d1J1bDF3RzZvNGV6U3RFUlhzVWJsbkpHUS03QnJUanZ2Rmc?oc=5",
           "pillar": "brokerage"
         },
         {
@@ -230,29 +224,27 @@
           "title": "YouTube: Oswal Cables IPO Review | Oswal Cables IPO la",
           "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE9HaDFFOE1pTUlBN0xDS04zd3VtS1VUblB6c1ZycUZjcDV5SVZoRTBxNmlDc2pjOVd2UHZSaDEwQkZBc3lUWklyLUl4ZlVWOXNIb3RvY0dB?oc=5",
           "pillar": "youtube"
+        },
+        {
+          "title": "YouTube: Transline Technologies IPO review | Transline",
+          "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE1oaVh0bTFUTFlsOHE2S0tPV2luYWFTVE8zdEVqWWVFSEJIbzg0S19QMzBOVTJuVXhjc0l5NVNJZlhYUkpmaHlPMmdKLWxCczZZa0MyQ2JR?oc=5",
+          "pillar": "youtube"
         }
       ],
-      "summary": "Mixed consensus (29% bullish / 33% cautious) across 3 brokerage note(s), 4 YouTube review(s).",
+      "summary": "Mixed consensus (35% bullish / 20% cautious) across 2 brokerage note(s), 4 YouTube review(s).",
       "consensus": {
-        "bullish_pct": 29,
-        "neutral_pct": 38,
-        "bearish_pct": 33,
+        "bullish_pct": 35,
+        "neutral_pct": 45,
+        "bearish_pct": 20,
         "verdict": "Mixed",
-        "summary": "Mixed consensus (29% bullish / 33% cautious) across 3 brokerage note(s), 4 YouTube review(s).",
-        "total_mentions": 7
+        "summary": "Mixed consensus (35% bullish / 20% cautious) across 2 brokerage note(s), 4 YouTube review(s).",
+        "total_mentions": 6
       },
       "brokerage_reviews": [
         {
           "title": "Oswal Cables IPO: Should you subscribe or skip? Check rating, reviews & risks - Business Today",
           "url": "https://news.google.com/rss/articles/CBMi3AFBVV95cUxQcXJjLXhGam0yQVVZVlNkbGRncHdBRVZmQ1FjNHVrQ3hVbGdqUlY5Tzk0Z2pPdlRzRl9yU3hmZ1hiMmczOGZBSmFoV1ZlbE9UNENlR0d3YzZsUmZlLVdOb3ZEdm5rQXVIb19JSmI0SXFxUS1FNHBLNUUyR0ZScnI2ejlKalV4a2JPVnVFUkNvRkZhU05SNkpyYlFpUGtVMlVJbTBfUXJVb3NGS0p0Y2RleEhqQU5iM3o4MUFnT1RlVHc1Wm1KT1VTTUx5SWJrOTJselpJM2pNMTJYTnR50gHiAUFVX3lxTE1jeXJlUjhfbnpXcXZSNmNUdFpfMWktVlNYMUx2eXZkRi1iMEJheC1aT2pSMUZObmpNZHQ1ZnVxSHU5QU1nN3BVUXpyMy1aY18tYTV3eG1OdnhieDJ4cFB2anBkSDJncmpnX2xPOXROd0VvVlFnZmljQnlpYUIxZlZVSDF1RE93c0FYRjhQYmlLNXFDSlgyTjhrVXlJQzhGcTMwWDhpV2NNdnBEM0l0RGpZWEZGNlhMNHVxS3NTcWZCT09tM0FBYnQySnNCVnlWSHROVmZFVVdyWFdMLXpZbU5tQlE?oc=5",
           "source": "Business Today",
-          "sentiment": "Bearish",
-          "pillar": "brokerage"
-        },
-        {
-          "title": "Oswal Cables IPO Day 2: Subscription Status, Price Band Rs 100 to Rs 106, Lot Size, Financials and Risks - Univest",
-          "url": "https://news.google.com/rss/articles/CBMi6gFBVV95cUxOZWphaFRZN2pQLWdvUHJ0N3pEdElpNHYzcVZhUm1uQkRlN2dhbnhNbWxNMWR5SzREWFppTWNYUVFCbnlFcHRPQ2tZOU03UUk3b2JXQ1JNY016dDkxdTJVOWpZdWJYVVRoVlp6d2RwNGMwRTUxenNKWTZuazg2ZEwzdWJzRUJNRGlMMXNSd3l5LUcySWg5YlNiRjJVVUFCc1AxZUlTMjJwQ19GRHJwZ2VkbkZrMnBuR2JvMFdFcXRXcVJMTk54UFh4d1J1bDF3RzZvNGV6U3RFUlhzVWJsbkpHUS03QnJUanZ2Rmc?oc=5",
-          "source": "Univest",
           "sentiment": "Bearish",
           "pillar": "brokerage"
         },
@@ -295,8 +287,8 @@
         }
       ],
       "reddit_chatter": [],
-      "fetched_at_ist": "02 Jan 2027, 10:30 AM IST",
-      "fetched_at_iso": "2027-01-02T10:30:33.050837+05:30"
+      "fetched_at_ist": "02 Jan 2027, 04:35 PM IST",
+      "fetched_at_iso": "2027-01-02T16:35:24.915075+05:30"
     },
     "transline technologies": {
       "bullish": [
@@ -408,8 +400,8 @@
         }
       ],
       "reddit_chatter": [],
-      "fetched_at_ist": "02 Jan 2027, 10:30 AM IST",
-      "fetched_at_iso": "2027-01-02T10:30:33.050837+05:30"
+      "fetched_at_ist": "02 Jan 2027, 04:35 PM IST",
+      "fetched_at_iso": "2027-01-02T16:35:24.915075+05:30"
     },
     "shriram food industry": {
       "bullish": [
@@ -522,8 +514,8 @@
         }
       ],
       "reddit_chatter": [],
-      "fetched_at_ist": "02 Jan 2027, 10:30 AM IST",
-      "fetched_at_iso": "2027-01-02T10:30:33.050837+05:30"
+      "fetched_at_ist": "02 Jan 2027, 04:35 PM IST",
+      "fetched_at_iso": "2027-01-02T16:35:24.915075+05:30"
     },
     "conceptia technologies": {
       "bullish": [],
@@ -579,8 +571,8 @@
         }
       ],
       "reddit_chatter": [],
-      "fetched_at_ist": "02 Jan 2027, 10:30 AM IST",
-      "fetched_at_iso": "2027-01-02T10:30:33.050837+05:30"
+      "fetched_at_ist": "02 Jan 2027, 04:35 PM IST",
+      "fetched_at_iso": "2027-01-02T16:35:24.915075+05:30"
     }
   },
   "whatsapp_health": {
@@ -589,7 +581,7 @@
     "sent_count": 0,
     "failed_count": 0,
     "suppressed_duplicates": 0,
-    "last_checked_ist": "02 Jan 2027, 04:30 PM IST",
+    "last_checked_ist": "02 Jan 2027, 04:35 PM IST",
     "error": ""
   }
 }
