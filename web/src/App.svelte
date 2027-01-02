@@ -17,6 +17,8 @@
   import PortfolioPlanner from './lib/components/PortfolioPlanner.svelte';
   import AskCopilot from './lib/components/AskCopilot.svelte';
   import CommandPalette from './lib/components/CommandPalette.svelte';
+  import TrustDrawer from './lib/components/TrustDrawer.svelte';
+  import type { TrustTab } from './lib/components/TrustDrawer.svelte';
   import RouteErrorBoundary from './lib/components/RouteErrorBoundary.svelte';
 
   type Tab = 'live' | 'upcoming' | 'allot' | 'track' | 'compare' | 'apps';
@@ -58,7 +60,8 @@
   let selectedIpo = $state<IpoEntry | null>(null);
   let quickCheckIpo = $state<IpoEntry | null>(null);
   let alertsOpen = $state(false);
-  let infoModal = $state<'methodology' | 'privacy' | null>(null);
+  let trustOpen = $state(false);
+  let trustTab = $state<TrustTab>('disclaimer');
   let showPlay = $state(typeof window !== 'undefined' && window.location.pathname === '/play');
   let showLearn = $state(typeof window !== 'undefined' && window.location.pathname === '/learn');
   let showTools = $state(typeof window !== 'undefined' && window.location.pathname === '/tools');
@@ -446,7 +449,7 @@
         quickCheckIpo = null;
         paletteOpen = false;
         alertsOpen = false;
-        infoModal = null;
+        trustOpen = false;
       }
     };
     const onDocClick = (e: MouseEvent) => {
@@ -868,14 +871,7 @@
   {/if}
   </main>
 
-  <footer class="mt-8 pt-4 border-t border-slate-200 dark:border-white/[0.06] text-[11px] text-slate-600 dark:text-slate-400 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-    <p><strong>Disclaimer:</strong> Educational &amp; research tool only — not SEBI-registered investment advice. GMP is unofficial and indicative.</p>
-    <div class="flex flex-wrap items-center gap-3 shrink-0 font-semibold">
-      <button type="button" onclick={() => (infoModal = 'methodology')} class="hover:text-emerald-600 dark:hover:text-emerald-400 underline cursor-pointer">Methodology</button>
-      <button type="button" onclick={() => (infoModal = 'privacy')} class="hover:text-emerald-600 dark:hover:text-emerald-400 underline cursor-pointer">Privacy</button>
-    </div>
-  </footer>
-</div>
+  </div>
 
 <!-- Mobile Bottom Navigation -->
 <nav aria-label="Mobile navigation" class="lg:hidden fixed bottom-0 inset-x-0 z-30 glass-panel chrome-blur border-t border-slate-200 dark:border-white/[0.08] flex items-center justify-around py-2 text-[10px] font-bold">
@@ -986,65 +982,10 @@
   </div>
 {/if}
 
-{#if infoModal === 'methodology'}
-  <!-- svelte-ignore a11y_click_events_have_key_events -->
-  <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div onclick={() => (infoModal = null)} class="fixed inset-0 z-50 bg-slate-950/80 flex items-center justify-center p-4">
-    <div onclick={(e) => e.stopPropagation()} class="sheet-rise glass-panel rounded-3xl max-w-lg w-full max-h-[85vh] overflow-y-auto p-5 sm:p-6 space-y-3.5 text-xs relative">
-      <button type="button" onclick={() => (infoModal = null)} aria-label="Close methodology dialog" class="absolute top-4 right-4 cursor-pointer"><X class="w-4 h-4" /></button>
-      <div>
-        <span class="text-[10px] font-black uppercase tracking-wider text-emerald-400">How WeLoveIPO Works</span>
-        <h3 class="text-lg font-extrabold tracking-tight mt-0.5">Methodology</h3>
-      </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-        <div class="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 space-y-1">
-          <div class="font-bold text-emerald-800 dark:text-emerald-300">1. Multi-Source Live Feeds</div>
-          <p class="text-slate-700 dark:text-slate-300 leading-relaxed">Subscriptions, grey market quotes, and IPO calendars are cross-checked across multiple public trackers in IST (Asia/Kolkata) every 10 minutes during market hours.</p>
-        </div>
-        <div class="p-3 rounded-2xl bg-sky-500/10 border border-sky-500/20 space-y-1">
-          <div class="font-bold text-sky-800 dark:text-sky-300">2. Immutable Math First</div>
-          <p class="text-slate-700 dark:text-slate-300 leading-relaxed">Lot cost, break-even price, allotment odds, net gain after DP/STCG charges, and EV/PAN are calculated deterministically — AI never alters any number.</p>
-        </div>
-        <div class="p-3 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 space-y-1">
-          <div class="font-bold text-indigo-800 dark:text-indigo-300">3. Bull / Bear / Judge Check</div>
-          <p class="text-slate-700 dark:text-slate-300 leading-relaxed">Every active IPO gets balanced upside and risk points with contradiction alerts (e.g., high GMP vs. weak QIB) and stage-aware EN/TE/HI summaries.</p>
-        </div>
-        <div class="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/20 space-y-1">
-          <div class="font-bold text-amber-800 dark:text-amber-300">4. Public Review Consensus</div>
-          <p class="text-slate-700 dark:text-slate-300 leading-relaxed">We blend brokerage notes, YouTube IPO reviews, and Reddit retail chatter into a weighted Bullish / Neutral / Bearish split.</p>
-        </div>
-      </div>
-      <div class="p-3 rounded-2xl bg-slate-100 dark:bg-white/[0.04] border border-slate-200 dark:border-white/10 text-[11px] text-slate-700 dark:text-slate-300 leading-relaxed">
-        <strong>Important:</strong> GMP is unofficial and indicative only. WeLoveIPO is an educational research tool — not SEBI-registered investment advice.
-      </div>
-    </div>
-  </div>
-{/if}
-
-{#if infoModal === 'privacy'}
-  <!-- svelte-ignore a11y_click_events_have_key_events -->
-  <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div onclick={() => (infoModal = null)} class="fixed inset-0 z-50 bg-slate-950/80 flex items-center justify-center p-4">
-    <div onclick={(e) => e.stopPropagation()} class="sheet-rise glass-panel rounded-3xl max-w-lg w-full max-h-[85vh] overflow-y-auto p-5 sm:p-6 space-y-3.5 text-xs relative">
-      <button type="button" onclick={() => (infoModal = null)} aria-label="Close privacy dialog" class="absolute top-4 right-4 cursor-pointer"><X class="w-4 h-4" /></button>
-      <div>
-        <span class="text-[10px] font-black uppercase tracking-wider text-emerald-400">Your Data Stays Yours</span>
-        <h3 class="text-lg font-extrabold tracking-tight mt-0.5">Privacy &amp; Safety</h3>
-      </div>
-      <div class="space-y-2.5">
-        <div class="p-3 rounded-2xl bg-slate-100 dark:bg-white/[0.04] border border-slate-200 dark:border-white/10 space-y-1">
-          <div class="font-bold text-slate-900 dark:text-slate-100">No Account, No Ads, No Tracking</div>
-          <p class="text-slate-700 dark:text-slate-300 leading-relaxed">You never need to sign up or log in. Saved IPOs, comparisons, and dark/light theme preferences stay exclusively in your own browser storage.</p>
-        </div>
-        <div class="p-3 rounded-2xl bg-slate-100 dark:bg-white/[0.04] border border-slate-200 dark:border-white/10 space-y-1">
-          <div class="font-bold text-slate-900 dark:text-slate-100">No PAN or Demat Credentials</div>
-          <p class="text-slate-700 dark:text-slate-300 leading-relaxed">WeLoveIPO never asks for your PAN card, Demat login, bank details, or UPI PIN. Allotment links open official registrar portals directly.</p>
-        </div>
-        <div class="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 space-y-1">
-          <div class="font-bold text-emerald-700 dark:text-emerald-300">WhatsApp Opt-In Privacy</div>
-          <p class="text-slate-700 dark:text-slate-300 leading-relaxed">If you subscribe to WhatsApp alerts, your number is stored solely in encrypted private storage for sending IPO alerts. For your security, unsubscribing works exclusively by replying <strong>STOP</strong> from your own WhatsApp.</p>
-        </div>
-      </div>
-    </div>
-  </div>
-{/if}
+<TrustDrawer
+  open={trustOpen}
+  tab={trustTab}
+  onSelect={(next) => { trustTab = next; trustOpen = true; }}
+  onClose={() => (trustOpen = false)}
+  updatedIst={data?.last_updated_ist || ''}
+/>
