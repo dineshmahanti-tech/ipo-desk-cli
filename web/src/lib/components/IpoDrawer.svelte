@@ -1,12 +1,15 @@
 <script lang="ts">
   /** Show a selected IPO's detailed metrics, official links, simulations, and educational context. */
-  import { Calendar, Copy, Download, ExternalLink, X } from 'lucide-svelte';
+  import { Calendar, Copy, Download, ExternalLink, Volume2, VolumeX, X } from 'lucide-svelte';
   import { downloadPngCard, isEveningAllotmentIst, parseNum } from '../api';
   import { DP_CHARGES_RS, STCG_TAX_RATE } from '../config';
   import { downloadIpoIcs } from '../ics';
   import type { IpoEntry } from '../types';
   import { REGISTRARS } from '../types';
   import { finiteMetric, formatCurrencyMetric, formatMetric } from '../ipoMetrics';
+  import { computeListingMomentum, type ListingMomentumMatrix } from '../../utils/listingMomentum';
+  import { computePeerValuation } from '../../utils/peerValuation';
+  import { canSpeak, speakText, stopSpeaking } from '../../utils/speech';
 
   let {
     ipo,
@@ -24,6 +27,8 @@
   let askEdgeState = $state<'idle' | 'copied'>('idle');
   let showDeepSubtrees = $state(false);
   let tpinReady = $state(false);
+  let marketRegime = $state<'Strong' | 'Mixed' | 'Weak'>('Mixed');
+  let speakingBrief = $state(false);
   const eveningHighlight = $derived(
     isEveningAllotmentIst() && (ipo?.lifecycle_stage === 'allotment_pending' || ipo?.lifecycle_stage === 'allotment_out')
   );
@@ -118,6 +123,22 @@
   const ofsValue = $derived(finiteMetric(ipo?.ofs_pct));
   const freshBarWidth = $derived(freshValue === null ? 0 : Math.min(100, Math.max(0, freshValue)));
   const ofsBarWidth = $derived(ofsValue === null ? 0 : Math.min(100, Math.max(0, ofsValue)));
+  const momentum = $derived(ipo ? computeListingMomentum(ipo, marketRegime) : null);
+  const peerCallouts = $derived(ipo ? computePeerValuation(ipo) : []);
+
+  function toggleIpoBrief() {
+    if (!ipo) return;
+    if (speakingBrief) {
+      stopSpeaking();
+      speakingBrief = false;
+      return;
+    }
+    const good = peerCallouts.filter((item) => item.label === 'Good').map((item) => item.title).join(', ') || 'No strong available valuation signal';
+    const catchText = peerCallouts.filter((item) => item.label !== 'Good').map((item) => item.detail).join('. ');
+    const verdict = momentum?.verdict || 'Unavailable';
+    const script = `${ipo.name}. Good: ${good}. Catch: ${catchText || 'Data gaps need review'}. Verdict: ${verdict}. This is an educational rule-based scenario, not investment advice.`;
+    speakingBrief = speakText(script, 'en-IN', () => { speakingBrief = false; });
+  }
 
   function saveCard() {
     if (!ipo) return;
@@ -209,6 +230,46 @@
           </div>
         </div>
         <p class="leading-relaxed">{localizedSummary}</p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+        <section class="rounded-2xl p-3.5 bg-slate-100/70 dark:bg-black/30 border border-slate-200/70 dark:border-white/[0.06] space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <strong>RHP / Peer Valuation</strong>
+            {#if canSpeak()}
+              <button type="button" onclick={toggleIpoBrief} class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-300 dark:border-[#222222] font-bold cursor-pointer">
+                {#if speakingBrief}<VolumeX class="w-3 h-3 text-rose-400" /> Stop{:else}<Volume2 class="w-3 h-3 text-emerald-400" /> 60s Brief{/if}
+              </button>
+            {/if}
+          </div>
+          {#each peerCallouts as callout}
+            <div class="flex gap-2 rounded-xl p-2 border {callout.label === 'Good' ? 'border-emerald-500/25 bg-emerald-500/10' : callout.label === 'Catch' ? 'border-amber-500/25 bg-amber-500/10' : 'border-rose-500/25 bg-rose-500/10'}">
+              <span class="font-black {callout.label === 'Good' ? 'text-emerald-700 dark:text-emerald-300' : callout.label === 'Catch' ? 'text-amber-700 dark:text-amber-300' : 'text-rose-700 dark:text-rose-300'}">{callout.label}</span>
+              <div><strong>{callout.title}</strong><div class="text-slate-600 dark:text-slate-400">{callout.detail}</div></div>
+            </div>
+          {/each}
+        </section>
+        {#if momentum}
+          <section class="rounded-2xl p-3.5 bg-slate-100/70 dark:bg-black/30 border border-slate-200/70 dark:border-white/[0.06] space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <strong>Listing-Day Momentum</strong>
+              <select bind:value={marketRegime} aria-label="Market regime" class="px-2 py-1 rounded-lg bg-white dark:bg-[#121212] border border-slate-300 dark:border-[#222222] text-[10px]">
+                <option>Strong</option>
+                <option>Mixed</option>
+                <option>Weak</option>
+              </select>
+            </div>
+            <div class="font-black {momentum.verdict === 'Listing-Day Exit Lean' ? 'text-rose-700 dark:text-rose-300' : momentum.verdict === 'Hold / Accumulate Study' ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300'}">
+              {momentum.verdict} · {momentum.score} pts
+            </div>
+            {#each momentum.signals as signal}
+              <div class="flex justify-between gap-2 text-[10px] border-t border-slate-200/70 dark:border-white/[0.06] pt-1">
+                <span>{signal.label}</span><strong class="text-right">{signal.detail} · {signal.points >= 0 ? '+' : ''}{signal.points}</strong>
+              </div>
+            {/each}
+            <p class="text-[9px] text-slate-500">{momentum.disclaimer}</p>
+          </section>
+        {/if}
       </div>
 
       <div class="bg-slate-100/70 dark:bg-black/30 rounded-2xl p-3.5 border border-slate-200/70 dark:border-white/[0.06] space-y-2 text-xs">

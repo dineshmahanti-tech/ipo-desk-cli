@@ -1,6 +1,6 @@
 /** Pure calculations for diary analytics and live-feed sector summaries. */
 import type { DiaryEntry } from './ipoDiaryStore';
-import type { IpoEntry } from '../lib/types';
+import type { IpoEntry, TrackRecordEntry } from '../lib/types';
 import { finiteMetric } from '../lib/ipoMetrics';
 import { debugLog } from './debugLog';
 
@@ -149,4 +149,72 @@ export function groupBySector(
     const hits = items.filter((x) => x.gainPct > 0).length;
     return { sector, count, avgGainPct, hitRatePct: Math.round((hits / Math.max(1, count)) * 100), items };
   });
+}
+
+export interface DiaryBehaviorPatterns {
+  enoughData: boolean;
+  highGmpApplicationPct: number | null;
+  highQibApplicationPct: number | null;
+  mainboardPct: number | null;
+  smePct: number | null;
+  allotmentHitRatePct: number | null;
+  averageAppliedListingReturn: number | null;
+  averageSkippedListingReturn: number | null;
+  summary: string;
+}
+
+export function summarizeDiaryBehaviorPatterns(
+  entries: DiaryEntry[],
+  ipos: IpoEntry[],
+  trackRecord: TrackRecordEntry[]
+): DiaryBehaviorPatterns {
+  if (entries.length < 5) {
+    return {
+      enoughData: false,
+      highGmpApplicationPct: null,
+      highQibApplicationPct: null,
+      mainboardPct: null,
+      smePct: null,
+      allotmentHitRatePct: null,
+      averageAppliedListingReturn: null,
+      averageSkippedListingReturn: null,
+      summary: 'Needs at least 5 diary entries for factual personal patterns.'
+    };
+  }
+  const lookup = new Map(ipos.map((ipo) => [ipo.name.toLowerCase(), ipo]));
+  const matched = entries.map((entry) => ({ entry, ipo: lookup.get(entry.name.toLowerCase()) })).filter((row) => row.ipo);
+  const highGmp = matched.filter(({ ipo }) => finiteMetric(ipo?.gmp_pct) !== null && (finiteMetric(ipo?.gmp_pct) ?? 0) >= 10);
+  const highQib = matched.filter(({ ipo }) => finiteMetric(ipo?.sub_qib) !== null && (finiteMetric(ipo?.sub_qib) ?? 0) >= 5);
+  const mainboard = matched.filter(({ ipo }) => ipo && !ipo.is_sme);
+  const sme = matched.filter(({ ipo }) => ipo && ipo.is_sme);
+  const allotted = entries.filter((entry) => ['Allotted', 'Exited', 'Holding'].includes(entry.status)).length;
+
+  const appliedNames = new Set(entries.map((entry) => entry.name.toLowerCase()));
+  const appliedReturns = trackRecord
+    .filter((record) => appliedNames.has(record.name.toLowerCase()))
+    .map((record) => finiteMetric(record.actual_listing_pct ?? record.actual_gain_pct))
+    .filter((value): value is number => value !== null);
+  const skippedReturns = trackRecord
+    .filter((record) => !appliedNames.has(record.name.toLowerCase()))
+    .map((record) => finiteMetric(record.actual_listing_pct ?? record.actual_gain_pct))
+    .filter((value): value is number => value !== null);
+  const average = (values: number[]) => values.length ? Number((values.reduce((sum, value) => sum + value, 0) / values.length).toFixed(1)) : null;
+
+  const highGmpApplicationPct = matched.length ? Math.round(highGmp.length / matched.length * 100) : null;
+  const highQibApplicationPct = matched.length ? Math.round(highQib.length / matched.length * 100) : null;
+  const mainboardPct = matched.length ? Math.round(mainboard.length / matched.length * 100) : null;
+  const smePct = matched.length ? Math.round(sme.length / matched.length * 100) : null;
+  const allotmentHitRatePct = Math.round(allotted / entries.length * 100);
+
+  return {
+    enoughData: true,
+    highGmpApplicationPct,
+    highQibApplicationPct,
+    mainboardPct,
+    smePct,
+    allotmentHitRatePct,
+    averageAppliedListingReturn: average(appliedReturns),
+    averageSkippedListingReturn: average(skippedReturns),
+    summary: `Across ${entries.length} logged entries: ${allotmentHitRatePct}% marked allotted/holding/exited.`
+  };
 }

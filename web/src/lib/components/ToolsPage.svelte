@@ -9,7 +9,7 @@
   import { computeCapitalAllocations, buildMandateTimeline, type IpoCategory } from '../../utils/capitalRotation';
   import { safeGetStorage, safeSetStorage } from '../../utils/storageGuard';
   import { shareOrDownloadWrapped } from '../../utils/wrappedCanvas';
-  import { calcLuckStreak, calcOpportunityCost, groupBySector } from '../../utils/ipoAnalytics';
+  import { calcLuckStreak, calcOpportunityCost, groupBySector, summarizeDiaryBehaviorPatterns } from '../../utils/ipoAnalytics';
   import { computeBiasMirror } from '../../intelligence/humanMind';
   import { computeReadinessSummary } from '../../intelligence/readinessProfile';
   import { finiteMetric } from '../ipoMetrics';
@@ -115,6 +115,7 @@
   const biasMirror = $derived(computeBiasMirror(entries));
   const disciplineLabel = $derived(entries.length ? `${biasMirror.disciplineScore}/100` : 'Not enough diary data');
   const readiness = $derived(computeReadinessSummary(entries));
+  const behaviorPatterns = $derived(summarizeDiaryBehaviorPatterns(entries, ipos, trackRecord));
   let showDiag = $state(false);
 
   function addDiaryEntry() {
@@ -554,6 +555,36 @@
         <p class="text-[10px] text-slate-600 dark:text-slate-400"><strong>Habit:</strong> {biasMirror.suggestedHabit}</p>
         <p class="text-[9px] text-slate-500 dark:text-slate-400">{biasMirror.disclaimer}</p>
       </div>
+      {#if behaviorPatterns.enoughData}
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[10px]">
+          <div class="rounded-xl p-2.5 bg-slate-100 dark:bg-[#121212] border border-slate-200 dark:border-[#222222]">
+            <div class="text-slate-500">High-GMP applications</div>
+            <strong>{behaviorPatterns.highGmpApplicationPct === null ? 'Unavailable' : `${behaviorPatterns.highGmpApplicationPct}%`}</strong>
+          </div>
+          <div class="rounded-xl p-2.5 bg-slate-100 dark:bg-[#121212] border border-slate-200 dark:border-[#222222]">
+            <div class="text-slate-500">High-QIB applications</div>
+            <strong>{behaviorPatterns.highQibApplicationPct === null ? 'Unavailable' : `${behaviorPatterns.highQibApplicationPct}%`}</strong>
+          </div>
+          <div class="rounded-xl p-2.5 bg-slate-100 dark:bg-[#121212] border border-slate-200 dark:border-[#222222]">
+            <div class="text-slate-500">Mainboard / SME</div>
+            <strong>{behaviorPatterns.mainboardPct ?? 'N/A'}% / {behaviorPatterns.smePct ?? 'N/A'}%</strong>
+          </div>
+          <div class="rounded-xl p-2.5 bg-slate-100 dark:bg-[#121212] border border-slate-200 dark:border-[#222222]">
+            <div class="text-slate-500">Allotment hit</div>
+            <strong>{behaviorPatterns.allotmentHitRatePct}%</strong>
+          </div>
+          <div class="rounded-xl p-2.5 bg-slate-100 dark:bg-[#121212] border border-slate-200 dark:border-[#222222]">
+            <div class="text-slate-500">Avg applied listing</div>
+            <strong>{behaviorPatterns.averageAppliedListingReturn === null ? 'Unavailable' : `${behaviorPatterns.averageAppliedListingReturn}%`}</strong>
+          </div>
+          <div class="rounded-xl p-2.5 bg-slate-100 dark:bg-[#121212] border border-slate-200 dark:border-[#222222]">
+            <div class="text-slate-500">Avg skipped listing</div>
+            <strong>{behaviorPatterns.averageSkippedListingReturn === null ? 'Unavailable' : `${behaviorPatterns.averageSkippedListingReturn}%`}</strong>
+          </div>
+        </div>
+      {:else}
+        <p class="rounded-xl p-2.5 text-[10px] text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-[#121212] border border-slate-200 dark:border-[#222222]">{behaviorPatterns.summary}</p>
+      {/if}
       <div class="rounded-2xl p-3 bg-slate-100 dark:bg-[#121212] border border-slate-200 dark:border-[#222222] space-y-2">
         <div class="flex items-center justify-between gap-2">
           <span class="text-[10px] font-black uppercase tracking-wider text-sky-700 dark:text-sky-400">Investor Readiness · {readiness.experienceLevel} ({readiness.level})</span>
