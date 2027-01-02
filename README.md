@@ -9,6 +9,17 @@ WeLoveIPO is a $0-hosting, static educational app for Indian Mainboard and SME I
 - Repository instructions: [AGENTS.md](AGENTS.md)
 - Technical handover: [docs/HANDOVER.md](docs/HANDOVER.md)
 
+[![CI Tests](https://img.shields.io/github/actions/workflow/status/dineshmahanti-tech/ipo-desk-cli/ci.yml?branch=main&label=CI%20Tests&style=flat-square)](https://github.com/dineshmahanti-tech/ipo-desk-cli/actions/workflows/ci.yml)
+
+```mermaid
+flowchart LR
+  CF["Cloudflare Worker / Scheduler"] --> GH["GitHub Actions"]
+  GH --> PY["Python Ingestion + Validation"]
+  PY --> JSON["docs/*.json"]
+  JSON --> WEB["Svelte 5 + Vite PWA"]
+  JSON --> LEGACY["GitHub Pages Legacy Mirror"]
+```
+
 ## Status Key
 
 - `✅ Done` — implemented, wired, and build/guard verified
