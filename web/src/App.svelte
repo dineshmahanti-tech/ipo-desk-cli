@@ -863,7 +863,7 @@
   <!-- svelte-ignore a11y_click_events_have_key_events -->
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div
-    class="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/70 p-0 sm:items-center sm:p-4"
+    class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4"
     onclick={() => (alertsOpen = false)}
   >
     <div
@@ -873,9 +873,9 @@
       aria-labelledby="alerts-title"
       tabindex="-1"
       onclick={(e) => e.stopPropagation()}
-      class="sheet-rise flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-3xl border border-slate-200 bg-white text-slate-900 shadow-2xl sm:rounded-3xl dark:border-white/10 dark:bg-black dark:text-slate-100"
+      class="sheet-rise mx-auto flex max-h-[90dvh] w-full max-w-[420px] flex-col overflow-y-auto rounded-3xl border border-slate-200 bg-white text-slate-900 shadow-2xl sm:max-w-md dark:border-white/10 dark:bg-black dark:text-slate-100"
     >
-      <div class="flex items-start justify-between gap-3 border-b border-slate-200 px-4 py-3 dark:border-white/10 sm:px-5">
+      <div class="flex shrink-0 items-start justify-between gap-3 border-b border-slate-200 px-4 py-3 dark:border-white/10 sm:px-5">
         <div class="min-w-0">
           <h2 id="alerts-title" class="text-lg font-extrabold tracking-tight">IPO Alerts</h2>
           <p class="mt-0.5 text-[11px] leading-relaxed text-slate-600 dark:text-slate-400">
@@ -892,13 +892,13 @@
         </button>
       </div>
 
-      <div class="flex gap-1.5 overflow-x-auto px-3.5 py-2.5 sm:px-4" role="group" aria-label="Alert types">
+      <div class="flex shrink-0 gap-1.5 overflow-x-auto px-3.5 py-2.5 sm:px-4" role="group" aria-label="Alert types">
         {#each ['Day-3 Spikes', 'Closing', 'Allotment', 'Listing'] as chip (chip)}
           <span class="shrink-0 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-bold text-slate-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300">{chip}</span>
         {/each}
       </div>
 
-      <div class="space-y-3 overflow-y-auto px-3.5 pb-3.5 sm:px-4">
+      <div class="space-y-3 px-3.5 pb-3.5 sm:px-4">
         <section class="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3.5">
           <div class="flex items-center justify-between gap-2">
             <div class="font-black text-emerald-900 dark:text-emerald-200">Free Push · ntfy</div>
@@ -907,7 +907,7 @@
           <p class="mt-1 text-[11px] leading-relaxed text-slate-700 dark:text-slate-300">
             Instant push notifications via the free ntfy app on Android &amp; iOS.
           </p>
-          <p class="mt-2 truncate rounded-lg bg-white/70 px-2.5 py-1.5 font-mono text-[11px] text-slate-700 dark:bg-black/20 dark:text-slate-200" title={NTFY_TOPIC}>
+          <p class="mt-2 inline-flex max-w-full truncate rounded-lg bg-white/70 px-2.5 py-1.5 font-mono text-[11px] text-slate-700 dark:bg-black/20 dark:text-slate-200" title={NTFY_TOPIC}>
             {NTFY_TOPIC}
           </p>
           <a
@@ -931,8 +931,8 @@
         </section>
       </div>
 
-      <p class="border-t border-slate-200 px-3.5 py-2 text-[10px] text-slate-500 dark:border-white/10 dark:text-slate-500 sm:px-4">
-        No phone number or account stored on this site.
+      <p class="shrink-0 border-t border-slate-200 px-3.5 py-2 text-[10px] text-slate-500 dark:border-white/10 dark:text-slate-500 sm:px-4">
+        Privacy-first · No sign-up required
       </p>
     </div>
   </div>

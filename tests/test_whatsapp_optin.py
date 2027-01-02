@@ -22,7 +22,7 @@ def test_web_alerts_modal_uses_ntfy_and_whatsapp_placeholder():
     assert "/subscribe-whatsapp" not in app
     assert "/unsubscribe-whatsapp" not in app
     assert "Coming Soon" in app
-    assert "No phone number or account stored on this site." in app
+    assert "Privacy-first · No sign-up required" in app
     assert "WHATSAPP_CLOUD_TOKEN" not in app
     assert "WHATSAPP_PHONE_NUMBER_ID" not in app
     assert "TRIGGER_SECRET" not in app
