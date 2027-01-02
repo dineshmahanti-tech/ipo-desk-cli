@@ -59,9 +59,17 @@ jobs:
             echo "No state changes to commit."
           else
             git commit -m "chore(telegram): update alert state [skip ci]"
+            committed=0
             for i in 1 2 3; do
-              git pull --rebase --autostash origin main && git push && break
+              if git pull --rebase --autostash origin main && git push; then
+                committed=1
+                break
+              fi
               echo "git push attempt $i failed; retrying in 5s..."
               sleep 5
             done
+            if [ "$committed" -ne 1 ]; then
+              echo "Failed to push alert state after 3 attempts."
+              exit 1
+            fi
           fi
